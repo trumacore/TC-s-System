@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | FC-006A.1</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+@media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
+</style></head>
+<body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><footer>FC-006A.1 / WEB TEST <span>CORE 0.4.0 · APP 0.5.0</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+(function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
+</script><script>(()=>{'use strict';const modules={"dist/calc.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.calculateSealant = calculateSealant;
+exports.calculatePrimer = calculatePrimer;
+exports.calculateQuantityUsage = calculateQuantityUsage;
+exports.calculateMaterialPools = calculateMaterialPools;
+exports.calculateLineAmount = calculateLineAmount;
+exports.costLineAmount = costLineAmount;
+exports.calculateProfit = calculateProfit;
+const decimal_js_1 = require("./decimal.js");
+const model_js_1 = require("./model.js");
+function evaluate(fields, positive, fn) {
+    const v = (0, model_js_1.check)(fields, positive);
+    if (v.status !== 'ok')
+        return v;
+    try {
+        return (0, model_js_1.ok)(fn().number());
+    }
+    catch {
+        return (0, model_js_1.invalid)('numericRange');
+    }
+}
+function multiplyResult(a, b, field) {
+    const v = (0, model_js_1.check)({ [field]: b });
+    if (v.status !== 'ok')
+        return v;
+    if (a.status !== 'ok')
+        return a;
+    return evaluate({ a: a.value, b }, [], () => (0, decimal_js_1.D)(a.value).mul((0, decimal_js_1.D)(b)));
+}
+function calculateSealant(x) {
+    const { widthMm: w, depthMm: d, lengthM: l, capacityMl: c, purchasePrice: p } = x;
+    const loss = x.lossPercent ?? 0;
+    const cross = { widthMm: w, depthMm: d };
+    const volume = evaluate({ ...cross, lengthM: l }, ['widthMm', 'depthMm'], () => (0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d)).mul((0, decimal_js_1.D)(l)));
+    const withLoss = evaluate({ ...cross, lengthM: l, lossPercent: loss }, ['widthMm', 'depthMm'], () => (0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d)).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(1).add((0, decimal_js_1.D)(loss).div((0, decimal_js_1.D)(100)))));
+    const perPackage = evaluate({ ...cross, capacityMl: c }, ['widthMm', 'depthMm', 'capacityMl'], () => (0, decimal_js_1.D)(c).div((0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d))));
+    const perPackageWithLoss = evaluate({ ...cross, capacityMl: c, lossPercent: loss }, ['widthMm', 'depthMm', 'capacityMl'], () => (0, decimal_js_1.D)(c).div((0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d)).mul((0, decimal_js_1.D)(1).add((0, decimal_js_1.D)(loss).div((0, decimal_js_1.D)(100))))));
+    // Calculate the ceiling directly from original fields, without a Number roundtrip.
+    const v = (0, model_js_1.check)({ ...cross, lengthM: l, capacityMl: c, lossPercent: loss }, ['widthMm', 'depthMm', 'capacityMl']);
+    let count = v.status === 'ok' ? (0, model_js_1.invalid)('numericRange') : v;
+    if (v.status === 'ok')
+        try {
+            count = (0, model_js_1.ok)((0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d)).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(1).add((0, decimal_js_1.D)(loss).div((0, decimal_js_1.D)(100)))).div((0, decimal_js_1.D)(c)).ceil());
+        }
+        catch { }
+    return { volumeMl: volume, withLossMl: withLoss, metersPerPackage: perPackage, metersPerPackageWithLoss: perPackageWithLoss, packages: count, materialCost: multiplyResult(count, p, 'purchasePrice') };
+}
+function calculatePrimer(x) {
+    const { depthMm: d, lengthM: l, rateMlPerM2: r, capacityMl: c, manualPackages: m, purchasePrice: p } = x;
+    const area = evaluate({ depthMm: d, lengthM: l }, ['depthMm'], () => (0, decimal_js_1.D)(d).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)));
+    const volume = evaluate({ depthMm: d, lengthM: l, rateMlPerM2: r }, ['depthMm'], () => (0, decimal_js_1.D)(d).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)).mul((0, decimal_js_1.D)(r)));
+    const v = (0, model_js_1.check)({ depthMm: d, lengthM: l, rateMlPerM2: r, capacityMl: c }, ['depthMm', 'capacityMl']);
+    let auto = v.status === 'ok' ? (0, model_js_1.invalid)('numericRange') : v;
+    if (v.status === 'ok')
+        try {
+            auto = (0, model_js_1.ok)((0, decimal_js_1.D)(d).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)).mul((0, decimal_js_1.D)(r)).div((0, decimal_js_1.D)(c)).ceil());
+        }
+        catch { }
+    const count = m === null ? auto : Number.isSafeInteger(m) && m >= 0 ? (0, model_js_1.ok)(m) : (0, model_js_1.invalid)('manualPackages');
+    return { areaM2: area, volumeMl: volume, automaticPackages: auto, packages: count, primerCost: multiplyResult(count, p, 'purchasePrice') };
+}
+function calculateQuantityUsage(quantity, mlPerUnit) { return evaluate({ quantity, mlPerUnit }, [], () => (0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(mlPerUnit))); }
+function calculateMaterialPools(lines) {
+    const groups = new Map();
+    for (const l of lines) {
+        const a = groups.get(l.poolId) ?? [];
+        a.push(l);
+        groups.set(l.poolId, a);
+    }
+    return [...groups].map(([poolId, ls]) => {
+        const first = ls[0];
+        const fail = (field) => ({ poolId, volumeMl: (0, model_js_1.invalid)(field), packages: (0, model_js_1.invalid)(field), cost: (0, model_js_1.invalid)(field) });
+        if (!poolId.trim() || !first.productId.trim() || !first.packageUnit.trim() || ls.some(l => l.productId !== first.productId || l.color !== first.color || l.capacityMl !== first.capacityMl || l.packageUnit !== first.packageUnit))
+            return fail('poolIdentity');
+        let sum = (0, decimal_js_1.D)(0);
+        let status = null;
+        try {
+            for (const l of ls) {
+                const u = l.usage, loss = l.lossPercent ?? 0;
+                const v = u.kind === 'length' ? (0, model_js_1.check)({ widthMm: u.widthMm, depthMm: u.depthMm, lengthM: u.lengthM, lossPercent: loss }, ['widthMm', 'depthMm']) : (0, model_js_1.check)({ quantity: u.quantity, mlPerUnit: u.mlPerUnit, lossPercent: loss });
+                if (v.status !== 'ok') {
+                    if (!status || v.status === 'invalid')
+                        status = v;
+                    continue;
+                }
+                const raw = u.kind === 'length' ? (0, decimal_js_1.D)(u.widthMm).mul((0, decimal_js_1.D)(u.depthMm)).mul((0, decimal_js_1.D)(u.lengthM)) : (0, decimal_js_1.D)(u.quantity).mul((0, decimal_js_1.D)(u.mlPerUnit));
+                sum = sum.add(raw.mul((0, decimal_js_1.D)(1).add((0, decimal_js_1.D)(loss).div((0, decimal_js_1.D)(100)))));
+            }
+            const volume = status ?? (0, model_js_1.ok)(sum.number());
+            const cap = (0, model_js_1.check)({ capacityMl: first.capacityMl }, ['capacityMl']);
+            const count = cap.status !== 'ok' ? cap : status ?? (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(first.capacityMl)).ceil());
+            const conflict = ls.some(l => l.purchasePrice !== first.purchasePrice || l.priceBasis !== first.priceBasis || l.taxCategory !== first.taxCategory);
+            return { poolId, volumeMl: volume, packages: count, cost: conflict ? (0, model_js_1.invalid)('priceConflict') : multiplyResult(count, first.purchasePrice, 'purchasePrice') };
+        }
+        catch {
+            return fail('numericRange');
+        }
+    });
+}
+function calculateLineAmount(quantity, unitPrice) { return evaluate({ quantity, unitPrice }, [], () => (0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(unitPrice))); }
+function sumMoney(lines, basis) {
+    if (basis === 'unspecified' || lines.some(l => l.basis !== basis))
+        return (0, model_js_1.missing)('commonPriceBasis');
+    const bad = lines.find(l => l.amount.status === 'invalid');
+    if (bad && bad.amount.status !== 'ok')
+        return bad.amount;
+    const absent = lines.find(l => l.amount.status === 'missing');
+    if (absent && absent.amount.status !== 'ok')
+        return absent.amount;
+    try {
+        return (0, model_js_1.ok)(lines.reduce((s, l) => {
+            if (l.amount.status !== 'ok')
+                throw new Error();
+            const v = (0, model_js_1.check)({ amount: l.amount.value });
+            if (v.status !== 'ok')
+                throw new Error();
+            return s.add((0, decimal_js_1.D)(l.amount.value));
+        }, (0, decimal_js_1.D)(0)).number());
+    }
+    catch {
+        return (0, model_js_1.invalid)('amount');
+    }
+}
+function costLineAmount(line) { return { amount: calculateLineAmount(line.quantity, line.unitPrice), basis: line.priceBasis }; }
+function calculateProfit(revenue, sealant, primer, construction = [], site = []) {
+    const basis = revenue.basis;
+    const basic = sumMoney([sealant, primer], basis), extra = sumMoney(construction, basis), siteCost = sumMoney(site, basis), total = sumMoney([sealant, primer, ...construction, ...site], basis);
+    function profit(cost) {
+        if (revenue.amount.status !== 'ok')
+            return revenue.amount;
+        if (cost.status !== 'ok')
+            return cost;
+        const valid = (0, model_js_1.check)({ revenue: revenue.amount.value });
+        if (valid.status !== 'ok')
+            return valid;
+        try {
+            return (0, model_js_1.ok)((0, decimal_js_1.D)(revenue.amount.value).sub((0, decimal_js_1.D)(cost.value)).number());
+        }
+        catch {
+            return (0, model_js_1.invalid)('numericRange');
+        }
+    }
+    const materialProfit = profit(basic), projectProfit = profit(total);
+    function margin(p) {
+        if (p.status !== 'ok')
+            return p;
+        if (revenue.amount.status !== 'ok')
+            return revenue.amount;
+        if (revenue.amount.value === 0)
+            return (0, model_js_1.missing)('nonzeroRevenue');
+        try {
+            return (0, model_js_1.ok)((0, decimal_js_1.D)(p.value).div((0, decimal_js_1.D)(revenue.amount.value)).mul((0, decimal_js_1.D)(100)).number());
+        }
+        catch {
+            return (0, model_js_1.invalid)('numericRange');
+        }
+    }
+    return { basis, basicMaterialCost: basic, constructionCost: extra, siteCost, totalCost: total, materialProfit, projectProfit, materialMargin: margin(materialProfit), projectMargin: margin(projectProfit), scope: 'entered-costs-only' };
+}
+
+},
+"dist/connection.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.manualKey = void 0;
+exports.resolveSources = resolveSources;
+exports.resolveSettings = resolveSettings;
+exports.setSalesPlan = setSalesPlan;
+exports.updateSalesLine = updateSalesLine;
+exports.evaluateSales = evaluateSales;
+exports.createSalesDraft = createSalesDraft;
+exports.evaluateProject = evaluateProject;
+const decimal_js_1 = require("./decimal.js");
+const takeoff_js_1 = require("./takeoff.js");
+const calc_js_1 = require("./calc.js");
+const model_js_1 = require("./model.js");
+const storage_validation_js_1 = require("./storage-validation.js");
+const manualKey = (id) => JSON.stringify(['manual', id]);
+exports.manualKey = manualKey;
+function resolveSources(p) {
+    if (p.calc.mode === 'manual')
+        return (0, model_js_1.ok)({ mode: 'manual', complete: p.calc.manualLines.every(l => l.quantity !== null), takeoff: null, lines: p.calc.manualLines.map(l => ({ key: (0, exports.manualKey)(l.id), name: l.itemName, widthMm: l.widthMm, quantity: l.quantity, unit: l.unit.trim(), sourceIds: [l.id] })) });
+    const s = (0, takeoff_js_1.aggregateProject)(p.project, p.groups, p.counters);
+    if (s.status !== 'ok')
+        return s;
+    const lines = s.value.lines.map(l => ({ key: l.key, name: l.itemName, widthMm: l.widthMm, quantity: l.quantity, unit: l.unit, sourceIds: l.sourceIds }));
+    // A previously configured counter that reaches zero remains a zero-quantity source, not a stale/deleted source.
+    const retained = new Set([...p.calc.overrides.map(o => o.aggregateKey), ...(p.sales?.mode === 'linked' ? [...p.sales.lines.flatMap(x => x.sourceKeys), ...p.sales.excludedKeys] : [])]);
+    for (const c of p.counters) {
+        if (c.count !== 0 || s.value.issues.some(x => x.counterId === c.id))
+            continue;
+        const r = (0, takeoff_js_1.measure)(c);
+        if (r.status !== 'ok')
+            continue;
+        const key = JSON.stringify([c.itemId, c.widthMm, r.value.unit]);
+        if (!retained.has(key))
+            continue;
+        const found = lines.find(l => l.key === key);
+        if (found) {
+            found.sourceIds.push(c.id);
+            continue;
+        }
+        lines.push({ key, name: c.itemName, widthMm: c.widthMm, quantity: 0, unit: r.value.unit, sourceIds: [c.id] });
+    }
+    return (0, model_js_1.ok)({ mode: 'linked', complete: s.value.complete, takeoff: s.value, lines });
+}
+/** Resolve missing override keys by inheritance; explicit null clears the inherited value. */
+function resolveSettings(p, key) {
+    const o = p.calc.overrides.find(x => x.aggregateKey === key)?.settings;
+    return structuredClone({ ...p.calc.defaults, ...o });
+}
+const combine = (results) => {
+    const bad = results.find(x => x.status === 'invalid') ?? results.find(x => x.status === 'missing');
+    if (bad)
+        return bad;
+    try {
+        return (0, model_js_1.ok)(results.reduce((a, x) => a.add((0, decimal_js_1.D)(x.value)), (0, decimal_js_1.D)(0)).number());
+    }
+    catch {
+        return (0, model_js_1.invalid)('numericRange');
+    }
+};
+const sumMoney = (entries, fallback) => {
+    const basis = entries[0]?.basis ?? fallback;
+    return { basis, amount: entries.some(x => x.basis !== basis) ? (0, model_js_1.missing)('commonPriceBasis') : combine(entries.map(x => x.amount)) };
+};
+/** Both Calc and future Output edit the same plan; no mutation of Takeoff or costs. */
+function setSalesPlan(p, plan) { const next = structuredClone({ ...p, sales: plan }); (0, storage_validation_js_1.validateProjectData)(next); return next; }
+function updateSalesLine(p, id, patch) {
+    if (!p.sales || !p.sales.lines.some(l => l.id === id))
+        throw new Error('Sales line not found');
+    const { name, unitPrice, priceBasis, taxCategory } = patch;
+    const changes = { ...(name !== undefined ? { name } : {}), ...(unitPrice !== undefined ? { unitPrice } : {}), ...(priceBasis !== undefined ? { priceBasis } : {}), ...(taxCategory !== undefined ? { taxCategory } : {}) };
+    return setSalesPlan(p, { ...p.sales, lines: p.sales.lines.map(l => l.id === id ? { ...l, ...changes } : l) });
+}
+function evaluateSales(s, plan) {
+    const lines = [];
+    const issues = [];
+    const used = new Set();
+    const sources = new Map(s.lines.map(l => [l.key, l]));
+    if (!plan || plan.mode !== s.mode)
+        return { lines, issues: [!plan ? 'salesPlanMissing' : 'salesModeMismatch'], revenue: { amount: (0, model_js_1.missing)('salesPlan'), basis: 'unspecified' } };
+    for (const key of plan.excludedKeys) {
+        if (used.has(key))
+            issues.push('duplicateSource:' + key);
+        used.add(key);
+        if (!sources.has(key))
+            issues.push('staleExclusion:' + key);
+    }
+    for (const l of plan.lines) {
+        const refs = [];
+        let broken = false;
+        for (const key of l.sourceKeys) {
+            if (used.has(key)) {
+                issues.push('duplicateSource:' + key);
+                broken = true;
+            }
+            used.add(key);
+            const src = sources.get(key);
+            if (!src) {
+                issues.push('staleSource:' + key);
+                broken = true;
+            }
+            else
+                refs.push(src);
+        }
+        const mixed = l.pricing === 'unit' && (l.sourceKeys.length === 0 || refs.some(x => x.unit !== refs[0]?.unit));
+        if (mixed) {
+            issues.push('mixedOrMissingUnit:' + l.id);
+            broken = true;
+        }
+        const qty = broken ? (0, model_js_1.invalid)('salesSource') : l.pricing === 'lump' ? (0, model_js_1.ok)(1) : combine(refs.map(x => x.quantity === null ? (0, model_js_1.missing)('quantity') : (0, model_js_1.ok)(x.quantity)));
+        const amount = qty.status === 'ok' ? (0, calc_js_1.calculateLineAmount)(qty.value, l.unitPrice) : qty;
+        lines.push({ id: l.id, name: l.name, sourceKeys: [...l.sourceKeys], quantity: qty, unit: l.pricing === 'lump' ? '式' : refs[0]?.unit ?? null, unitPrice: l.unitPrice, amount, priceBasis: l.priceBasis, taxCategory: l.taxCategory });
+    }
+    for (const key of sources.keys())
+        if (!used.has(key))
+            issues.push('unassignedSource:' + key);
+    if (!s.complete)
+        issues.push('incompleteSource');
+    const money = sumMoney(lines.map(l => ({ amount: l.amount, basis: l.priceBasis })), 'unspecified');
+    if (issues.length)
+        money.amount = issues.some(x => x.startsWith('duplicate') || x.startsWith('mixed')) ? (0, model_js_1.invalid)('salesCoverage') : (0, model_js_1.missing)('salesCoverage');
+    return { lines, issues, revenue: money };
+}
+/** Creates draft line-by-line pricing; user may then combine sources or use a lump sum. */
+function createSalesDraft(s, unitPrice = null, priceBasis = 'unspecified') {
+    return { mode: s.mode, excludedKeys: [], lines: s.lines.map(x => ({ id: JSON.stringify(['sale', x.key]), sourceKeys: [x.key], name: x.name, pricing: 'unit', unitPrice, priceBasis, taxCategory: 'unspecified' })) };
+}
+function primerPools(uses) {
+    const groups = new Map();
+    for (const x of uses) {
+        const a = groups.get(x.key) ?? [];
+        a.push(x);
+        groups.set(x.key, a);
+    }
+    return [...groups].map(([key, ls]) => {
+        const p = ls[0].primer;
+        const area = combine(ls.map(x => (0, calc_js_1.calculatePrimer)({ depthMm: x.depth, lengthM: x.length, rateMlPerM2: x.primer.rateMlPerM2, capacityMl: x.primer.capacityMl, purchasePrice: x.primer.purchasePrice, manualPackages: null }).areaM2));
+        let sum = (0, decimal_js_1.D)(0);
+        const inputs = ls.map(x => (0, calc_js_1.calculatePrimer)({ depthMm: x.depth, lengthM: x.length, rateMlPerM2: x.primer.rateMlPerM2, capacityMl: x.primer.capacityMl, purchasePrice: x.primer.purchasePrice, manualPackages: null }).volumeMl);
+        let volume = combine(inputs);
+        let auto = (0, model_js_1.missing)('capacityMl');
+        if (volume.status === 'ok')
+            try {
+                for (const x of ls)
+                    sum = sum.add((0, decimal_js_1.D)(x.depth).mul((0, decimal_js_1.D)(x.length)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)).mul((0, decimal_js_1.D)(x.primer.rateMlPerM2)));
+                volume = (0, model_js_1.ok)(sum.number());
+                if (p.capacityMl !== null)
+                    auto = (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(p.capacityMl)).ceil());
+            }
+            catch {
+                volume = (0, model_js_1.invalid)('numericRange');
+                auto = volume;
+            }
+        else
+            auto = volume;
+        const manualConflict = ls.some(x => x.primer.manualPackages !== p.manualPackages);
+        const packages = manualConflict ? (0, model_js_1.invalid)('primerManualConflict') : p.manualPackages !== null ? (0, model_js_1.ok)(p.manualPackages) : auto;
+        const priceConflict = ls.some(x => x.primer.purchasePrice !== p.purchasePrice || x.primer.priceBasis !== p.priceBasis || x.primer.taxCategory !== p.taxCategory);
+        const cost = priceConflict ? (0, model_js_1.invalid)('priceConflict') : packages.status === 'ok' ? (0, calc_js_1.calculateLineAmount)(packages.value, p.purchasePrice) : packages;
+        return { poolId: key, productId: p.id, name: p.name, areaM2: area, volumeMl: volume, automaticPackages: auto, packages, cost, basis: p.priceBasis };
+    });
+}
+function evaluateProject(p) {
+    (0, storage_validation_js_1.validateProjectData)(p);
+    const source = resolveSources(p);
+    if (source.status !== 'ok')
+        return source;
+    const s = source.value;
+    const pools = [];
+    const primerUses = [];
+    const missingSeal = [];
+    const missingPrimer = [];
+    const omittedQuantity = [];
+    const excludedQuantity = [];
+    const rows = s.lines.map(l => {
+        const settings = resolveSettings(p, l.key), m = settings.material, pr = settings.primer;
+        const isLength = l.unit === 'm';
+        const usage = isLength ? { kind: 'length', widthMm: l.widthMm, depthMm: settings.depthMm, lengthM: l.quantity } : { kind: 'quantity', quantity: l.quantity, mlPerUnit: settings.mlPerUnit ?? null };
+        const rowSeal = isLength ? (0, calc_js_1.calculateSealant)({ widthMm: l.widthMm, depthMm: settings.depthMm, lengthM: l.quantity, capacityMl: m?.capacityMl ?? null, lossPercent: m?.lossPercent ?? null, purchasePrice: m?.purchasePrice ?? null }) : null;
+        const quantityVolume = isLength ? null : (0, calc_js_1.calculateQuantityUsage)(l.quantity, settings.mlPerUnit ?? null);
+        if (!isLength && settings.quantityCostExcluded === true && settings.mlPerUnit == null) {
+            excludedQuantity.push(l.key);
+        }
+        else if (isLength || settings.mlPerUnit != null) {
+            if (!m)
+                missingSeal.push(l.key);
+            else
+                pools.push({ poolId: JSON.stringify([m.id, m.color, m.capacityMl, m.packageUnit]), productId: m.id, color: m.color, capacityMl: m.capacityMl, packageUnit: m.packageUnit, purchasePrice: m.purchasePrice, priceBasis: m.priceBasis, taxCategory: m.taxCategory, usage, lossPercent: m.lossPercent });
+        }
+        else
+            omittedQuantity.push(l.key);
+        if (isLength) {
+            if (!pr)
+                missingPrimer.push(l.key);
+            else
+                primerUses.push({ key: JSON.stringify([pr.id, pr.capacityMl]), primer: pr, depth: settings.depthMm, length: l.quantity });
+        }
+        return { ...l, settings, sealant: rowSeal, quantityVolume };
+    });
+    const materialPools = (0, calc_js_1.calculateMaterialPools)(pools).map(x => { const a = pools.find(l => l.poolId === x.poolId); return { ...x, productId: a.productId, color: a.color, capacityMl: a.capacityMl, packageUnit: a.packageUnit, basis: a.priceBasis }; });
+    const primers = primerPools(primerUses);
+    const sales = evaluateSales(s, p.sales);
+    const sealantMoney = sumMoney(materialPools.map(x => ({ amount: x.cost, basis: x.basis })), sales.revenue.basis);
+    const primerMoney = sumMoney(primers.map(x => ({ amount: x.cost, basis: x.basis })), sales.revenue.basis);
+    if (missingSeal.length || !s.complete || omittedQuantity.length)
+        sealantMoney.amount = (0, model_js_1.missing)('unresolvedMaterialScope');
+    if (missingPrimer.length || !s.complete)
+        primerMoney.amount = (0, model_js_1.missing)('unresolvedPrimerScope');
+    const baseCosts = sumMoney([sealantMoney, primerMoney], sales.revenue.basis);
+    const profit = (0, calc_js_1.calculateProfit)(sales.revenue, sealantMoney, primerMoney, p.calc.costs.filter(x => x.category === 'construction').map(calc_js_1.costLineAmount), p.calc.costs.filter(x => x.category === 'site').map(calc_js_1.costLineAmount));
+    const staleOverrides = p.calc.overrides.filter(x => !s.lines.some(l => l.key === x.aggregateKey)).map(x => x.aggregateKey);
+    // Do not silently confirm totals using defaults after a source key changed. Inactive-mode overrides are ignored for this warning.
+    const isManualKey = (k) => {
+        try {
+            const a = JSON.parse(k);
+            return Array.isArray(a) && a.length === 2 && a[0] === 'manual';
+        }
+        catch {
+            return false;
+        }
+    };
+    const relevantStale = staleOverrides.filter(k => s.mode === 'manual' ? isManualKey(k) : !isManualKey(k));
+    if (relevantStale.length) {
+        profit.materialProfit = (0, model_js_1.missing)('staleOverrides');
+        profit.projectProfit = (0, model_js_1.missing)('staleOverrides');
+        profit.materialMargin = (0, model_js_1.missing)('staleOverrides');
+        profit.projectMargin = (0, model_js_1.missing)('staleOverrides');
+    }
+    return (0, model_js_1.ok)({ source: s, rows, materialPools, primerPools: primers, materialCost: sealantMoney, primerCost: primerMoney, basicCosts: baseCosts, sales, profit, issues: { missingSeal, missingPrimer, omittedQuantity, excludedQuantity, staleOverrides, relevantStale } });
+}
+
+},
+"dist/decimal.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.D = exports.Decimal = void 0;
+/** Decimal arithmetic for finite JS numeric inputs; avoid float errors at container boundaries. */
+class Decimal {
+    n;
+    d;
+    constructor(n, d) {
+        this.n = n;
+        this.d = d;
+    }
+    static from(x) {
+        if (!Number.isFinite(x))
+            throw new RangeError('non-finite');
+        const [mantissa, exp = '0'] = String(x).toLowerCase().split('e');
+        const [whole, frac = ''] = mantissa.split('.');
+        const shift = Number(exp) - frac.length;
+        const digits = BigInt(whole + frac);
+        return shift >= 0 ? new Decimal(digits * 10n ** BigInt(shift), 1n) : new Decimal(digits, 10n ** BigInt(-shift));
+    }
+    static reduce(n, d) {
+        if (d === 0n)
+            throw new RangeError('division by zero');
+        if (d < 0n) {
+            n = -n;
+            d = -d;
+        }
+        let a = n < 0n ? -n : n, b = d;
+        while (b) {
+            const r = a % b;
+            a = b;
+            b = r;
+        }
+        return new Decimal(n / a, d / a);
+    }
+    add(b) { return Decimal.reduce(this.n * b.d + b.n * this.d, this.d * b.d); }
+    sub(b) { return Decimal.reduce(this.n * b.d - b.n * this.d, this.d * b.d); }
+    mul(b) { return Decimal.reduce(this.n * b.n, this.d * b.d); }
+    div(b) { return Decimal.reduce(this.n * b.d, this.d * b.n); }
+    ceil() {
+        const q = this.n / this.d;
+        const r = this.n % this.d;
+        const v = Number(q + (r > 0n ? 1n : 0n));
+        if (!Number.isSafeInteger(v))
+            throw new RangeError('container count overflow');
+        return v;
+    }
+    number() {
+        const v = Number(this.n) / Number(this.d);
+        if (!Number.isFinite(v) || (v === 0 && this.n !== 0n))
+            throw new RangeError('numeric overflow/underflow');
+        return v;
+    }
+}
+exports.Decimal = Decimal;
+exports.D = Decimal.from;
+
+},
+"dist/index.js":function(require,module,exports){
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+__exportStar(require("./model.js"), exports);
+__exportStar(require("./takeoff.js"), exports);
+__exportStar(require("./calc.js"), exports);
+__exportStar(require("./storage-model.js"), exports);
+__exportStar(require("./storage-validation.js"), exports);
+__exportStar(require("./store.js"), exports);
+__exportStar(require("./indexeddb.js"), exports);
+__exportStar(require("./sales-model.js"), exports);
+__exportStar(require("./connection.js"), exports);
+__exportStar(require("./output.js"), exports);
+
+},
+"dist/indexeddb.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.IndexedDbAdapter = void 0;
+const storage_validation_js_1 = require("./storage-validation.js");
+/** Browser adapter. One object-store transaction makes read/compare/write atomic. */
+class IndexedDbAdapter {
+    db;
+    constructor(name = 'fortress-core', factory = globalThis.indexedDB) { this.db = new Promise((resolve, reject) => { const req = factory.open(name, 1); req.onupgradeneeded = () => { req.result.createObjectStore('workspace'); }; req.onsuccess = () => { const db = req.result; db.onversionchange = () => db.close(); resolve(db); }; req.onerror = () => reject(req.error); req.onblocked = () => reject(new Error('Database upgrade blocked')); }); }
+    async read() { const db = await this.db; return new Promise((resolve, reject) => { const tx = db.transaction('workspace', 'readonly'); const req = tx.objectStore('workspace').get('state'); let value = null; req.onsuccess = () => { value = req.result === undefined ? null : req.result; }; tx.oncomplete = () => resolve(value); tx.onabort = () => reject(tx.error ?? new Error('Read aborted')); tx.onerror = () => reject(tx.error ?? req.error); }); }
+    async compareAndSwap(expected, next) {
+        (0, storage_validation_js_1.validateWorkspace)(next);
+        const db = await this.db;
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction('workspace', 'readwrite');
+            const store = tx.objectStore('workspace');
+            const req = store.get('state');
+            let matched = false;
+            let failure;
+            req.onsuccess = () => {
+                try {
+                    const old = req.result;
+                    if (old !== undefined)
+                        (0, storage_validation_js_1.validateWorkspace)(old);
+                    if ((old === undefined ? null : old.generation) !== expected)
+                        return;
+                    matched = true;
+                    store.put(next, 'state');
+                }
+                catch (e) {
+                    failure = e;
+                    tx.abort();
+                }
+            };
+            tx.oncomplete = () => resolve(matched);
+            tx.onabort = () => reject(failure ?? tx.error ?? new Error('Write aborted'));
+            tx.onerror = () => reject(failure ?? tx.error ?? req.error);
+        });
+    }
+    async close() { (await this.db).close(); }
+}
+exports.IndexedDbAdapter = IndexedDbAdapter;
+
+},
+"dist/model.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.invalid = exports.missing = exports.ok = void 0;
+exports.check = check;
+const ok = (value) => ({ status: 'ok', value });
+exports.ok = ok;
+const missing = (...fields) => ({ status: 'missing', fields });
+exports.missing = missing;
+const invalid = (...fields) => ({ status: 'invalid', fields });
+exports.invalid = invalid;
+function check(fields, positive = []) {
+    const bad = [], absent = [];
+    for (const [key, value] of Object.entries(fields)) {
+        if (value === null)
+            absent.push(key);
+        else if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (positive.includes(key) && value === 0))
+            bad.push(key);
+    }
+    return bad.length ? (0, exports.invalid)(...bad) : absent.length ? (0, exports.missing)(...absent) : (0, exports.ok)(true);
+}
+
+},
+"dist/output.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.createQuote = createQuote;
+exports.readQuote = readQuote;
+exports.quoteJSON = quoteJSON;
+exports.quoteCSV = quoteCSV;
+exports.quoteSummaryCSV = quoteSummaryCSV;
+exports.quoteHTML = quoteHTML;
+exports.quantityCSV = quantityCSV;
+exports.takeoffCSV = takeoffCSV;
+const decimal_js_1 = require("./decimal.js");
+const connection_js_1 = require("./connection.js");
+const model_js_1 = require("./model.js");
+const storage_validation_js_1 = require("./storage-validation.js");
+const categories = ['standard10', 'reduced8', 'exempt', 'outOfScope'];
+const rounding = ['floor', 'halfUp', 'ceil'];
+const taxLabel = { standard10: '10%', reduced8: '8%', exempt: '非課税', outOfScope: '対象外' };
+const nonblank = (v) => typeof v === 'string' && v.trim().length > 0;
+function yen(v) {
+    const n = v.number();
+    if (v.n % v.d !== 0n || !Number.isSafeInteger(n) || n < 0)
+        throw new RangeError('whole yen required');
+    return n;
+}
+function round(v, mode) {
+    const q = v.n / v.d, r = v.n % v.d;
+    const n = Number(q + (mode === 'ceil' && r > 0n || mode === 'halfUp' && r * 2n >= v.d ? 1n : 0n));
+    if (!Number.isSafeInteger(n) || n < 0)
+        throw new RangeError('tax out of range');
+    return n;
+}
+function totals(lines, basis, mode) {
+    const taxBreakdown = [];
+    for (const category of categories) {
+        const ls = lines.filter(l => l.taxCategory === category);
+        if (!ls.length)
+            continue;
+        const amount = ls.reduce((a, l) => a.add((0, decimal_js_1.D)(l.amount)), (0, decimal_js_1.D)(0));
+        const rate = category === 'standard10' ? 10 : category === 'reduced8' ? 8 : 0;
+        const tax = round(amount.mul((0, decimal_js_1.D)(rate)).div((0, decimal_js_1.D)(basis === 'exclusive' ? 100 : 100 + rate)), mode);
+        const net = yen(basis === 'exclusive' ? amount : amount.sub((0, decimal_js_1.D)(tax)));
+        const gross = yen(basis === 'exclusive' ? amount.add((0, decimal_js_1.D)(tax)) : amount);
+        taxBreakdown.push({ category, net, tax, gross });
+    }
+    const sum = (key) => yen(taxBreakdown.reduce((a, t) => a.add((0, decimal_js_1.D)(t[key])), (0, decimal_js_1.D)(0)));
+    return { taxBreakdown, net: sum('net'), tax: sum('tax'), gross: sum('gross') };
+}
+function lineWidth(l, s) {
+    if (s.status !== 'ok' || !l.sourceKeys.length)
+        return '';
+    const widths = l.sourceKeys.map(k => s.value.lines.find(x => x.key === k)?.widthMm);
+    const first = widths[0];
+    return l.unit === 'm' && first != null && widths.every(w => w === first) ? `${first}mm` : '';
+}
+/** Creates a detached public snapshot. No cost data, source keys, or private settings are copied. */
+function createQuote(p, o) {
+    (0, storage_validation_js_1.validateProjectData)(p);
+    if (!nonblank(o.documentId) || !nonblank(o.createdAt) || !Number.isFinite(Date.parse(o.createdAt)) || !rounding.includes(o.taxRounding) || !nonblank(o.projectName ?? p.project.name))
+        return (0, model_js_1.invalid)('quoteOptions');
+    const s = (0, connection_js_1.resolveSources)(p);
+    if (s.status !== 'ok')
+        return s;
+    const sales = (0, connection_js_1.evaluateSales)(s.value, p.sales);
+    if (sales.revenue.amount.status !== 'ok')
+        return sales.revenue.amount;
+    const basis = sales.revenue.basis;
+    if (basis === 'unspecified')
+        return (0, model_js_1.missing)('priceBasis');
+    if (!sales.lines.length)
+        return (0, model_js_1.missing)('salesLines');
+    if (sales.lines.some(l => l.taxCategory === 'unspecified'))
+        return (0, model_js_1.missing)('taxCategory');
+    const lines = [];
+    try {
+        for (const l of sales.lines) {
+            if (l.quantity.status !== 'ok' || l.amount.status !== 'ok' || l.unitPrice === null || l.unit === null)
+                return (0, model_js_1.missing)('salesLine');
+            const label = o.labels && Object.hasOwn(o.labels, l.id) ? o.labels[l.id] : undefined;
+            const name = label?.name ?? l.name;
+            const specification = label?.specification ?? lineWidth(l, s);
+            if (!nonblank(name) || typeof specification !== 'string')
+                return (0, model_js_1.invalid)('label');
+            const amount = yen((0, decimal_js_1.D)(l.quantity.value).mul((0, decimal_js_1.D)(l.unitPrice)));
+            if (amount !== l.amount.value)
+                return (0, model_js_1.invalid)('amountMismatch');
+            lines.push({ name, specification, quantity: l.quantity.value, unit: l.unit, unitPrice: l.unitPrice, amount, taxCategory: l.taxCategory });
+        }
+        return (0, model_js_1.ok)({ format: 'fortress-quote', version: 1, documentId: o.documentId, createdAt: o.createdAt, sourceRevision: p.project.revision, projectName: o.projectName ?? p.project.name, priceBasis: basis, taxRounding: o.taxRounding, lines, ...totals(lines, basis, o.taxRounding) });
+    }
+    catch {
+        return (0, model_js_1.invalid)('fractionalYenOrNumericRange');
+    }
+}
+/** Validate and reconstruct a public snapshot; rejects extra properties so private data cannot hitchhike. */
+function readQuote(json) {
+    const q = JSON.parse(json);
+    const keys = (v, expected) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === expected.length && expected.every(k => Object.hasOwn(v, k));
+    if (!keys(q, ['format', 'version', 'documentId', 'createdAt', 'sourceRevision', 'projectName', 'priceBasis', 'taxRounding', 'lines', 'taxBreakdown', 'net', 'tax', 'gross']) || q.format !== 'fortress-quote' || q.version !== 1 || !nonblank(q.documentId) || !nonblank(q.projectName) || !nonblank(q.createdAt) || !Number.isFinite(Date.parse(q.createdAt)) || !Number.isSafeInteger(q.sourceRevision) || q.sourceRevision < 0 || !['exclusive', 'inclusive'].includes(q.priceBasis) || !rounding.includes(q.taxRounding) || !Array.isArray(q.lines) || !q.lines.length)
+        throw Error('Invalid quote snapshot');
+    for (const l of q.lines) {
+        if (!keys(l, ['name', 'specification', 'quantity', 'unit', 'unitPrice', 'amount', 'taxCategory']) || !nonblank(l.name) || typeof l.specification !== 'string' || !nonblank(l.unit) || !categories.includes(l.taxCategory) || ![l.quantity, l.unitPrice].every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0) || l.amount !== yen((0, decimal_js_1.D)(l.quantity).mul((0, decimal_js_1.D)(l.unitPrice))))
+            throw Error('Invalid quote line');
+    }
+    const t = totals(q.lines, q.priceBasis, q.taxRounding);
+    if (q.net !== t.net || q.tax !== t.tax || q.gross !== t.gross || !Array.isArray(q.taxBreakdown) || q.taxBreakdown.length !== t.taxBreakdown.length || q.taxBreakdown.some((v, i) => !keys(v, ['category', 'net', 'tax', 'gross']) || v.category !== t.taxBreakdown[i]?.category || v.net !== t.taxBreakdown[i]?.net || v.tax !== t.taxBreakdown[i]?.tax || v.gross !== t.taxBreakdown[i]?.gross))
+        throw Error('Invalid quote totals');
+    return q;
+}
+function quoteJSON(q) { return JSON.stringify(readQuote(JSON.stringify(q)), null, 2); }
+// Text fields are formula-injection guarded; numeric fields are emitted as numbers.
+const cell = (v) => {
+    if (typeof v === 'number')
+        return String(v);
+    const safe = /^[\s\uFEFF\u200B]*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(v) ? "'" + v : v;
+    return '"' + safe.replaceAll('"', '""') + '"';
+};
+function quoteCSV(snapshot) {
+    const q = readQuote(JSON.stringify(snapshot));
+    const rows = [['現場名', '品目', '仕様', '数量', '単位', '施工単価', '金額', '税区分', '価格区分']];
+    const basis = q.priceBasis === 'exclusive' ? '税抜' : '税込';
+    for (const l of q.lines)
+        rows.push([q.projectName, l.name, l.specification, l.quantity, l.unit, l.unitPrice, l.amount, taxLabel[l.taxCategory], basis]);
+    return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}
+function quoteSummaryCSV(snapshot) { const q = readQuote(JSON.stringify(snapshot)); const rows = [['現場名', '区分', '税抜金額', '消費税額', '税込金額'], ...q.taxBreakdown.map(t => [q.projectName, taxLabel[t.category], t.net, t.tax, t.gross]), [q.projectName, '合計', q.net, q.tax, q.gross]]; return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'; }
+const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const fmt = (n) => n.toLocaleString('ja-JP', { maximumFractionDigits: 20 });
+/** Print-ready HTML, no scripts, external resources or private information. Browser PDF printing is optional. */
+function quoteHTML(snapshot) { const q = readQuote(JSON.stringify(snapshot)); const rows = q.lines.map(l => `<tr><td>${esc(l.name)}</td><td>${esc(l.specification)}</td><td class="n">${fmt(l.quantity)}</td><td>${esc(l.unit)}</td><td class="n">${fmt(l.unitPrice)}</td><td class="n">${fmt(l.amount)}</td><td>${taxLabel[l.taxCategory]}</td></tr>`).join(''); const taxes = q.taxBreakdown.map(t => `<tr><td>${taxLabel[t.category]}</td><td class="n">${fmt(t.net)}</td><td class="n">${fmt(t.tax)}</td><td class="n">${fmt(t.gross)}</td></tr>`).join(''); return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>見積明細 - ${esc(q.projectName)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;margin:0;font-size:12px;line-height:1.6}main{max-width:850px;margin:auto;padding:18px}h1{font-size:26px;letter-spacing:.08em;margin:8px 0}h2{font-size:15px;margin-top:26px}small{color:#526579}.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.meta{text-align:right;overflow-wrap:anywhere}.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px}.total strong{font-size:26px;margin-left:15px}table{border-collapse:collapse;width:100%;table-layout:auto}thead{display:table-header-group}th{background:#263b50;color:white;font-weight:500}td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}tr{break-inside:avoid}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sum{margin-top:18px;text-align:right;font-size:14px}footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}@media print{main{padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media screen and (max-width:600px){.scroll{overflow:auto}table{min-width:540px}}</style></head><body><main><div class="top"><div><small>TC's System / Fortress Core</small><h1>見積明細</h1><div>${esc(q.projectName)}</div></div><div class="meta"><small>作成日時 ${esc(q.createdAt)}<br>管理番号 ${esc(q.documentId)}</small></div></div><div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div><h2>施工明細（${q.priceBasis === 'exclusive' ? '税抜' : '税込'}・円）</h2><div class="scroll"><table><thead><tr><th>品目</th><th>仕様</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区分</th></tr></thead><tbody>${rows}</tbody></table></div><h2>税区分別集計（円）</h2><div class="scroll"><table><thead><tr><th>税区分</th><th class="n">税抜金額</th><th class="n">消費税</th><th class="n">税込金額</th></tr></thead><tbody>${taxes}</tbody></table></div><div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div><footer>簡易見積明細・確認用。宛先、発行者情報、有効期限などは別途設定してください。</footer></main></body></html>`; }
+/** Independent quantity export: no prices, material settings or tax attributes required. */
+function quantityCSV(p, projectName = p.project.name) {
+    (0, storage_validation_js_1.validateProjectData)(p);
+    if (!nonblank(projectName))
+        return (0, model_js_1.invalid)('projectName');
+    const s = (0, connection_js_1.resolveSources)(p);
+    if (s.status !== 'ok')
+        return s;
+    if (!s.value.complete)
+        return (0, model_js_1.missing)('incompleteSource');
+    if (!s.value.lines.length)
+        return (0, model_js_1.missing)('quantityLines');
+    const rows = [['現場名', '品目', '仕様', '数量', '単位']];
+    for (const l of s.value.lines) {
+        if (l.quantity === null)
+            return (0, model_js_1.missing)('quantity');
+        rows.push([projectName, l.name, l.widthMm === null ? '' : `${l.widthMm}mm`, l.quantity, l.unit]);
+    }
+    return (0, model_js_1.ok)('\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n');
+}
+/** Forces the Takeoff source, independently of the active Calc mode. */
+function takeoffCSV(p, projectName = p.project.name) { return quantityCSV({ ...p, calc: { ...p.calc, mode: 'linked' } }, projectName); }
+
+},
+"dist/sales-model.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+
+},
+"dist/storage-model.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.newId = exports.emptyCalc = exports.emptyWorkspace = void 0;
+exports.newProject = newProject;
+exports.snapshotMaterial = snapshotMaterial;
+exports.snapshotPrimer = snapshotPrimer;
+const emptyWorkspace = () => ({ schemaVersion: 1, generation: 0, projects: [], masters: [] });
+exports.emptyWorkspace = emptyWorkspace;
+const emptyCalc = () => ({ mode: 'linked', defaults: { depthMm: null, material: null, primer: null }, overrides: [], manualLines: [], costs: [] });
+exports.emptyCalc = emptyCalc;
+const newId = () => globalThis.crypto.randomUUID();
+exports.newId = newId;
+function newProject(name, id = (0, exports.newId)()) { return { project: { id, name, revision: 0, schemaVersion: 1 }, groups: [], counters: [], calc: (0, exports.emptyCalc)() }; }
+/** Copies the selected values, never creates a live reference to the master. */
+function snapshotMaterial(entry) {
+    if (entry.archived)
+        throw new Error('Archived master');
+    return structuredClone(entry.defaults);
+}
+function snapshotPrimer(entry) {
+    if (entry.archived)
+        throw new Error('Archived master');
+    return structuredClone(entry.defaults);
+}
+
+},
+"dist/storage-validation.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.DataError = void 0;
+exports.validateProjectData = validateProjectData;
+exports.validateMaster = validateMaster;
+exports.validateWorkspace = validateWorkspace;
+exports.canonical = canonical;
+class DataError extends Error {
+    path;
+    constructor(path, message) {
+        super(`${path}: ${message}`);
+        this.path = path;
+        this.name = 'DataError';
+    }
+}
+exports.DataError = DataError;
+const fail = (p, m) => { throw new DataError(p, m); };
+function obj(v, p, keys, optional = []) {
+    if (v === null || typeof v !== 'object' || Array.isArray(v))
+        return fail(p, 'object required');
+    const o = v;
+    if (Object.keys(o).some(k => !keys.includes(k) && !optional.includes(k)) || keys.some(k => !Object.prototype.hasOwnProperty.call(o, k)))
+        return fail(p, 'missing or unexpected fields');
+    return o;
+}
+function str(v, p) {
+    if (typeof v !== 'string' || !v.trim())
+        return fail(p, 'nonblank string required');
+    return v;
+}
+function nullableStr(v, p) {
+    if (v !== null)
+        str(v, p);
+}
+function num(v, p, positive = false) {
+    if (v === null)
+        return;
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || (positive && v === 0))
+        fail(p, 'invalid number');
+}
+function integer(v, p) {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0)
+        return fail(p, 'nonnegative safe integer required');
+    return v;
+}
+function one(v, p, values) {
+    if (!values.includes(v))
+        fail(p, 'unsupported value');
+}
+function arr(v, p) {
+    if (!Array.isArray(v))
+        return fail(p, 'array required');
+    for (let i = 0; i < v.length; i++)
+        if (!Object.prototype.hasOwnProperty.call(v, i))
+            fail(p, 'sparse array');
+    return v;
+}
+function unique(ids, p) {
+    if (new Set(ids).size !== ids.length)
+        fail(p, 'duplicate ID or key');
+}
+const money = (o, p) => { one(o.priceBasis, p + '.priceBasis', ['exclusive', 'inclusive', 'unspecified']); one(o.taxCategory, p + '.taxCategory', ['standard10', 'reduced8', 'exempt', 'outOfScope', 'unspecified']); };
+function material(v, p) { const o = obj(v, p, ['id', 'name', 'color', 'capacityMl', 'purchasePrice', 'packageUnit', 'lossPercent', 'priceBasis', 'taxCategory']); str(o.id, p + '.id'); str(o.name, p + '.name'); nullableStr(o.color, p + '.color'); num(o.capacityMl, p + '.capacityMl', true); num(o.purchasePrice, p + '.purchasePrice'); str(o.packageUnit, p + '.packageUnit'); num(o.lossPercent, p + '.lossPercent'); money(o, p); }
+function primer(v, p) {
+    const o = obj(v, p, ['id', 'name', 'rateMlPerM2', 'capacityMl', 'purchasePrice', 'manualPackages', 'priceBasis', 'taxCategory']);
+    str(o.id, p + '.id');
+    str(o.name, p + '.name');
+    num(o.rateMlPerM2, p + '.rateMlPerM2');
+    num(o.capacityMl, p + '.capacityMl', true);
+    num(o.purchasePrice, p + '.purchasePrice');
+    if (o.manualPackages !== null)
+        integer(o.manualPackages, p + '.manualPackages');
+    money(o, p);
+}
+function cost(v, p) { const o = obj(v, p, ['id', 'category', 'name', 'quantity', 'unit', 'unitPrice', 'priceBasis', 'taxCategory']); const id = str(o.id, p + '.id'); one(o.category, p + '.category', ['construction', 'site']); str(o.name, p + '.name'); num(o.quantity, p + '.quantity'); str(o.unit, p + '.unit'); num(o.unitPrice, p + '.unitPrice'); money(o, p); return id; }
+function settings(v, p, partial = false) {
+    const keys = ['depthMm', 'material', 'primer'];
+    const o = obj(v, p, partial ? [] : keys, partial ? [...keys, 'mlPerUnit', 'quantityCostExcluded'] : ['mlPerUnit', 'quantityCostExcluded']);
+    if ('depthMm' in o)
+        num(o.depthMm, p + '.depthMm', true);
+    if ('material' in o && o.material !== null)
+        material(o.material, p + '.material');
+    if ('primer' in o && o.primer !== null)
+        primer(o.primer, p + '.primer');
+    if ('mlPerUnit' in o)
+        num(o.mlPerUnit, p + '.mlPerUnit');
+    if ('quantityCostExcluded' in o)
+        one(o.quantityCostExcluded, p + '.quantityCostExcluded', [true, false]);
+}
+function sales(v, p) {
+    const o = obj(v, p, ['mode', 'lines', 'excludedKeys']);
+    one(o.mode, p + '.mode', ['linked', 'manual']);
+    const used = [];
+    const ids = arr(o.lines, p + '.lines').map((v, i) => {
+        const q = `${p}.lines[${i}]`;
+        const a = obj(v, q, ['id', 'sourceKeys', 'name', 'pricing', 'unitPrice', 'priceBasis', 'taxCategory']);
+        const id = str(a.id, q + '.id');
+        str(a.name, q + '.name');
+        one(a.pricing, q + '.pricing', ['unit', 'lump']);
+        num(a.unitPrice, q + '.unitPrice');
+        money(a, q);
+        const keys = arr(a.sourceKeys, q + '.sourceKeys').map((x, j) => str(x, `${q}.sourceKeys[${j}]`));
+        if (a.pricing === 'unit' && !keys.length)
+            fail(q, 'unit pricing needs source');
+        used.push(...keys);
+        return id;
+    });
+    unique(ids, p + '.lines');
+    used.push(...arr(o.excludedKeys, p + '.excludedKeys').map((x, i) => str(x, `${p}.excludedKeys[${i}]`)));
+    unique(used, p + '.sourceKeys');
+}
+function validateProjectData(v, p = 'projectData') {
+    const o = obj(v, p, ['project', 'groups', 'counters', 'calc'], ['sales']);
+    const pr = obj(o.project, p + '.project', ['id', 'name', 'revision', 'schemaVersion']);
+    const pid = str(pr.id, p + '.project.id');
+    str(pr.name, p + '.project.name');
+    integer(pr.revision, p + '.project.revision');
+    one(pr.schemaVersion, p + '.project.schemaVersion', [1]);
+    const gids = arr(o.groups, p + '.groups').map((g, i) => { const q = `${p}.groups[${i}]`; const a = obj(g, q, ['id', 'projectId', 'name']); const id = str(a.id, q + '.id'); one(a.projectId, q + '.projectId', [pid]); str(a.name, q + '.name'); return id; });
+    unique(gids, p + '.groups');
+    const ids = arr(o.counters, p + '.counters').map((c, i) => {
+        const q = `${p}.counters[${i}]`;
+        if (!c || typeof c !== 'object')
+            return fail(q, 'counter required');
+        const mode = c.mode;
+        one(mode, q + '.mode', ['linear', 'perimeter', 'quantity']);
+        const a = obj(c, q, ['id', 'projectId', 'groupId', 'itemId', 'itemName', 'widthMm', 'count', 'mode', ...(mode === 'linear' ? ['lengthMm'] : mode === 'perimeter' ? ['heightMm', 'breadthMm'] : ['unit'])]);
+        const id = str(a.id, q + '.id');
+        one(a.projectId, q + '.projectId', [pid]);
+        one(a.groupId, q + '.groupId', [null, ...gids]);
+        str(a.itemId, q + '.itemId');
+        str(a.itemName, q + '.itemName');
+        num(a.widthMm, q + '.widthMm', true);
+        integer(a.count, q + '.count');
+        if (mode === 'linear')
+            num(a.lengthMm, q + '.lengthMm', true);
+        else if (mode === 'perimeter') {
+            num(a.heightMm, q + '.heightMm', true);
+            num(a.breadthMm, q + '.breadthMm', true);
+        }
+        else
+            str(a.unit, q + '.unit');
+        return id;
+    });
+    unique(ids, p + '.counters');
+    const c = obj(o.calc, p + '.calc', ['mode', 'defaults', 'overrides', 'manualLines', 'costs']);
+    one(c.mode, p + '.calc.mode', ['linked', 'manual']);
+    settings(c.defaults, p + '.calc.defaults');
+    unique(arr(c.overrides, p + '.calc.overrides').map((v, i) => { const q = `${p}.calc.overrides[${i}]`; const a = obj(v, q, ['aggregateKey', 'settings']); settings(a.settings, q + '.settings', true); return str(a.aggregateKey, q + '.aggregateKey'); }), p + '.calc.overrides');
+    unique(arr(c.manualLines, p + '.calc.manualLines').map((v, i) => { const q = `${p}.calc.manualLines[${i}]`; const a = obj(v, q, ['id', 'itemName', 'widthMm', 'quantity', 'unit']); str(a.itemName, q + '.itemName'); num(a.widthMm, q + '.widthMm', true); num(a.quantity, q + '.quantity'); str(a.unit, q + '.unit'); return str(a.id, q + '.id'); }), p + '.calc.manualLines');
+    unique(arr(c.costs, p + '.calc.costs').map((v, i) => cost(v, `${p}.calc.costs[${i}]`)), p + '.calc.costs');
+    if ('sales' in o)
+        sales(o.sales, p + '.sales');
+}
+function validateMaster(v, p = 'master') {
+    if (!v || typeof v !== 'object')
+        return fail(p, 'master required');
+    const kind = v.kind;
+    one(kind, p + '.kind', ['item', 'material', 'primer', 'cost']);
+    const o = obj(v, p, ['id', 'name', 'archived', 'kind', kind === 'item' ? 'defaultMode' : 'defaults']);
+    str(o.id, p + '.id');
+    str(o.name, p + '.name');
+    one(o.archived, p + '.archived', [true, false]);
+    if (kind === 'item')
+        one(o.defaultMode, p + '.defaultMode', ['linear', 'perimeter', 'quantity']);
+    else if (kind === 'material')
+        material(o.defaults, p + '.defaults');
+    else if (kind === 'primer')
+        primer(o.defaults, p + '.defaults');
+    else
+        cost(o.defaults, p + '.defaults');
+}
+function validateWorkspace(v) {
+    const o = obj(v, 'workspace', ['schemaVersion', 'generation', 'projects', 'masters']);
+    one(o.schemaVersion, 'schemaVersion', [1]);
+    integer(o.generation, 'generation');
+    unique(arr(o.projects, 'projects').map((v, i) => {
+        const p = `projects[${i}]`;
+        const a = obj(v, p, ['current', 'history']);
+        const current = a.current;
+        validateProjectData(current, p + '.current');
+        const history = arr(a.history, p + '.history');
+        if (!history.length)
+            fail(p, 'history required');
+        let previous = -1;
+        let last;
+        for (let j = 0; j < history.length; j++) {
+            const q = `${p}.history[${j}]`;
+            const h = obj(history[j], q, ['revision', 'savedAt', 'reason', 'restoredFrom', 'data']);
+            const rev = integer(h.revision, q + '.revision');
+            if (rev !== previous + 1)
+                fail(q, 'nonconsecutive revision');
+            const reason = h.reason;
+            one(reason, q + '.reason', ['create', 'edit', 'restore']);
+            if ((j === 0) !== (reason === 'create'))
+                fail(q, 'invalid creation history');
+            if (reason === 'restore') {
+                const from = integer(h.restoredFrom, q + '.restoredFrom');
+                if (from >= rev)
+                    fail(q, 'invalid restore target');
+            }
+            else
+                one(h.restoredFrom, q + '.restoredFrom', [null]);
+            const at = str(h.savedAt, q + '.savedAt');
+            if (!Number.isFinite(Date.parse(at)))
+                fail(q, 'invalid timestamp');
+            const data = h.data;
+            validateProjectData(data, q + '.data');
+            if (data.project.id !== current.project.id || data.project.revision !== rev)
+                fail(q, 'history identity mismatch');
+            if (reason === 'restore') {
+                const original = history[h.restoredFrom].data;
+                const normalized = { ...data, project: { ...data.project, revision: original.project.revision } };
+                if (canonical(normalized) !== canonical(original))
+                    fail(q, 'restore data differs from source revision');
+            }
+            previous = rev;
+            last = data;
+        }
+        if (previous !== current.project.revision || canonical(last) !== canonical(current))
+            fail(p, 'current differs from last history');
+        return current.project.id;
+    }), 'projects');
+    unique(arr(o.masters, 'masters').map((v, i) => { validateMaster(v, `masters[${i}]`); return v.id; }), 'masters');
+}
+/** Compare content independent of JSON object key order. */
+function canonical(v) {
+    if (v === null || typeof v !== 'object')
+        return JSON.stringify(v);
+    if (Array.isArray(v))
+        return '[' + v.map(canonical).join(',') + ']';
+    const o = v;
+    return '{' + Object.keys(o).sort().map(k => JSON.stringify(k) + ':' + canonical(o[k])).join(',') + '}';
+}
+
+},
+"dist/store.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.FortressStore = exports.MemoryAdapter = exports.ConflictError = void 0;
+exports.encodeBackup = encodeBackup;
+exports.decodeBackup = decodeBackup;
+const storage_model_js_1 = require("./storage-model.js");
+const storage_validation_js_1 = require("./storage-validation.js");
+class ConflictError extends Error {
+    constructor() { super('Data changed; reload before saving'); this.name = 'ConflictError'; }
+}
+exports.ConflictError = ConflictError;
+class MemoryAdapter {
+    data = null;
+    async read() { return structuredClone(this.data); }
+    async compareAndSwap(expected, next) {
+        if ((this.data?.generation ?? null) !== expected)
+            return false;
+        (0, storage_validation_js_1.validateWorkspace)(next);
+        this.data = structuredClone(next);
+        return true;
+    }
+}
+exports.MemoryAdapter = MemoryAdapter;
+class FortressStore {
+    adapter;
+    now;
+    constructor(adapter, now = () => new Date().toISOString()) {
+        this.adapter = adapter;
+        this.now = now;
+    }
+    async readRaw() {
+        const raw = await this.adapter.read();
+        if (raw === null)
+            return null;
+        (0, storage_validation_js_1.validateWorkspace)(raw);
+        return structuredClone(raw);
+    }
+    async read() { return (await this.readRaw()) ?? (0, storage_model_js_1.emptyWorkspace)(); }
+    async mutate(expected, fn) {
+        const raw = await this.readRaw();
+        const draft = raw ?? (0, storage_model_js_1.emptyWorkspace)();
+        if (draft.generation !== expected)
+            throw new ConflictError();
+        fn(draft);
+        draft.generation++;
+        (0, storage_validation_js_1.validateWorkspace)(draft);
+        if (!await this.adapter.compareAndSwap(raw === null ? null : expected, draft))
+            throw new ConflictError();
+        return structuredClone(draft);
+    }
+    entry(data, reason, restoredFrom = null) { return { revision: data.project.revision, savedAt: this.now(), reason, restoredFrom, data: structuredClone(data) }; }
+    async create(data, expected) {
+        const input = structuredClone(data);
+        (0, storage_validation_js_1.validateProjectData)(input);
+        return this.mutate(expected, w => {
+            if (w.projects.some(p => p.current.project.id === input.project.id))
+                throw new storage_validation_js_1.DataError('project.id', 'already exists');
+            if (input.project.revision !== 0)
+                throw new storage_validation_js_1.DataError('project.revision', 'new project must be revision 0');
+            w.projects.push({ current: input, history: [this.entry(input, 'create')] });
+        });
+    }
+    async save(data, expected) {
+        const input = structuredClone(data);
+        (0, storage_validation_js_1.validateProjectData)(input);
+        return this.mutate(expected, w => {
+            const r = w.projects.find(p => p.current.project.id === input.project.id);
+            if (!r)
+                throw new storage_validation_js_1.DataError('project.id', 'not found');
+            if (input.project.revision !== r.current.project.revision)
+                throw new ConflictError();
+            input.project.revision++;
+            r.current = input;
+            r.history.push(this.entry(input, 'edit'));
+        });
+    }
+    async restoreRevision(projectId, revision, expected) {
+        return this.mutate(expected, w => {
+            const r = w.projects.find(p => p.current.project.id === projectId);
+            const old = r?.history.find(h => h.revision === revision);
+            if (!r || !old)
+                throw new storage_validation_js_1.DataError('history', 'revision not found');
+            const data = structuredClone(old.data);
+            data.project.revision = r.current.project.revision + 1;
+            r.current = data;
+            r.history.push(this.entry(data, 'restore', revision));
+        });
+    }
+    async upsertMaster(entry, expected) {
+        const input = structuredClone(entry);
+        (0, storage_validation_js_1.validateMaster)(input);
+        return this.mutate(expected, w => {
+            const i = w.masters.findIndex(m => m.id === input.id);
+            if (i < 0)
+                w.masters.push(input);
+            else {
+                if (w.masters[i].kind !== input.kind)
+                    throw new storage_validation_js_1.DataError('master.kind', 'cannot change existing master kind');
+                w.masters[i] = input;
+            }
+        });
+    }
+    async archiveMaster(id, expected) {
+        return this.mutate(expected, w => {
+            const m = w.masters.find(m => m.id === id);
+            if (!m)
+                throw new storage_validation_js_1.DataError('master.id', 'not found');
+            m.archived = true;
+        });
+    }
+    async exportBackup() { return encodeBackup(await this.read()); }
+    /** No silent overwrite. Replacing a populated store requires explicit opt-in and returns its old backup. */
+    async importBackup(json, expected, replace = false) {
+        const imported = decodeBackup(json);
+        const raw = await this.readRaw();
+        const old = raw ?? (0, storage_model_js_1.emptyWorkspace)();
+        if (old.generation !== expected)
+            throw new ConflictError();
+        if (raw !== null && !replace)
+            throw new storage_validation_js_1.DataError('backup', 'existing workspace; explicit replacement required');
+        const previousBackup = raw === null ? null : encodeBackup(old);
+        imported.generation = expected + 1;
+        (0, storage_validation_js_1.validateWorkspace)(imported);
+        if (!await this.adapter.compareAndSwap(raw === null ? null : expected, imported))
+            throw new ConflictError();
+        return { workspace: structuredClone(imported), previousBackup };
+    }
+}
+exports.FortressStore = FortressStore;
+function encodeBackup(workspace) { (0, storage_validation_js_1.validateWorkspace)(workspace); return JSON.stringify({ format: 'fortress-core-backup', version: 1, workspace }, null, 2); }
+function decodeBackup(json) {
+    let b;
+    try {
+        b = JSON.parse(json);
+    }
+    catch {
+        throw new storage_validation_js_1.DataError('backup', 'invalid JSON');
+    }
+    if (!b || typeof b !== 'object' || Array.isArray(b))
+        throw new storage_validation_js_1.DataError('backup', 'invalid envelope');
+    const o = b;
+    if (Object.keys(o).length !== 3 || o.format !== 'fortress-core-backup' || o.version !== 1)
+        throw new storage_validation_js_1.DataError('backup', 'unsupported format/version');
+    const w = o.workspace;
+    (0, storage_validation_js_1.validateWorkspace)(w);
+    return structuredClone(w);
+}
+
+},
+"dist/takeoff.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.measure = measure;
+exports.changeCount = changeCount;
+exports.duplicateCounter = duplicateCounter;
+exports.aggregateProject = aggregateProject;
+const decimal_js_1 = require("./decimal.js");
+const model_js_1 = require("./model.js");
+const nonblank = (s) => typeof s === 'string' && s.trim().length > 0;
+function measured(c) {
+    if (!Number.isSafeInteger(c.count) || c.count < 0)
+        return (0, model_js_1.invalid)('count');
+    if (c.mode === 'quantity')
+        return nonblank(c.unit) ? (0, model_js_1.ok)({ amount: (0, decimal_js_1.D)(c.count), unit: c.unit.trim() }) : (0, model_js_1.invalid)('unit');
+    if (c.mode !== 'linear' && c.mode !== 'perimeter')
+        return (0, model_js_1.invalid)('mode');
+    const fields = c.mode === 'linear' ? { lengthMm: c.lengthMm } : { heightMm: c.heightMm, breadthMm: c.breadthMm };
+    const valid = (0, model_js_1.check)(fields, Object.keys(fields));
+    if (valid.status !== 'ok')
+        return valid;
+    const mm = c.mode === 'linear' ? (0, decimal_js_1.D)(c.lengthMm) : (0, decimal_js_1.D)(c.heightMm).add((0, decimal_js_1.D)(c.breadthMm)).mul((0, decimal_js_1.D)(2));
+    return (0, model_js_1.ok)({ amount: mm.mul((0, decimal_js_1.D)(c.count)).div((0, decimal_js_1.D)(1000)), unit: 'm' });
+}
+function measure(c) {
+    try {
+        const r = measured(c);
+        return r.status === 'ok' ? (0, model_js_1.ok)({ quantity: r.value.amount.number(), unit: r.value.unit }) : r;
+    }
+    catch {
+        return (0, model_js_1.invalid)('numericRange');
+    }
+}
+function changeCount(c, delta) {
+    if (!Number.isSafeInteger(c.count) || c.count < 0 || !Number.isSafeInteger(delta) || !Number.isSafeInteger(c.count + delta))
+        return (0, model_js_1.invalid)('count');
+    return (0, model_js_1.ok)({ ...c, count: Math.max(0, c.count + delta) });
+}
+function duplicateCounter(c, newId) {
+    return nonblank(newId) && newId !== c.id ? (0, model_js_1.ok)({ ...c, id: newId, count: 0 }) : (0, model_js_1.invalid)('id');
+}
+/** All counters are the current snapshot: never accumulate from previous summaries. */
+function aggregateProject(project, groups, counters) {
+    if (!nonblank(project.id) || new Set(groups.map(g => g.id)).size !== groups.length || groups.some(g => g.projectId !== project.id || !nonblank(g.id)))
+        return (0, model_js_1.invalid)('groups');
+    if (new Set(counters.map(c => c.id)).size !== counters.length || counters.some(c => !nonblank(c.id) || c.projectId !== project.id || (c.groupId !== null && !groups.some(g => g.id === c.groupId))))
+        return (0, model_js_1.invalid)('counterReferences');
+    const map = new Map();
+    const totals = new Map();
+    const issues = [];
+    try {
+        for (const c of counters) {
+            if (!nonblank(c.itemId) || !nonblank(c.itemName) || (c.widthMm !== null && (0, model_js_1.check)({ widthMm: c.widthMm }, ['widthMm']).status !== 'ok')) {
+                issues.push({ counterId: c.id, status: 'invalid', fields: ['itemOrWidth'] });
+                continue;
+            }
+            const r = measured(c);
+            if (r.status !== 'ok') {
+                issues.push({ counterId: c.id, status: r.status, fields: r.fields });
+                continue;
+            }
+            // Zero-count counters are drafts, not sales lines.
+            if (c.count === 0)
+                continue;
+            const { amount, unit } = r.value;
+            const key = JSON.stringify([c.itemId, c.widthMm, unit]);
+            const old = map.get(key);
+            if (old) {
+                old.amount = old.amount.add(amount);
+                old.line.sourceIds.push(c.id);
+            }
+            else {
+                map.set(key, { line: { key, itemId: c.itemId, itemName: c.itemName, widthMm: c.widthMm, quantity: 0, unit, sourceIds: [c.id] }, amount });
+            }
+            totals.set(unit, (totals.get(unit) ?? (0, decimal_js_1.D)(0)).add(amount));
+        }
+        return (0, model_js_1.ok)({ lines: [...map.values()].map(({ line, amount }) => ({ ...line, quantity: amount.number() })), totalLengthM: (totals.get('m') ?? (0, decimal_js_1.D)(0)).number(), totalsByUnit: [...totals].map(([unit, amount]) => ({ unit, quantity: amount.number() })), issues, complete: issues.length === 0 });
+    }
+    catch {
+        return (0, model_js_1.invalid)('numericRange');
+    }
+}
+
+},
+"web/app.js":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const index_js_1 = require("../dist/index.js");
+const $ = id => document.getElementById(id), main = $('main'), status = $('status'), error = $('error');
+const trial = location.protocol === 'file:' || new URLSearchParams(location.search).has('demo') || document.documentElement.dataset.preview === 'true';
+const makeId = () => { if (globalThis.crypto?.randomUUID)
+    return crypto.randomUUID(); const a = crypto.getRandomValues(new Uint8Array(16)); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128; const s = Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`; };
+let store, workspace = null, activeId = null, view = 'home', busy = false, failed = false, formName = '';
+const fmt = (x, d = 3) => Number(x).toLocaleString('ja-JP', { maximumFractionDigits: d });
+const escape = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const paths = { home: '<path d="m3 11 9-8 9 8M5 9v12h14V9M9 21v-8h6v8"/>', takeoff: '<path d="m3 15 12-12 6 6L9 21zM12 6l3 3M9 9l2 2m-5 1 3 3"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 6h8v4H8zM8 14h2m4 0h2m-8 4h2m4 0h2"/>', output: '<path d="M13 3H5v18h14v-6M13 3v6h6l-6-6zM9 13h5m-5 4h4M17 12h5m-2-2 2 2-2 2"/>' };
+const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[k]}</svg>`;
+const modules = [['takeoff', '数量積算', 'TAKEOFF', '施工寸法・数量の集約'], ['calc', '材料・原価計算', 'CALC', '材料数量・原価・収益の確認'], ['output', '見積・出力', 'OUTPUT', '共通売上・出力データの確認']];
+function current() { return workspace?.projects.find(r => r.current.project.id === activeId); }
+function setStatus() { status.dataset.state = failed ? 'error' : trial ? 'demo' : busy ? 'busy' : workspace ? 'saved' : 'busy'; status.textContent = failed ? '保存・読込エラー｜操作を確認してください' : trial ? (busy ? '試用モード｜処理中…' : '試用モード｜再読み込みでリセット（端末保存なし）') : busy ? '端末内に保存中…' : workspace ? `${workspace.projects.length ? '端末内保存済み' : '保存領域接続済み'} · ${navigator.onLine ? 'オンライン' : 'オフライン'}` : '起動中…'; }
+function showError(e) { failed = true; error.hidden = false; error.textContent = e?.name === 'ConflictError' ? '別の画面でデータが更新されました。再読み込み後に操作してください。' : `処理できませんでした：${e?.message || e}`; const b = document.createElement('button'); b.textContent = '保存データを再読み込み'; b.dataset.action = 'reload'; error.append(b); setStatus(); }
+function clearError() { failed = false; error.hidden = true; error.textContent = ''; }
+function selection() { if (!workspace.projects.some(r => r.current.project.id === activeId))
+    activeId = workspace.projects[0]?.current.project.id ?? null; }
+function remember() { if (!trial)
+    try {
+        localStorage.setItem('tc-active-project', activeId ?? '');
+    }
+    catch { /* preference only; not a project save */ } }
+function date(r) { const s = r.history.at(-1)?.savedAt; return s ? new Date(s).toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'; }
+function summary(r) { const p = r.current, a = (0, index_js_1.aggregateProject)(p.project, p.groups, p.counters), e = (0, index_js_1.evaluateProject)(p); return { a: a.status === 'ok' ? a.value : null, e: e.status === 'ok' ? e.value : null }; }
+function result(r, suffix = '') { return r?.status === 'ok' ? fmt(r.value) + suffix : '未算出'; }
+function rows(items) { return items.map(([label, value]) => `<div class="detail-row"><span>${escape(label)}</span><strong>${escape(value)}</strong></div>`).join(''); }
+function render() {
+    setStatus();
+    $('settings').disabled = busy || !workspace;
+    $('nav').innerHTML = [['home', 'ホーム'], ['takeoff', '積算'], ['calc', '原価計算'], ['output', '出力']].map(([k, n]) => `<button data-view="${k}" ${busy || !workspace ? 'disabled' : ''} ${view === k ? 'aria-current="page"' : ''}>${icon(k)}${n}</button>`).join('');
+    if (!workspace) {
+        main.innerHTML = '<div class="panel empty"><h2>現場データを読み込んでいます</h2><p class="muted">エラー時は上の再読み込みをお試しください。</p></div>';
+        return;
+    }
+    const r = current(), p = r?.current;
+    const s = r ? summary(r) : null;
+    if (view === 'home') {
+        main.innerHTML = `<div class="section-head"><span class="section-label">01 / ACTIVE PROJECT</span><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><div class="mono">PROJECT / ${escape(p.project.id.slice(0, 8).toUpperCase())} · REV ${p.project.revision}</div><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p><div class="stats"><div><div class="muted">総施工延長 ${s.a && !s.a.complete ? '（暫定）' : ''}</div><div class="value" id="length">${s.a ? fmt(s.a.totalLengthM) + ' <span class="unit">m</span>' : '未算出'}</div></div><div><div class="muted">現場予定利益</div><div class="value result" id="profit">${s.e?.profit.projectProfit.status === 'ok' ? '¥' + fmt(s.e.profit.projectProfit.value) : '未算出'}</div></div></div>${s.a && !s.a.complete ? '<p class="note warning">未確定の積算明細があります。</p>' : ''}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場を作成してください</h2><p class="muted">現場ごとに積算・原価・出力データを管理します。</p><button class="primary" data-action="create">＋ 最初の現場を作成</button></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}</div><p class="note">現在はホーム・現場管理の先行版です。各Engineの画面は参照プレビュー。</p>`;
+    }
+    else if (view === 'projects') {
+        main.innerHTML = `<div class="section-head"><h2>現場一覧</h2><button class="primary" data-action="create">＋ 新規現場</button></div><div class="list">${[...workspace.projects].reverse().map(x => `<button class="project-row" data-project="${escape(x.current.project.id)}" aria-current="${x.current.project.id === activeId}"><span><strong>${escape(x.current.project.name)}</strong><span class="muted">${escape(date(x))} · REV ${x.current.project.revision}</span></span><span class="tag">${x.current.project.id === activeId ? '選択中' : '開く ›'}</span></button>`).join('') || '<p class="note">現場がありません。</p>'}</div><div class="actions"><button data-view="home">ホームに戻る</button></div>`;
+    }
+    else if (view === 'create' || view === 'rename') {
+        main.innerHTML = `<div class="section-head"><h2>${view === 'create' ? '新規現場' : '現場名を編集'}</h2></div><section class="panel"><form class="form" id="project-form"><label>現場名<input id="project-name" name="name" required maxlength="120" autocomplete="off" placeholder="例：外壁改修工事" value="${escape(formName)}"></label><p class="muted">${view === 'create' ? '現場IDは自動発行します。' : '現場IDや積算データは変更しません。'}</p><div class="actions"><button type="button" data-view="home">キャンセル</button><button type="submit" class="primary">${view === 'create' ? '作成して保存' : '変更を保存'}</button></div></form></section>`;
+    }
+    else if (view === 'settings') {
+        main.innerHTML = `<div class="section-head"><h2>設定・データ</h2></div><section class="panel"><h3>保存方式</h3><p class="note">${trial ? '試用データはメモリ内のみ。再読み込みで消えます。' : 'IndexedDB（このブラウザ・このサイトの端末内領域）。端末故障やサイトデータ消去に備えてバックアップしてください。'}</p><div class="actions"><button data-action="backup">JSONバックアップを出力</button></div><p class="note">内部原価・履歴も含む復旧用ファイル。社外向けではありません。</p><div class="actions"><button data-action="reload">保存データを再読み込み</button></div></section><section class="panel"><h3>今後の拡張</h3><p class="note">事業者・取引先管理、ユーザー認証、Input、クラウド同期、バックアップ復元UIは未実装。</p></section><div class="actions"><button data-view="home">ホームに戻る</button></div>`;
+    }
+    else {
+        const m = modules.find(x => x[0] === view);
+        let content = '';
+        if (!p)
+            content = '<p class="note">先に現場を作成してください。</p>';
+        else if (view === 'takeoff')
+            content = s.a ? rows([['総施工延長', fmt(s.a.totalLengthM) + ' m'], ...s.a.totalsByUnit.filter(x => x.unit !== 'm').map(x => ['総数量', fmt(x.quantity) + ' ' + x.unit]), ['カウンター数', p.counters.length + '件'], ...s.a.lines.map(x => [x.itemName + (x.widthMm === null ? '' : ` / ${x.widthMm}mm`), fmt(x.quantity) + ' ' + x.unit])]) + (!s.a.complete ? '<p class="note warning">未確定の明細あり</p>' : '') : '<p>集計できません</p>';
+        else if (view === 'calc')
+            content = s.e ? rows([['計算モード', p.calc.mode === 'linked' ? '積算連携' : '単独'], ['基本材料費', result(s.e.basicCosts.amount, ' 円')], ['売上', result(s.e.sales.revenue.amount, ' 円')], ['現場予定利益', result(s.e.profit.projectProfit, ' 円')]]) : '<p>計算できません</p>';
+        else
+            content = s.e ? rows([['売上設定', p.sales ? '登録済み' : '未登録'], ['売上', result(s.e.sales.revenue.amount, ' 円')], ['明細数', s.e.sales.lines.length + '件'], ...s.e.sales.lines.map(x => [x.name, result(x.amount, ' 円')])]) : '<p>確認できません</p>';
+        main.innerHTML = `<div class="section-head"><h2>${m[1]}</h2><span class="mono">${m[2]}</span></div><section class="panel"><h3>${p ? escape(p.project.name) : '現場未選択'}</h3><p class="note">参照プレビュー / 編集・出力操作は次工程</p>${content}</section><div class="actions"><button data-view="home">ホームに戻る</button></div>`;
+    }
+    if (busy)
+        main.querySelectorAll('button,input').forEach(x => x.disabled = true);
+}
+async function operation(fn) { if (busy || !workspace)
+    return; busy = true; clearError(); render(); try {
+    await fn();
+}
+catch (e) {
+    showError(e);
+}
+finally {
+    busy = false;
+    render();
+} }
+async function read() { if (busy)
+    return; busy = true; clearError(); setStatus(); try {
+    if (!store)
+        store = new index_js_1.FortressStore(trial ? new index_js_1.MemoryAdapter() : new index_js_1.IndexedDbAdapter());
+    workspace = await store.read();
+    selection();
+    remember();
+}
+catch (e) {
+    showError(e);
+}
+finally {
+    busy = false;
+    render();
+} }
+async function sample() { const p = (0, index_js_1.newProject)('サンプルマンション', makeId()); p.groups = [{ id: 'n', projectId: p.project.id, name: '北面' }, { id: 's', projectId: p.project.id, name: '南面' }]; const c = { projectId: p.project.id, itemId: 'opening', itemName: '開口部', widthMm: 10, mode: 'perimeter', heightMm: 1800, breadthMm: 1600 }; p.counters = [{ ...c, id: 'a', groupId: 'n', count: 8 }, { ...c, id: 'b', groupId: 's', count: 14 }]; p.calc.defaults = { depthMm: 10, material: { id: 'ms2', name: 'MS2', color: '黒', capacityMl: 4000, purchasePrice: 5000, packageUnit: '缶', lossPercent: 0, priceBasis: 'exclusive', taxCategory: 'standard10' }, primer: { id: 'primer', name: 'プライマー', rateMlPerM2: 150, capacityMl: 500, purchasePrice: 1000, manualPackages: null, priceBasis: 'exclusive', taxCategory: 'standard10' } }; p.calc.costs = [{ id: 'parking', category: 'site', name: '駐車場', quantity: 1, unit: '式', unitPrice: 3000, priceBasis: 'exclusive', taxCategory: 'standard10' }]; const sources = (0, index_js_1.resolveSources)(p); if (sources.status !== 'ok')
+    throw Error('サンプル生成失敗'); const data = (0, index_js_1.setSalesPlan)(p, (0, index_js_1.createSalesDraft)(sources.value, 650, 'exclusive')); workspace = await store.create(data, workspace.generation); activeId = p.project.id; }
+function download(text) { const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = `tc-system-backup-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled || busy)
+    return; const d = b.dataset; if (d.action === 'reload') {
+    read();
+    return;
+} if (!workspace)
+    return; if (d.project) {
+    activeId = d.project;
+    remember();
+    view = 'home';
+    render();
+    return;
+} if (d.view) {
+    view = d.view;
+    render();
+    return;
+} if (d.action === 'create' || d.action === 'rename') {
+    formName = d.action === 'rename' ? (current()?.current.project.name ?? '') : '';
+    view = d.action;
+    render();
+    return;
+} if (d.action === 'backup') {
+    operation(async () => download(await store.exportBackup()));
+} });
+main.addEventListener('submit', e => { if (e.target.id !== 'project-form')
+    return; e.preventDefault(); const name = $('project-name').value.trim(); formName = $('project-name').value; if (!name) {
+    $('project-name').setCustomValidity('現場名を入力してください');
+    $('project-name').reportValidity();
+    return;
+} const mode = view; operation(async () => { if (mode === 'create') {
+    const p = (0, index_js_1.newProject)(name, makeId());
+    workspace = await store.create(p, workspace.generation);
+    activeId = p.project.id;
+}
+else if (mode === 'rename') {
+    const p = structuredClone(current().current);
+    p.project.name = name;
+    if (name !== current().current.project.name)
+        workspace = await store.save(p, workspace.generation);
+} remember(); view = 'home'; }); });
+main.addEventListener('input', e => { if (e.target.id === 'project-name') {
+    formName = e.target.value;
+    e.target.setCustomValidity('');
+} });
+window.addEventListener('online', setStatus);
+window.addEventListener('offline', setStatus);
+(async () => { try {
+    if (!trial)
+        try {
+            activeId = localStorage.getItem('tc-active-project');
+        }
+        catch { }
+    await read();
+    if (trial && workspace)
+        await operation(sample);
+}
+catch (e) {
+    showError(e);
+} })();
+
+}};const cache={};function load(id){if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m={exports:{}};cache[id]=m;modules[id](p=>{const a=id.split('/');a.pop();for(const part of p.split('/')){if(part==='..')a.pop();else if(part!=='.')a.push(part);}return load(a.join('/'));},m,m.exports);return m.exports;}load('web/app.js');})();</script></body></html>
