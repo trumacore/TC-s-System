@@ -47,6 +47,7 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.calculateSealant = calculateSealant;
 exports.calculatePrimer = calculatePrimer;
+exports.primerVolumeDecimal = primerVolumeDecimal;
 exports.calculateQuantityUsage = calculateQuantityUsage;
 exports.calculateMaterialPools = calculateMaterialPools;
 exports.calculateLineAmount = calculateLineAmount;
@@ -91,15 +92,22 @@ function calculateSealant(x) {
         catch { }
     return { volumeMl: volume, withLossMl: withLoss, metersPerPackage: perPackage, metersPerPackageWithLoss: perPackageWithLoss, packages: count, materialCost: multiplyResult(count, p, 'purchasePrice') };
 }
+// Shared exact-decimal geometry for both single-line and pooled primer calculations.
+function primerAreaDecimal(depthMm, lengthM) {
+    return (0, decimal_js_1.D)(depthMm).mul((0, decimal_js_1.D)(lengthM)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000));
+}
+function primerVolumeDecimal(depthMm, lengthM, rateMlPerM2) {
+    return primerAreaDecimal(depthMm, lengthM).mul((0, decimal_js_1.D)(rateMlPerM2));
+}
 function calculatePrimer(x) {
     const { depthMm: d, lengthM: l, rateMlPerM2: r, capacityMl: c, manualPackages: m, purchasePrice: p } = x;
-    const area = evaluate({ depthMm: d, lengthM: l }, ['depthMm'], () => (0, decimal_js_1.D)(d).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)));
-    const volume = evaluate({ depthMm: d, lengthM: l, rateMlPerM2: r }, ['depthMm'], () => (0, decimal_js_1.D)(d).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)).mul((0, decimal_js_1.D)(r)));
+    const area = evaluate({ depthMm: d, lengthM: l }, ['depthMm'], () => primerAreaDecimal(d, l));
+    const volume = evaluate({ depthMm: d, lengthM: l, rateMlPerM2: r }, ['depthMm'], () => primerVolumeDecimal(d, l, r));
     const v = (0, model_js_1.check)({ depthMm: d, lengthM: l, rateMlPerM2: r, capacityMl: c }, ['depthMm', 'capacityMl']);
     let auto = v.status === 'ok' ? (0, model_js_1.invalid)('numericRange') : v;
     if (v.status === 'ok')
         try {
-            auto = (0, model_js_1.ok)((0, decimal_js_1.D)(d).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)).mul((0, decimal_js_1.D)(r)).div((0, decimal_js_1.D)(c)).ceil());
+            auto = (0, model_js_1.ok)(primerVolumeDecimal(d, l, r).div((0, decimal_js_1.D)(c)).ceil());
         }
         catch { }
     const count = m === null ? auto : Number.isSafeInteger(m) && m >= 0 ? (0, model_js_1.ok)(m) : (0, model_js_1.invalid)('manualPackages');
@@ -361,7 +369,7 @@ function primerPools(uses) {
         if (volume.status === 'ok')
             try {
                 for (const x of ls)
-                    sum = sum.add((0, decimal_js_1.D)(x.depth).mul((0, decimal_js_1.D)(x.length)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)).mul((0, decimal_js_1.D)(x.primer.rateMlPerM2)));
+                    sum = sum.add((0, calc_js_1.primerVolumeDecimal)(x.depth, x.length, x.primer.rateMlPerM2));
                 volume = (0, model_js_1.ok)(sum.number());
                 if (p.capacityMl !== null)
                     auto = (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(p.capacityMl)).ceil());
