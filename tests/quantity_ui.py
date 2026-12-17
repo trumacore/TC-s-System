@@ -143,6 +143,8 @@ class QuantityUI(BrowserCase):
         self.field("ca-sale-0").fill("650")
         self.submit()
         self.click('#nav [data-view=output]')
+        self.assertTrue(self.page.is_disabled("[data-out=html]"))
+        self.field("out-tax").select_option("standard10")
         self.assertIn("¥7,917", self.page.locator("#out-preview").inner_text())
         self.assertEqual(self.saved()["lengthMm"], 1015)
 

@@ -41,6 +41,8 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 /* FC-006C.4: sales editor follows the shared matte design. */
 .ca-sales-line{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.ca-sales-batch{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:8px;align-items:end}.ca-sales-batch button{min-height:48px;text-align:center;font-weight:600}.ca-sales-preview{background:#1d2125;border:1px solid var(--line);border-radius:5px;padding:12px}.ca-sales-line .tk-head strong{overflow-wrap:anywhere;min-width:0}.ca-sales-line input{font-size:16px}.ca-sales-line .muted{font-size:13px}
 /* Output uses the shared UI rules. */
+.out-line{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
+#out-preview .detail-row>*{min-width:0;overflow-wrap:anywhere}
 .out-options{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0}.out-options summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:16px;font-weight:600}.out-options label{margin-bottom:10px}.out-lines .detail-row strong{text-align:left}.out-lines .detail-row>strong{text-align:right}.out-lines small{line-height:1.6}.out-lines .detail-row{font-size:16px}
 .status[data-state=pending]{position:sticky;top:0;z-index:3;background:var(--bg);color:var(--warn)}
 </style></head>
@@ -395,8 +397,18 @@ function replaceManualLine(p,line){
  const i=p.calc.manualLines.findIndex(x=>x.id===line.id);
  if(i<0)throw Error('Manual line not found');
  const before=p.calc.manualLines[i],key=(0,exports.manualKey)(line.id);
- if(before.unit.trim()!==line.unit.trim()){
-  for(const plan of [p.sales,p.salesArchive])if(plan?.mode==='manual')plan.lines=plan.lines.map(x=>x.pricing==='unit'&&x.sourceKeys.includes(key)?{...x,unitPrice:null}:x);
+ const unitChanged=before.unit.trim()!==line.unit.trim();
+ // Only an explicit source edit may rename a matching, single-source default sale.
+ for(const plan of [p.sales,p.salesArchive]){
+  if(plan?.mode!=='manual')continue;
+  for(const sale of plan.lines){
+   if(sale.pricing!=='unit'||!sale.sourceKeys.includes(key))continue;
+   if(unitChanged)sale.unitPrice=null;
+   if(before.itemName!==line.itemName&&sale.sourceKeys.length===1&&sale.name===before.itemName)
+    sale.name=line.itemName;
+  }
+ }
+ if(unitChanged){
   const o=p.calc.overrides.find(x=>x.aggregateKey===key);
   if(o){delete o.settings.mlPerUnit;delete o.settings.quantityCostExcluded;if(!Object.keys(o.settings).length)p.calc.overrides=p.calc.overrides.filter(x=>x!==o);}
  }
@@ -830,7 +842,17 @@ const model_js_1 = require("./model.js");
 const storage_validation_js_1 = require("./storage-validation.js");
 const categories = ['standard10', 'reduced8', 'exempt', 'outOfScope'];
 const rounding = ['floor', 'halfUp', 'ceil'];
-const taxLabel = { standard10: '10%', reduced8: '8%', exempt: '非課税', outOfScope: '対象外' };
+const taxLabel = Object.freeze({ standard10: '10%', reduced8: '8%', exempt: '非課税', outOfScope: '対象外' });
+exports.quoteTaxLabels = taxLabel;
+const japanDate = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+// Keep the instant in the snapshot. Only the displayed business date is local.
+function quoteDate(createdAt) {
+    const parts = japanDate.formatToParts(new Date(createdAt));
+    return ['year', 'month', 'day'].map(type => parts.find(p => p.type === type).value).join('-');
+}
+exports.quoteDate = quoteDate;
 const nonblank = (v) => typeof v === 'string' && v.trim().length > 0;
 function yen(v) {
     const n = v.number();
@@ -942,7 +964,7 @@ function quoteSummaryCSV(snapshot) { const q = readQuote(JSON.stringify(snapshot
 const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const fmt = (n) => n.toLocaleString('ja-JP', { maximumFractionDigits: 20 });
 /** Print-ready HTML, no scripts, external resources or private information. Browser PDF printing is optional. */
-function quoteHTML(snapshot, header={}) { const q = readQuote(JSON.stringify(snapshot)); const recipient=typeof header.recipient==='string'?header.recipient.trim():'',issuer=typeof header.issuer==='string'?header.issuer.trim():'',validity=typeof header.validity==='string'?header.validity.trim():''; const rows = q.lines.map(l => `<tr><td>${esc(l.name)}</td><td>${esc(l.specification)}</td><td class="n">${fmt(l.quantity)}</td><td>${esc(l.unit)}</td><td class="n">${fmt(l.unitPrice)}</td><td class="n">${fmt(l.amount)}</td><td>${taxLabel[l.taxCategory]}</td></tr>`).join(''); const taxes = q.taxBreakdown.map(t => `<tr><td>${taxLabel[t.category]}</td><td class="n">${fmt(t.net)}</td><td class="n">${fmt(t.tax)}</td><td class="n">${fmt(t.gross)}</td></tr>`).join(''); return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>見積明細 - ${esc(q.projectName)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;margin:0;font-size:12px;line-height:1.6}main{max-width:850px;margin:auto;padding:18px}h1{font-size:26px;letter-spacing:.08em;margin:8px 0}h2{font-size:15px;margin-top:26px}small{color:#526579}.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.meta{text-align:right;overflow-wrap:anywhere}.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px}.total strong{font-size:26px;margin-left:15px}table{border-collapse:collapse;width:100%;table-layout:auto}thead{display:table-header-group}th{background:#263b50;color:white;font-weight:500}td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}tr{break-inside:avoid}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sum{margin-top:18px;text-align:right;font-size:14px}footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}@media print{main{padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media screen and (max-width:600px){.scroll{overflow:auto}table{min-width:540px}}</style></head><body><main><div class="top"><div><small>TC's System / Fortress Core</small><h1>${recipient&&issuer?'御見積書':'見積明細'}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:'' }<div>${esc(q.projectName)}</div></div><div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:'' }<small>作成日 ${esc(q.createdAt.slice(0,10))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div><div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div><h2>施工明細（${q.priceBasis === 'exclusive' ? '税抜' : '税込'}・円）</h2><div class="scroll"><table><thead><tr><th>品目</th><th>仕様</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区分</th></tr></thead><tbody>${rows}</tbody></table></div><h2>税区分別集計（円）</h2><div class="scroll"><table><thead><tr><th>税区分</th><th class="n">税抜金額</th><th class="n">消費税</th><th class="n">税込金額</th></tr></thead><tbody>${taxes}</tbody></table></div><div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div><footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer></main></body></html>`; }
+function quoteHTML(snapshot, header={}) { const q = readQuote(JSON.stringify(snapshot)); const recipient=typeof header.recipient==='string'?header.recipient.trim():'',issuer=typeof header.issuer==='string'?header.issuer.trim():'',validity=typeof header.validity==='string'?header.validity.trim():''; const rows = q.lines.map(l => `<tr><td>${esc(l.name)}</td><td>${esc(l.specification)}</td><td class="n">${fmt(l.quantity)}</td><td>${esc(l.unit)}</td><td class="n">${fmt(l.unitPrice)}</td><td class="n">${fmt(l.amount)}</td><td>${taxLabel[l.taxCategory]}</td></tr>`).join(''); const taxes = q.taxBreakdown.map(t => `<tr><td>${taxLabel[t.category]}</td><td class="n">${fmt(t.net)}</td><td class="n">${fmt(t.tax)}</td><td class="n">${fmt(t.gross)}</td></tr>`).join(''); return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>見積明細 - ${esc(q.projectName)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;margin:0;font-size:12px;line-height:1.6}main{max-width:850px;margin:auto;padding:18px}h1{font-size:26px;letter-spacing:.08em;margin:8px 0}h2{font-size:15px;margin-top:26px}small{color:#526579}.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.meta{text-align:right;overflow-wrap:anywhere}.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px}.total strong{font-size:26px;margin-left:15px}table{border-collapse:collapse;width:100%;table-layout:auto}thead{display:table-header-group}th{background:#263b50;color:white;font-weight:500}td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}tr{break-inside:avoid}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sum{margin-top:18px;text-align:right;font-size:14px}footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}@media print{main{padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media screen and (max-width:600px){.scroll{overflow:auto}table{min-width:540px}}</style></head><body><main><div class="top"><div><small>TC's System / Fortress Core</small><h1>${recipient&&issuer?'御見積書':'見積明細'}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:'' }<div>${esc(q.projectName)}</div></div><div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:'' }<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div><div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div><h2>施工明細（${q.priceBasis === 'exclusive' ? '税抜' : '税込'}・円）</h2><div class="scroll"><table><thead><tr><th>品目</th><th>仕様</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区分</th></tr></thead><tbody>${rows}</tbody></table></div><h2>税区分別集計（円）</h2><div class="scroll"><table><thead><tr><th>税区分</th><th class="n">税抜金額</th><th class="n">消費税</th><th class="n">税込金額</th></tr></thead><tbody>${taxes}</tbody></table></div><div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div><footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer></main></body></html>`; }
 /** Independent quantity export: no prices, material settings or tax attributes required. */
 function quantityCSV(p, projectName = p.project.name) {
     (0, storage_validation_js_1.validateProjectData)(p);
@@ -1627,7 +1649,10 @@ function render() {
     }
     else if (view === 'takeoff') { main.innerHTML = tkScreen(p,s?.a); }
     else if (view === 'calc') { main.innerHTML = caScreen(p,s?.e); }
-    else if (view === 'output') { main.innerHTML=outScreen(p,s?.e); }
+    else if (view === 'output') {
+        main.innerHTML=outScreen(p,s?.e);
+        if ($('out-form')) outRefresh(p,$('out-form'));
+    }
     else if (view === 'projects') { main.innerHTML=projectList(workspace,activeId); }
     else if (view === 'create' || view === 'rename') {
         main.innerHTML = `<div class="section-head"><h2>${view === 'create' ? '新規現場' : '現場名を編集'}</h2></div><section class="panel"><form class="form" id="project-form"><label>現場名<input id="project-name" name="name" required maxlength="120" autocomplete="off" placeholder="例：外壁改修工事" value="${escape(formName)}"></label><p class="muted">${view === 'create' ? '現場ごとに数量・材料・費用を管理します。' : '現場名のみ変更します。'}</p><div class="actions"><button type="button" data-view="home">キャンセル</button><button type="submit" class="primary">${view === 'create' ? '作成して保存' : '変更を保存'}</button></div></form></section>`;
@@ -1723,22 +1748,30 @@ finally {
 } }
 async function sample() { const p = (0, index_js_1.newProject)('サンプルマンション', makeId()); p.groups = [{ id: 'n', projectId: p.project.id, name: '北面' }, { id: 's', projectId: p.project.id, name: '南面' }]; const c = { projectId: p.project.id, itemId: 'opening', itemName: '開口部', widthMm: 10, mode: 'perimeter', heightMm: 1800, breadthMm: 1600 }; p.counters = [{ ...c, id: 'a', groupId: 'n', count: 8 }, { ...c, id: 'b', groupId: 's', count: 14 }]; p.calc.defaults = { depthMm: 10, material: { id: 'ms2', name: 'MS2', color: '黒', capacityMl: 4000, purchasePrice: 5000, packageUnit: '缶', lossPercent: 0, priceBasis: 'exclusive', taxCategory: 'standard10' }, primer: { id: 'primer', name: 'プライマー', rateMlPerM2: 150, capacityMl: 500, purchasePrice: 1000, manualPackages: null, priceBasis: 'exclusive', taxCategory: 'standard10' } }; p.calc.costs = [{ id: 'parking', category: 'site', name: '駐車場', quantity: 1, unit: '式', unitPrice: 3000, priceBasis: 'exclusive', taxCategory: 'standard10' }]; const sources = (0, index_js_1.resolveSources)(p); if (sources.status !== 'ok')
     throw Error('サンプル生成失敗'); const data = (0, index_js_1.setSalesPlan)(p, (0, index_js_1.createSalesDraft)(sources.value, 650, 'exclusive')); workspace = await store.create(data, workspace.generation); activeId = p.project.id; }
-const outTax=[['standard10','10%'],['reduced8','8%'],['exempt','非課税'],['outOfScope','対象外']];
+const outTax=Object.entries(index_js_1.quoteTaxLabels);
 const outRound=[['floor','切り捨て'],['halfUp','四捨五入'],['ceil','切り上げ']];
 function outSelect(name,opts,value){return '<select name="'+name+'">'+opts.map(([v,n])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+n+'</option>').join('')+'</select>';}
 function outMake(p,f,meta){
  const q=structuredClone(p),plan=q.sales;
  if(!plan||plan.mode!==q.calc.mode)return index_js_1.missing('salesPlan');
- const taxes=outTax.map(x=>x[0]),rounds=outRound.map(x=>x[0]),tax=caV(f,'out-tax'),lr=caV(f,'out-line-round'),tr=caV(f,'out-tax-round');
- if(!['keep',...taxes].includes(tax)||!rounds.includes(lr)||!rounds.includes(tr))return index_js_1.invalid('quoteOptions');
- const labels=Object.create(null);
- for(const [i,l] of plan.lines.entries()){
-  const chosen=caV(f,'out-tax-'+i);
-  if(tax!=='keep')l.taxCategory=tax;else if(taxes.includes(chosen))l.taxCategory=chosen;
-  const name=caV(f,'out-name-'+i).trim();
-  if(name)labels[l.id]={name};
+ const taxes=outTax.map(x=>x[0]),tax=caV(f,'out-tax');
+ if(!['original','keep',...taxes].includes(tax))return index_js_1.invalid('taxCategory');
+ // Form positions and names can change. Only a sale ID identifies a line.
+ const byId=new Map(plan.lines.map(l=>[l.id,l])),labels=Object.create(null);
+ for(const row of f.querySelectorAll('[data-out-id]')){
+  const id=row.dataset.outId,l=byId.get(id);
+  if(!l)return index_js_1.invalid('salesCoverage');
+  byId.delete(id);
+  const name=row.querySelector('input').value.trim();
+  if(name)labels[id]={name};
+  if(tax==='keep'){
+   const chosen=row.querySelector('select').value;
+   if(!['unspecified',...taxes].includes(chosen))return index_js_1.invalid('taxCategory');
+   l.taxCategory=chosen;
+  }else if(tax!=='original')l.taxCategory=tax;
  }
- return index_js_1.createQuote(q,{...meta,lineRounding:lr,taxRounding:tr,labels});
+ if(byId.size)return index_js_1.invalid('salesCoverage');
+ return index_js_1.createQuote(q,{...meta,lineRounding:caV(f,'out-line-round'),taxRounding:caV(f,'out-tax-round'),labels});
 }
 function outMessage(r){
  if(r.fields?.includes('taxCategory'))return '税区分を設定してください。';
@@ -1749,8 +1782,41 @@ function outMessage(r){
 }
 function outPreview(r){
  if(r.status!=='ok')return '<p class="note warning">'+escape(outMessage(r))+'</p>';
- const q=r.value;
- return '<div class="out-lines">'+q.lines.map(l=>'<div class="detail-row"><span><strong>'+escape(l.name)+'</strong><br><small class="muted">'+escape([l.specification,fmt(l.quantity,6)+' '+l.unit,'¥'+fmt(l.unitPrice,6)+'/'+l.unit].filter(Boolean).join(' / '))+'</small></span><strong>¥'+fmt(l.amount,0)+'</strong></div>').join('')+'</div>'+rows([['税抜小計','¥'+fmt(q.net,0)],['消費税','¥'+fmt(q.tax,0)]])+'<div class="tk-card-result"><span class="muted">税込見積合計</span><strong class="tk-amount">¥'+fmt(q.gross,0)+'</strong></div>';
+ const q=r.value,taxes=index_js_1.quoteTaxLabels;
+ const yen=n=>'¥'+fmt(n,0);
+ const lines=q.lines.map(l=>{
+  const detail=[l.specification,fmt(l.quantity,20)+' '+l.unit,'¥'+fmt(l.unitPrice,20)+'/'+l.unit,taxes[l.taxCategory]];
+  return '<div class="detail-row"><span><strong>'+escape(l.name)+'</strong><br><small class="muted">'+escape(detail.filter(Boolean).join(' / '))+'</small></span><strong>'+yen(l.amount)+'</strong></div>';
+ });
+ const breakdown=q.taxBreakdown.map(t=>[taxes[t.category],yen(t.net)+' / '+yen(t.tax)+' / '+yen(t.gross)]);
+ return '<p class="muted">作成日 '+index_js_1.quoteDate(q.createdAt)+'（日本時間）・施工明細（'+(q.priceBasis==='exclusive'?'税抜':'税込')+'）</p>'+
+  '<div class="out-lines">'+lines.join('')+'</div><p class="muted">税区分別（税抜 / 消費税 / 税込）</p>'+rows(breakdown)+
+  rows([['税抜小計',yen(q.net)],['消費税',yen(q.tax)]])+
+  '<div class="tk-card-result"><span class="muted">税込見積合計</span><strong class="tk-amount">'+yen(q.gross)+'</strong></div>';
+}
+function outLineFields(plan,e){
+ const sales=new Map(e?.sales.lines.map(l=>[l.id,l]));
+ const sources=new Map(e?.source.lines.map(l=>[l.key,l]));
+ let mismatch=false;
+ const lines=plan.lines.map((l,i)=>{
+  const line=sales.get(l.id);
+  const src=l.pricing==='unit'&&l.sourceKeys.length===1?sources.get(l.sourceKeys[0]):null;
+  const info=[];
+  if(src&&src.name!==l.name){
+   mismatch=true;
+   info.push('元の品目：'+src.name);
+  }
+  if(src?.unit==='m'&&src.widthMm!=null)info.push(src.widthMm+(src.depthMm==null?'':'×'+src.depthMm)+' mm');
+  if(line)info.push(caResult(line.quantity,' '+(line.unit??'')),caPriceLabel(l.unitPrice,l.priceBasis));
+  info.push('元の税区分：'+(index_js_1.quoteTaxLabels[l.taxCategory]??'未指定'));
+  return '<div class="out-line" data-out-id="'+escape(l.id)+'"><strong>'+escape(l.name)+'</strong>'+
+   '<p class="muted">'+escape(info.join(' / '))+'</p>'+
+   tkInput('見積の品目名（任意）','out-name-'+i,'','maxlength="120" placeholder="'+escape(l.name)+'"')+
+   '<label data-out-detail hidden>税区分'+outSelect('out-tax-'+i,[['unspecified','未指定'],...outTax],l.taxCategory)+'</label></div>';
+ });
+ const note=mismatch?'<p class="note warning">元の品目名と施工単価設定の品目名が異なる明細があります。見積の品目名をご確認ください。</p>':'';
+ return note+'<details class="out-options" data-out-lines><summary>明細の品目名・税区分</summary>'+
+  '<p class="muted">品目名が空欄の場合は施工単価設定の名称を使います。</p>'+lines.join('')+'</details>';
 }
 function outScreen(p,e){
  const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>';
@@ -1759,12 +1825,10 @@ function outScreen(p,e){
  let html=top+'<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</p><div class="actions"><button data-view="calc">材料・費用へ</button></div></section><section class="panel"><h2>数量明細</h2><div class="actions"><button data-out="quantity" '+(active.status==='ok'?'':'disabled')+'>数量明細 CSV</button></div>'+(p.calc.mode==='manual'?'<div class="actions"><button data-out="takeoff" '+(takeoff.status==='ok'?'':'disabled')+'>数量拾い CSV</button></div>':'')+(active.status==='ok'?'':'<p class="note">確定した数量が必要です。</p>')+'</section>';
  const plan=p.sales?.mode===p.calc.mode?p.sales:null;
  if(!plan||!plan.lines.length)return html+'<section class="panel"><h2>見積書</h2><p class="note">材料・費用で施工単価を設定してください。</p><div class="actions"><button class="primary" data-out="sales">施工単価を設定</button></div></section>';
- const initial=plan.lines.every(l=>l.taxCategory==='unspecified')?'standard10':'keep';
+ const scopes=[['original','元の税区分を使用'],['keep','明細ごとに指定'],...outTax.map(([v,n])=>[v,'全明細を'+n+'にする'])];
  const settings='<details class="out-options"><summary>見積設定</summary>'+tkInput('宛先（任意）','out-recipient','','maxlength="120"')+tkInput('発行者（任意）','out-issuer','','maxlength="120"')+tkInput('有効期限（任意）','out-validity','','maxlength="120"')+'<label>明細金額の端数処理'+outSelect('out-line-round',outRound,'floor')+'</label><label>消費税の端数処理'+outSelect('out-tax-round',outRound,'floor')+'</label></details>';
- const fields='<label>消費税区分'+outSelect('out-tax',[...outTax,['keep','明細ごとに指定']],initial)+'</label><div data-out-detail '+(initial==='keep'?'':'hidden')+'>'+plan.lines.map((l,i)=>'<label>'+escape(l.name)+outSelect('out-tax-'+i,[['unspecified','未指定'],...outTax],l.taxCategory)+'</label>').join('')+'</div>';
- const defaults={elements:{namedItem(k){return {value:k==='out-tax'?initial:k==='out-line-round'||k==='out-tax-round'?'floor':k.startsWith('out-tax-')?plan.lines[Number(k.slice(8))]?.taxCategory??'':''}}}};
- const preview=outMake(p,defaults,{documentId:'preview',createdAt:'2026-01-01T00:00:00Z'});
- return html+'<section class="panel"><h2>見積書</h2><form class="form" id="out-form">'+fields+settings+'<div id="out-preview">'+outPreview(preview)+'</div><div class="actions"><button type="button" class="primary" data-out="html" '+(preview.status==='ok'?'':'disabled')+'>見積書 HTML</button><button type="button" data-out="quote" '+(preview.status==='ok'?'':'disabled')+'>見積明細 CSV</button></div><p class="note">HTMLを開いて印刷・PDF保存できます。出力設定はこの画面のみで、元の施工単価や原価を変更しません。</p><p id="out-status" class="note" role="status" hidden></p></form></section>';
+ const fields='<label>消費税区分'+outSelect('out-tax',scopes,'original')+'</label>'+outLineFields(plan,e);
+ return html+'<section class="panel"><h2>見積書</h2><form class="form" id="out-form">'+fields+settings+'<div id="out-preview"></div><div class="actions"><button type="button" class="primary" data-out="html" disabled>見積書 HTML</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div><p class="note">HTMLを開いて印刷・PDF保存できます。出力設定はこの画面のみで、元の施工単価や原価を変更しません。</p><p id="out-status" class="note" role="status" hidden></p></form></section>';
 }
 function outDownload(data,extension,mime){
  const url=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a');
@@ -1777,20 +1841,32 @@ function outClick(d){
  try{
   if(d.out==='quantity'||d.out==='takeoff'){const r=d.out==='quantity'?index_js_1.quantityCSV(p):index_js_1.takeoffCSV(p);if(r.status==='ok')outDownload(r.value,'quantity.csv','text/csv;charset=utf-8');return true;}
   const f=$('out-form');if(!f)return true;
-  const r=outMake(p,f,{documentId:makeId(),createdAt:new Date().toISOString()});
+  const r=outRefresh(p,f,makeId());
   if(r.status!=='ok')throw Error(outMessage(r));
   if(d.out==='html')outDownload(index_js_1.quoteHTML(r.value,{recipient:caV(f,'out-recipient'),issuer:caV(f,'out-issuer'),validity:caV(f,'out-validity')}),'quote.html','text/html;charset=utf-8');
   if(d.out==='quote')outDownload(index_js_1.quoteCSV(r.value),'quote.csv','text/csv;charset=utf-8');
  }catch(e){const el=$('out-status');if(el){el.hidden=false;el.textContent=e.message;}else showError(e);}
  return true;
 }
-function outRefresh(e){
- const f=e.target.form,p=current()?.current;if(f?.id!=='out-form'||!p)return;
- const details=f.querySelector('[data-out-detail]');details.hidden=caV(f,'out-tax')!=='keep';
- const r=outMake(p,f,{documentId:'preview',createdAt:'2026-01-01T00:00:00Z'});
- $('out-preview').innerHTML=outPreview(r);for(const b of f.querySelectorAll('[data-out]'))b.disabled=r.status!=='ok';
+// Preview and download use one validated snapshot, including at midnight in Japan.
+function outRefresh(p,f,documentId='preview'){
+ const r=outMake(p,f,{documentId,createdAt:new Date().toISOString()});
+ $('out-preview').innerHTML=outPreview(r);
+ for(const b of f.querySelectorAll('[data-out]'))b.disabled=r.status!=='ok';
+ $('out-status').hidden=true;
+ return r;
 }
-main.addEventListener('input',outRefresh);main.addEventListener('change',outRefresh);
+function outInput(e){
+ const f=e.target.form,p=current()?.current;
+ if(f?.id!=='out-form'||!p)return;
+ if(e.target.name==='out-tax'){
+  const individual=e.target.value==='keep';
+  for(const label of f.querySelectorAll('[data-out-detail]'))label.hidden=!individual;
+  if(individual)f.querySelector('[data-out-lines]').open=true;
+ }
+ outRefresh(p,f);
+}
+main.addEventListener('input',outInput);main.addEventListener('change',outInput);
 main.addEventListener('submit',e=>{if(e.target.id==='out-form')e.preventDefault();});
 function download(text) { const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = `tc-system-backup-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
 
