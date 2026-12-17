@@ -96,18 +96,30 @@ function calculateSealant(x) {
 function primerAreaDecimal(depthMm, lengthM) {
     return (0, decimal_js_1.D)(depthMm).mul((0, decimal_js_1.D)(lengthM)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000));
 }
-function primerVolumeDecimal(depthMm, lengthM, rateMlPerM2) {
-    return primerAreaDecimal(depthMm, lengthM).mul((0, decimal_js_1.D)(rateMlPerM2));
+// Volume rate is the legacy input. Mass rate requires a verified positive density.
+function primerRateFields(x) {
+    const mass = x.massRateGPerM2 != null;
+    const fields = mass ? { massRateGPerM2: x.massRateGPerM2, densityGPerMl: x.densityGPerMl ?? null } : { rateMlPerM2: x.rateMlPerM2 };
+    if (mass && x.rateMlPerM2 !== null) fields.rateConflict = -1;
+    if (x.lossPercent !== undefined) fields.lossPercent = x.lossPercent;
+    return fields;
+}
+// Planned volume including additive allowance; missing allowance retains legacy zero.
+function primerVolumeDecimal(depthMm, lengthM, rateMlPerM2, options = {}) {
+    const D = decimal_js_1.D;
+    const rate = options.massRateGPerM2 != null ? D(options.massRateGPerM2).div(D(options.densityGPerMl)) : D(rateMlPerM2);
+    return primerAreaDecimal(depthMm, lengthM).mul(rate).mul(D(1).add(D(options.lossPercent ?? 0).div(D(100))));
 }
 function calculatePrimer(x) {
     const { depthMm: d, lengthM: l, rateMlPerM2: r, capacityMl: c, manualPackages: m, purchasePrice: p } = x;
     const area = evaluate({ depthMm: d, lengthM: l }, ['depthMm'], () => primerAreaDecimal(d, l));
-    const volume = evaluate({ depthMm: d, lengthM: l, rateMlPerM2: r }, ['depthMm'], () => primerVolumeDecimal(d, l, r));
-    const v = (0, model_js_1.check)({ depthMm: d, lengthM: l, rateMlPerM2: r, capacityMl: c }, ['depthMm', 'capacityMl']);
+    const rateFields = primerRateFields(x);
+    const volume = evaluate({ depthMm: d, lengthM: l, ...rateFields }, ['depthMm', 'densityGPerMl'], () => primerVolumeDecimal(d, l, r, x));
+    const v = (0, model_js_1.check)({ depthMm: d, lengthM: l, ...rateFields, capacityMl: c }, ['depthMm', 'capacityMl', 'densityGPerMl']);
     let auto = v.status === 'ok' ? (0, model_js_1.invalid)('numericRange') : v;
     if (v.status === 'ok')
         try {
-            auto = (0, model_js_1.ok)(primerVolumeDecimal(d, l, r).div((0, decimal_js_1.D)(c)).ceil());
+            auto = (0, model_js_1.ok)(primerVolumeDecimal(d, l, r, x).div((0, decimal_js_1.D)(c)).ceil());
         }
         catch { }
     const count = m === null ? auto : Number.isSafeInteger(m) && m >= 0 ? (0, model_js_1.ok)(m) : (0, model_js_1.invalid)('manualPackages');
@@ -361,15 +373,15 @@ function primerPools(uses) {
     }
     return [...groups].map(([key, ls]) => {
         const p = ls[0].primer;
-        const area = combine(ls.map(x => (0, calc_js_1.calculatePrimer)({ depthMm: x.depth, lengthM: x.length, rateMlPerM2: x.primer.rateMlPerM2, capacityMl: x.primer.capacityMl, purchasePrice: x.primer.purchasePrice, manualPackages: null }).areaM2));
+        const area = combine(ls.map(x => (0, calc_js_1.calculatePrimer)({ ...x.primer, depthMm: x.depth, lengthM: x.length, manualPackages: null }).areaM2));
         let sum = (0, decimal_js_1.D)(0);
-        const inputs = ls.map(x => (0, calc_js_1.calculatePrimer)({ depthMm: x.depth, lengthM: x.length, rateMlPerM2: x.primer.rateMlPerM2, capacityMl: x.primer.capacityMl, purchasePrice: x.primer.purchasePrice, manualPackages: null }).volumeMl);
+        const inputs = ls.map(x => (0, calc_js_1.calculatePrimer)({ ...x.primer, depthMm: x.depth, lengthM: x.length, manualPackages: null }).volumeMl);
         let volume = combine(inputs);
         let auto = (0, model_js_1.missing)('capacityMl');
         if (volume.status === 'ok')
             try {
                 for (const x of ls)
-                    sum = sum.add((0, calc_js_1.primerVolumeDecimal)(x.depth, x.length, x.primer.rateMlPerM2));
+                    sum = sum.add((0, calc_js_1.primerVolumeDecimal)(x.depth, x.length, x.primer.rateMlPerM2, x.primer));
                 volume = (0, model_js_1.ok)(sum.number());
                 if (p.capacityMl !== null)
                     auto = (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(p.capacityMl)).ceil());
@@ -923,7 +935,7 @@ function unique(ids, p) {
 const money = (o, p) => { one(o.priceBasis, p + '.priceBasis', ['exclusive', 'inclusive', 'unspecified']); one(o.taxCategory, p + '.taxCategory', ['standard10', 'reduced8', 'exempt', 'outOfScope', 'unspecified']); };
 function material(v, p) { const o = obj(v, p, ['id', 'name', 'color', 'capacityMl', 'purchasePrice', 'packageUnit', 'lossPercent', 'priceBasis', 'taxCategory']); str(o.id, p + '.id'); str(o.name, p + '.name'); nullableStr(o.color, p + '.color'); num(o.capacityMl, p + '.capacityMl', true); num(o.purchasePrice, p + '.purchasePrice'); str(o.packageUnit, p + '.packageUnit'); num(o.lossPercent, p + '.lossPercent'); money(o, p); }
 function primer(v, p) {
-    const o = obj(v, p, ['id', 'name', 'rateMlPerM2', 'capacityMl', 'purchasePrice', 'manualPackages', 'priceBasis', 'taxCategory'], ['substrateSides']);
+    const o = obj(v, p, ['id', 'name', 'rateMlPerM2', 'capacityMl', 'purchasePrice', 'manualPackages', 'priceBasis', 'taxCategory'], ['substrateSides', 'massRateGPerM2', 'densityGPerMl', 'lossPercent']);
     // Optional internal metadata only. Absence means unclassified; never infer a coating rate.
     if ('substrateSides' in o) {
         const sides = obj(o.substrateSides, p + '.substrateSides', ['sideA', 'sideB']);
@@ -933,6 +945,13 @@ function primer(v, p) {
     str(o.id, p + '.id');
     str(o.name, p + '.name');
     num(o.rateMlPerM2, p + '.rateMlPerM2');
+    if ('massRateGPerM2' in o) num(o.massRateGPerM2, p + '.massRateGPerM2');
+    if ('densityGPerMl' in o) num(o.densityGPerMl, p + '.densityGPerMl', true);
+    if (o.massRateGPerM2 != null && o.rateMlPerM2 !== null) fail(p, 'conflicting primer rate units');
+    if ('lossPercent' in o) {
+        if (o.lossPercent === null) fail(p + '.lossPercent', 'nonnegative number required');
+        num(o.lossPercent, p + '.lossPercent');
+    }
     num(o.capacityMl, p + '.capacityMl', true);
     num(o.purchasePrice, p + '.purchasePrice');
     if (o.manualPackages !== null)
@@ -1776,6 +1795,12 @@ function caPrimer(p,f){
  const primer={id:prev?.name===name?prev.id:JSON.stringify(['primer',p.project.id,p.calc.mode,name]),name,rateMlPerM2:caN(caV(f,'ca-pr-rate'),'使用量'),capacityMl:caN(caV(f,'ca-pr-cap'),'容量',true),purchasePrice:caN(caV(f,'ca-pr-price'),'仕入単価'),manualPackages:n,...caPriceBasis(f,prev)};
  // Editing visible primer fields must not discard hidden substrate classifications.
  if(prev?.substrateSides)primer.substrateSides=structuredClone(prev.substrateSides);
+ // Keep verified product data only for the same product, unless an explicit volume rate replaces it.
+ if(prev?.name===name&&primer.rateMlPerM2===null&&prev.massRateGPerM2!=null){
+  primer.massRateGPerM2=prev.massRateGPerM2;
+  if('densityGPerMl' in prev)primer.densityGPerMl=prev.densityGPerMl;
+ }
+ primer.lossPercent=caN(caV(f,'ca-pr-loss'),'ロス率')??0;
  const key=p.calc.mode==='manual'?'manualDefaults':'defaults';p.calc[key]={...d,primer};return p;
 }
 function caExpense(p,category,id,f,newId){
@@ -1823,7 +1848,7 @@ function caCostEditor(p,e,err,save,cancel){
   fields=tkInput('仕入単価（円 / '+pool.packageUnit+'）','ca-price',pool.purchasePrice,caNum)+caBasisField(pool.basis);
  }else if(ed.kind==='primer'){
   const pr=index_js_1.calcDefaults(p).primer??{};title='プライマー設定';id='ca-primer-form';
-  fields=tkInput('品目名','ca-pr-name',pr.name,'placeholder="プライマー" maxlength="120"')+tkInput('必要缶数（任意）','ca-pr-count',pr.manualPackages,'type="number" inputmode="numeric" min="0" step="1"')+'<p class="muted">缶数を空欄にすると自動計算</p><div class="tk-fields">'+tkInput('使用量（ml/m²）','ca-pr-rate',pr.rateMlPerM2,caNum)+tkInput('容量（ml）','ca-pr-cap',pr.capacityMl,caNum)+'</div>'+tkInput('仕入単価（円/缶）','ca-pr-price',pr.purchasePrice,caNum)+caBasisField(pr.priceBasis);
+  fields=tkInput('品目名','ca-pr-name',pr.name,'placeholder="プライマー" maxlength="120"')+tkInput('必要缶数（任意）','ca-pr-count',pr.manualPackages,'type="number" inputmode="numeric" min="0" step="1"')+'<p class="muted">缶数を空欄にすると自動計算</p><div class="tk-fields">'+tkInput('使用量（ml/m²）','ca-pr-rate',pr.rateMlPerM2,caNum)+tkInput('容量（ml）','ca-pr-cap',pr.capacityMl,caNum)+'</div>'+(pr.massRateGPerM2!=null?'<p class="muted">製品データの使用量を使用。使用量を入力すると上書きします。</p>':'')+tkInput('ロス率（%）','ca-pr-loss',pr.lossPercent??0,caNum)+tkInput('仕入単価（円/缶）','ca-pr-price',pr.purchasePrice,caNum)+caBasisField(pr.priceBasis);
  }else if(ed.kind==='expense'){
   const x=index_js_1.calcCostLines(p).find(v=>v.id===ed.id)??{},sub=ed.category==='subcontract';title=sub?'外注費':ed.category==='site'?'副資材・現場経費':'旧版の費用';id='ca-expense-form';
   const billing=x.billingMode??'labor',unit=billing==='labor'?'人工':'m';
