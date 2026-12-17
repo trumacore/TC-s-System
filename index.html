@@ -1468,6 +1468,18 @@ function counterAggregateKey(c, unit) {
 const decimal_js_1 = require("./decimal.js");
 const model_js_1 = require("./model.js");
 const nonblank = (s) => typeof s === 'string' && s.trim().length > 0;
+// Convert only a newly entered total. Existing records already store millimeters.
+function metersToMillimeters(meters) {
+    if (!Number.isFinite(meters) || meters <= 0)
+        throw new RangeError('positive length required');
+    const D = decimal_js_1.D;
+    const exact = D(meters).mul(D(1000));
+    const mm = exact.number();
+    if (exact.sub(D(mm)).n !== 0n)
+        throw new RangeError('length precision loss');
+    return mm;
+}
+exports.metersToMillimeters = metersToMillimeters;
 function measured(c) {
     if (!Number.isSafeInteger(c.count) || c.count < 0)
         return (0, model_js_1.invalid)('count');
@@ -1779,6 +1791,24 @@ const tkModes=[['linear','直線'],['perimeter','開口周長'],['quantity','個
 const tkBlank=(group='')=>({id:null,groupId:group,itemName:'',widthMm:'',depthMm:'',mode:'linear',lengthMm:'',heightMm:'',breadthMm:'',lengthM:'',unit:'個',count:'0'});
 function tkDraftRead(f){const d={...tkDraft};for(const k of ['groupId','itemName','widthMm','depthMm','mode','lengthMm','heightMm','breadthMm','lengthM','unit','count']){const el=f.elements.namedItem(k);if(el)d[k]=el.value;}if(f.elements.namedItem('tk-type'))d.materialSpec={type:f.elements.namedItem('tk-type').value,color:f.elements.namedItem('tk-color').value,capacityMl:f.elements.namedItem('tk-cap').value,lossPercent:f.elements.namedItem('tk-loss').value};return d;}
 function tkPositive(x,label,optional=false){if(optional&&String(x??'').trim()==='')return null;const n=Number(x);if(!Number.isFinite(n)||n<=0)throw Error(label+'は正の数値を入力してください。');return n;}
+// The select already contains the new mode; the visible fields still describe the previous one.
+function tkSwitchMode(previous,d){
+ if(d.mode!=='direct')return d;
+ d.lengthM='';
+ if(previous!=='linear'&&previous!=='perimeter')return d;
+ const source={mode:previous,count:Number(d.count)};
+ if(previous==='linear')source.lengthMm=Number(d.lengthMm);
+ else{source.heightMm=Number(d.heightMm);source.breadthMm=Number(d.breadthMm);}
+ const m=index_js_1.measure(source);
+ if(m.status==='ok'&&m.value.quantity>0)d.lengthM=String(m.value.quantity);
+ return d;
+}
+function tkConfirmDirect(before,d){
+ if(!before||d.mode!=='direct'||(before.count===1&&Number(d.count)===1))return true;
+ const measured=index_js_1.measure(before);
+ const old=measured.status==='ok'?measured.value.quantity+' '+measured.value.unit:'未確定';
+ return window.confirm('直接入力では合計延長を1個の直線として保存します。\n保存済み：'+old+'（'+fmt(before.count,0)+'個）\n変更後：'+d.lengthM+' m（1個）\n変更しますか？');
+}
 function tkBuild(p,d,masters=[]){
  const name=String(d.itemName??'').trim();if(!name||name.length>120)throw Error('品目名を入力してください。');
  if(d.groupId&&!p.groups.some(g=>g.id===d.groupId))throw Error('グループが存在しません。');
@@ -1788,7 +1818,11 @@ function tkBuild(p,d,masters=[]){
  const count=d.mode==='direct'?1:Number(d.count);if(d.mode!=='direct'&&(String(d.count??'').trim()===''||!Number.isSafeInteger(count)||count<0))throw Error('個数は0以上の整数を入力してください。');
  const c={id:existing?.id??makeId(),projectId:p.project.id,groupId:d.groupId||null,itemId:existing?.itemName===name?existing.itemId:([...ids][0]??makeId()),itemName:name,widthMm:d.mode==='quantity'?(existing?.mode==='quantity'?existing.widthMm??null:null):tkPositive(d.widthMm,'目地幅',true),depthMm:d.mode==='quantity'?null:tkPositive(d.depthMm,'目地深さ',true),count,mode:d.mode==='direct'?'linear':d.mode};
  const spec=caSpec(d.materialSpec??existing?.materialSpec??{});if(Object.values(spec).some(v=>v!==null))c.materialSpec=spec;
- if(d.mode==='direct')c.lengthMm=tkPositive(d.lengthM,'施工延長')*1000;
+ if(d.mode==='direct'){
+  const meters=tkPositive(d.lengthM,'施工延長');
+  try{c.lengthMm=index_js_1.metersToMillimeters(meters);}
+  catch{throw Error('施工延長を正確に保存できません。桁数を確認してください。');}
+ }
  else if(d.mode==='linear')c.lengthMm=tkPositive(d.lengthMm,'長さ');
  else if(d.mode==='perimeter'){c.heightMm=tkPositive(d.heightMm,'縦（高さ）');c.breadthMm=tkPositive(d.breadthMm,'横（幅）');}
  else if(d.mode==='quantity'){c.unit=String(d.unit??'').trim();if(!c.unit||c.unit.length>20||c.unit.normalize('NFKC').toLowerCase()==='m')throw Error('m以外の単位を入力してください。延長は直線・直接入力を使用します。');}
@@ -1809,9 +1843,8 @@ function tkGeometry(c){
  if(c.mode==='linear')return (c.lengthMm==null?'—':fmt(c.lengthMm,6))+' mm';
  return c.unit??'';
 }
-function tkQuickDraft(c,kind){
- const m=index_js_1.measure(c);
- return {...tkBlank(c.groupId??''),...c,groupId:c.groupId??'',kind,widthMm:c.widthMm??'',depthMm:c.depthMm??'',lengthM:m.status==='ok'&&m.value.unit==='m'&&m.value.quantity>0?String(m.value.quantity):''};
+function tkEditDraft(c,kind){
+ return {...tkBlank(c.groupId??''),...c,groupId:c.groupId??'',kind,widthMm:c.widthMm??'',depthMm:c.depthMm??''};
 }
 function tkQuickRead(d,f){
  const next={...d};
@@ -1821,7 +1854,7 @@ function tkQuickRead(d,f){
 function tkApplyQuick(p,c,d,masters=[]){
  if(c.id!==d.id)throw Error('項目が一致しません。');
  if(d.kind==='joint'){if(c.mode==='quantity')return {...c};return {...c,widthMm:tkPositive(d.widthMm,'目地幅',true),depthMm:tkPositive(d.depthMm,'目地深さ',true)};}
- const base=tkQuickDraft(c,d.kind);
+ const base=tkEditDraft(c,d.kind);
  if(d.kind==='name'){
   const next=tkBuild(p,{...base,itemName:d.itemName},masters);
   return {...c,itemName:next.itemName,itemId:next.itemId};
@@ -2300,7 +2333,7 @@ function tkClick(d){
   if(tkJoint?.id===c.id&&tkJoint.kind===d.tk)return true;
   const oldId=tkJoint?.id,hadFull=!!(tkDraft||tkGroup!==null);
   if(!tkDiscard())return true;
-  tkJoint=tkQuickDraft(c,d.tk);
+  tkJoint=tkEditDraft(c,d.tk);
   if(hadFull)render();else{
    if(oldId&&oldId!==c.id){const old=p.counters.find(x=>x.id===oldId);if(old)tkReplaceCard(old);}
    tkReplaceCard(c);
@@ -2308,7 +2341,7 @@ function tkClick(d){
  }
  if(['new','edit','group','cancel'].includes(d.tk)){
  if(d.tk==='edit'&&!c)return true;if(!tkDiscard())return true;
- if(d.tk==='new'){tkDraft=tkBlank(d.group||'');if(d.bottom==='true')tkDraft.bottomGroup=d.group||'';}if(d.tk==='edit')tkDraft={...tkBlank(c.groupId??''),...c,groupId:c.groupId??'',lengthM:c.mode==='linear'&&c.lengthMm!=null?String(c.lengthMm/1000):''};if(d.tk==='group')tkGroup='';
+ if(d.tk==='new'){tkDraft=tkBlank(d.group||'');if(d.bottom==='true')tkDraft.bottomGroup=d.group||'';}if(d.tk==='edit')tkDraft=tkEditDraft(c,'edit');if(d.tk==='group')tkGroup='';
  render();if(tkDraft||tkGroup!==null)main.querySelector('.tk-editor')?.scrollIntoView({block:'start'});return true;}
  if(!c||!['plus','minus','copy','delete'].includes(d.tk)||d.tk==='minus'&&c.count===0)return true;
  if(d.tk==='delete'&&!window.confirm('「'+c.itemName+'」を削除しますか？ 原価・売上の参照明細にも影響する場合があります。'))return true;
@@ -2318,9 +2351,9 @@ function tkClick(d){
  operation(async()=>tkSave(p=>{const i=p.counters.findIndex(x=>x.id===c.id);if(i<0)throw Error('項目が見つかりません。');if(d.tk==='delete'){p.counters.splice(i,1);return;}const old=p.counters[i], n=d.tk==='copy'?index_js_1.duplicateCounter(old,makeId()):index_js_1.changeCount(old,d.tk==='plus'?1:-1);if(n.status!=='ok')throw Error('数量を更新できません。');if(d.tk==='copy')p.counters.splice(i+1,0,n.value);else p.counters[i]=n.value;}));return true;
 }
 main.addEventListener('change',e=>{
- if(e.target.form?.id==='tk-form'&&e.target.name==='mode'&&tkDraft){tkDraft=tkDraftRead(e.target.form);render();}
+ if(e.target.form?.id==='tk-form'&&e.target.name==='mode'&&tkDraft){tkDraft=tkSwitchMode(tkDraft.mode,tkDraftRead(e.target.form));render();}
  else if(e.target.form?.id==='tk-joint-form'&&e.target.name==='mode'&&tkJoint?.kind==='geometry'){
-  tkJoint=tkQuickRead(tkJoint,e.target.form);
+  tkJoint=tkSwitchMode(tkJoint.mode,tkQuickRead(tkJoint,e.target.form));
   const c=current()?.current.counters.find(x=>x.id===tkJoint.id);
   if(c)e.target.form.outerHTML=tkJointForm(c,tkJoint);
  }
@@ -2333,10 +2366,12 @@ main.addEventListener('submit',e=>{
   tkJoint=d;
   const before=current().current.counters.find(x=>x.id===d.id);
   if(!before)return;
-  if(d.kind==='geometry'&&d.mode==='direct'&&before.count!==1&&!window.confirm('直接入力では個数が '+fmt(before.count,0)+' → 1 に変わります。変更しますか？'))return;
+  if(d.kind==='geometry'&&!tkConfirmDirect(before,d))return;
   operation(async()=>{await tkSave(p=>{const i=p.counters.findIndex(x=>x.id===d.id);if(i<0)throw Error('項目が見つかりません。');p.counters[i]=tkApplyQuick(p,p.counters[i],d,workspace.masters);});tkJoint=null;});return;
  }
- if(e.target.id==='tk-form'){e.preventDefault();if(busy||!tkDraft||!current())return;tkDraft=tkDraftRead(e.target);const d={...tkDraft};operation(async()=>{await tkSave(p=>{const c=tkBuild(p,d,workspace.masters),i=p.counters.findIndex(x=>x.id===c.id);if(i<0)p.counters.push(c);else p.counters[i]=c;});tkDraft=null;});}
+ if(e.target.id==='tk-form'){e.preventDefault();if(busy||!tkDraft||!current())return;tkDraft=tkDraftRead(e.target);const d={...tkDraft};
+  if(!tkConfirmDirect(current().current.counters.find(c=>c.id===d.id),d))return;
+  operation(async()=>{await tkSave(p=>{const c=tkBuild(p,d,workspace.masters),i=p.counters.findIndex(x=>x.id===c.id);if(i<0)p.counters.push(c);else p.counters[i]=c;});tkDraft=null;});}
  else if(e.target.id==='tk-group'){e.preventDefault();if(busy||!current())return;tkGroup=e.target.elements.namedItem('groupName').value;const name=tkGroup.trim();operation(async()=>{if(!name||name.length>120)throw Error('グループ名を入力してください。');await tkSave(p=>{if(p.groups.some(g=>g.name===name))throw Error('同名のグループがあります。');p.groups.push({id:makeId(),projectId:p.project.id,name});});tkGroup=null;});}
 });
 
