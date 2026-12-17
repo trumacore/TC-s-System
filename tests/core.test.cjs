@@ -185,3 +185,20 @@ test('明細と税の端数処理を独立して適用し、変更された税�
   q.taxBreakdown[0].tax = 0;
   assert.throws(() => core.quoteCSV(q));
 });
+
+test('単独計算の改名は一式・複数参照の売上名や別モードに波及しない', () => {
+  const p = project(80000);
+  const line = { id: 'm1', itemName: '旧工事', unit: 'm', quantity: 40, widthMm: 10 };
+  p.calc.manualLines = [line, { ...line, id: 'm2' }];
+  const first = core.manualKey('m1');
+  const second = core.manualKey('m2');
+  for (const [pricing, sourceKeys] of [['lump', [first]], ['unit', [first, second]]]) {
+    const copy = structuredClone(p);
+    copy.salesArchive = { mode: 'manual', excludedKeys: [], lines: [
+      { ...tax, id: 'sale', name: '旧工事', pricing, sourceKeys, unitPrice: 650 },
+    ] };
+    core.replaceManualLine(copy, { ...line, itemName: '新工事' });
+    assert.equal(copy.salesArchive.lines[0].name, '旧工事');
+    assert.deepEqual(copy.sales, p.sales);
+  }
+});

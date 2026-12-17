@@ -103,6 +103,18 @@ class QuoteUI(BrowserCase):
         self.check_names(names)
         self.assertEqual(self.state(), seed)
 
+    def test_existing_manual_mismatch_is_visible_without_rewriting(self):
+        seed = fixture("manual")
+        seed["projects"][0]["current"]["calc"]["manualLines"][0]["itemName"] = "変更後"
+        self.load(seed)
+        self.assertIn("品目名が異な", self.page.locator("#out-form").inner_text())
+        self.check_names(["目地", "部品"])
+        self.click("[data-out-lines] summary")
+        self.assertIn("変更後", self.page.locator("[data-out-lines]").inner_text())
+        self.field("out-name-0").fill("変更後")
+        self.check_names(["変更後", "部品"])
+        self.assertEqual(self.state(), seed)
+
     def test_linked_stale_source(self):
         self.load(fixture(), "takeoff")
         self.click("[data-tk=name]")
@@ -181,6 +193,42 @@ class QuoteUI(BrowserCase):
         choice.select_option("original")
         self.assertEqual([r[7] for r in self.lines()], ["10%", "8%"])
         self.assertEqual(self.state(), seed)
+
+    def test_inclusive_tax_and_line_amounts(self):
+        seed = fixture(taxes=("standard10", "reduced8"))
+        for line in seed["projects"][0]["current"]["sales"]["lines"]:
+            line["priceBasis"] = "inclusive"
+        self.load(seed)
+        for value in ("¥48,199", "¥4,801", "¥53,000", "税込", "10%", "8%"):
+            self.assertIn(value, self.preview())
+        lines, taxes = self.tables()
+        self.assertEqual([r[4:] for r in lines], [["650", "52,000", "10%"], ["200", "1,000", "8%"]])
+        self.assertEqual(taxes, [["10%", "47,273", "4,727", "52,000"], ["8%", "926", "74", "1,000"]])
+        self.assertEqual([r[6:] for r in self.lines()], [["52000", "10%", "税込"], ["1000", "8%", "税込"]])
+
+    def test_rounding_settings_match_exports(self):
+        seed = fixture()
+        seed["projects"][0]["current"]["counters"][0]["lengthMm"] = 80123
+        self.load(seed)
+        self.assertIn("¥52,079", self.preview())
+        self.assertIn("¥5,307", self.preview())
+        self.click("#out-form details:not([data-out-lines]) summary")
+        self.field("out-tax-round").select_option("ceil")
+        self.assertIn("¥5,308", self.preview())
+        self.assertEqual(self.tables()[1], [["10%", "53,079", "5,308", "58,387"]])
+        self.field("out-line-round").select_option("halfUp")
+        self.assertEqual(self.lines()[0][6], "52080")
+        self.assertIn("¥58,388", self.preview())
+        self.assertEqual(self.tables()[1], [["10%", "53,080", "5,308", "58,388"]])
+
+    def test_missing_or_repeated_form_id_blocks_output(self):
+        self.load(fixture())
+        self.page.evaluate("""() => {
+          const rows=document.querySelectorAll('[data-out-id]');
+          rows[0].dataset.outId=rows[1].dataset.outId;
+        }""")
+        self.field("out-tax").select_option("standard10")
+        self.blocked()
 
     def test_mixed_basis_and_incomplete_sales(self):
         for condition in ("mixed", "price", "quantity", "tax"):

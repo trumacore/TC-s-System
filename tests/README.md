@@ -123,3 +123,48 @@ Debian 13、Chromium 156.0.8078.79、Python 3.12.14、Playwright 1.62.0、390 ×
 | 1,001（書込待ちを注入） | 817,411 | 200.4 | 294.6 | 376.6 |
 
 履歴が増えると全履歴の検証・複製・書込の負荷が増す。測定結果はこの合成データと環境での観測値であり、実機の性能保証や履歴件数の上限には使えない。
+
+## F-003　見積書の品目名・税区分・作成日
+
+上記の環境を使い、リポジトリのルートで実行する。ブラウザー検証では配布用 HTML と合成した現場データを使用し、実際にダウンロードした CSV を Python の csv モジュール、HTML を Chromium の DOMParser で読み取る。
+
+```sh
+node tests/core.test.cjs
+CHROMIUM_PATH=/usr/bin/chromium python -B tests/quantity_ui.py
+CHROMIUM_PATH=/usr/bin/chromium python -B tests/count_ui.py
+CHROMIUM_PATH=/usr/bin/chromium python -B tests/quote_ui.py
+```
+
+Playwright で導入した Chromium を使う場合は `CHROMIUM_PATH=/usr/bin/chromium` を省略する。日付処理は `TZ=America/Los_Angeles node tests/core.test.cjs` でも確認できる。
+
+### 修正前の再現
+
+[テスト先行コミット](https://github.com/trumacore/TC-s-System/commit/c5c0d737c888b99aedcac50ddca26dcad7f05a22) ではアプリ本体が F-002B のままである。次の手順で比較できる。
+
+```sh
+git worktree add --detach ../tc-before-f003 c5c0d737c888b99aedcac50ddca26dcad7f05a22
+cd ../tc-before-f003
+node tests/core.test.cjs
+CHROMIUM_PATH=/usr/bin/chromium python -B tests/quote_ui.py \
+  QuoteUI.test_manual_rename QuoteUI.test_linked_saved_names \
+  QuoteUI.test_override_same_name_and_reordered_lines \
+  QuoteUI.test_unspecified_requires_explicit_tax QuoteUI.test_clear_saved_tax \
+  QuoteUI.test_jst_document_date
+```
+
+修正前は CORE 13 件中 11 件成功・2 件失敗。画面は 6 メソッド中 1 件成功・5 件失敗。同名の名称変更は連携と単独でそれぞれ失敗するため、unittest の失敗記録は計 6 件。
+
+| 試験 | 旧版の動作 | 修正後の期待値 |
+|---|---|---|
+| 単独計算で「目地」を「新工事」に変更して保存 | 施工単価設定に「目地」が残る | 同名で連動していた単一の単価明細は「新工事」となり、単価と参照を維持 |
+| 連携・単独それぞれで売上名を同名にして順序変更 | 出力名欄が 0 件 | 別々の見積名と税区分が明細 ID に対応し、出力操作で保存データは変わらない |
+| 全明細を税区分未指定にする | 一律 10% で出力できる | 明示的な指定まで見積 HTML・明細 CSV を無効化。数量 CSV は独立 |
+| 保存済み 10% を明細指定で未指定に戻す | 10% のまま出力できる | 古い合計を消し正式出力を停止 |
+| 2026-12-17T22:00:00Z に作成 | HTML が 12 月 17 日 | プレビュー・帳票とも日本時間の 12 月 18 日。保存時刻は変更しない |
+
+### 判定の根拠
+
+- 見積の既定名は施工単価設定の売上明細名。単独明細の改名を利用者が保存したときだけ、旧品目名と一致し、参照が 1 件の単価明細に改名を反映する。一式・複数参照・別名は維持する。過去の名称の相違は自動補正せず画面に注意を表示する。「明細の品目名・税区分」で指定した名前は今回の出力にだけ適用する。
+- 税区分は「元の税区分を使用」を初期値とし、明細ごとの指定と全明細への一括指定を分ける。既存の F-002A の 7,917 円の検査には、未指定時の出力停止と 10% を明示選択する操作を追加した。端数処理・税計算と CSV の列構成は維持した。
+- 作成日は正確な作成時刻から Asia/Tokyo で表示する。プレビューは画面表示・入力・出力時に再計算する。開いたまま日付が変わった場合も、出力時は同じスナップショットでプレビューと帳票を生成する。
+- 実機 iPhone / Safari と印刷時の改ページはこの検査に含まない。
