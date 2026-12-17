@@ -121,6 +121,8 @@ class QuantityUI(unittest.TestCase):
         pool = self.page.locator(".ca-pool").first.inner_text()
         self.assertIn("1 本", pool)
         self.assertIn("¥900", pool)
+        self.assertEqual(self.page.locator(".ca-pool").first.locator(".tk-head").last
+                         .locator("strong").inner_text(), "¥900")
         self.click('#nav [data-view=output]')
         with self.page.expect_download() as download:
             self.click('[data-out=quantity]')

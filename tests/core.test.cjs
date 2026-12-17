@@ -83,3 +83,15 @@ test('旧形式の保存値と履歴をバックアップ・復元後も維持�
   assert.deepEqual(record.current, p);
   assert.deepEqual(record.history[0].data, p);
 });
+
+test('直接入力の単位変換で整数・小数のミリ値を維持する', () => {
+  for (const [m, mm] of [[2.007, 2007], [1.015, 1015], [0.0012345, 1.2345], [1e-10, 1e-7]]) {
+    assert.equal(core.metersToMillimeters(m), mm);
+  }
+});
+
+test('直接入力に使えない値と保存時の桁落ちを拒否する', () => {
+  for (const m of [null, 0, -1, NaN, Infinity, Number.MAX_VALUE, 1.2345678901234567]) {
+    assert.throws(() => core.metersToMillimeters(m), { name: 'RangeError' });
+  }
+});
