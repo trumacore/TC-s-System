@@ -26,7 +26,7 @@ def workspace(**geometry):
                 projects=[dict(current=data, history=history)])
 
 
-class QuantityUI(unittest.TestCase):
+class BrowserCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         pw = sync_playwright().start()
@@ -105,6 +105,8 @@ class QuantityUI(unittest.TestCase):
     def saved(self):
         return self.state()["projects"][0]["current"]["counters"][0]
 
+
+class QuantityUI(BrowserCase):
     def test_pool_boundary(self):
         self.start(mode="linear", lengthMm=639, count=1)
         self.click('[data-tk=new]')
