@@ -51,6 +51,7 @@ exports.primerVolumeDecimal = primerVolumeDecimal;
 exports.calculateQuantityUsage = calculateQuantityUsage;
 exports.calculateMaterialPools = calculateMaterialPools;
 exports.calculateLineAmount = calculateLineAmount;
+exports.sumMoney = sumMoney;
 exports.costLineAmount = costLineAmount;
 exports.calculateProfit = calculateProfit;
 const decimal_js_1 = require("./decimal.js");
@@ -66,13 +67,21 @@ function evaluate(fields, positive, fn) {
         return (0, model_js_1.invalid)('numericRange');
     }
 }
+// Reject amounts outside the safe magnitude or unable to round-trip as decimals.
+function moneyNumber(decimal) {
+    const n = decimal.number();
+    if (Math.abs(n) > Number.MAX_SAFE_INTEGER) throw new RangeError('money out of range');
+    const back = (0, decimal_js_1.D)(n);
+    if (decimal.n * back.d !== back.n * decimal.d) throw new RangeError('money precision loss');
+    return n;
+}
 function multiplyResult(a, b, field) {
     const v = (0, model_js_1.check)({ [field]: b });
     if (v.status !== 'ok')
         return v;
     if (a.status !== 'ok')
         return a;
-    return evaluate({ a: a.value, b }, [], () => (0, decimal_js_1.D)(a.value).mul((0, decimal_js_1.D)(b)));
+    return calculateLineAmount(a.value, b);
 }
 function calculateSealant(x) {
     const { widthMm: w, depthMm: d, lengthM: l, capacityMl: c, purchasePrice: p } = x;
@@ -163,7 +172,14 @@ function calculateMaterialPools(lines) {
         }
     });
 }
-function calculateLineAmount(quantity, unitPrice) { return evaluate({ quantity, unitPrice }, [], () => (0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(unitPrice))); }
+function calculateLineAmount(quantity, unitPrice) {
+    const valid = (0, model_js_1.check)({ quantity, unitPrice });
+    if (valid.status !== 'ok') return valid;
+    try {
+        if (unitPrice > Number.MAX_SAFE_INTEGER) throw new RangeError('unit price out of range');
+        return (0, model_js_1.ok)(moneyNumber((0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(unitPrice))));
+    } catch { return (0, model_js_1.invalid)('moneyPrecision'); }
+}
 function sumMoney(lines, basis) {
     if (basis === 'unspecified' || lines.some(l => l.basis !== basis))
         return (0, model_js_1.missing)('commonPriceBasis');
@@ -174,17 +190,17 @@ function sumMoney(lines, basis) {
     if (absent && absent.amount.status !== 'ok')
         return absent.amount;
     try {
-        return (0, model_js_1.ok)(lines.reduce((s, l) => {
+        return (0, model_js_1.ok)(moneyNumber(lines.reduce((s, l) => {
             if (l.amount.status !== 'ok')
                 throw new Error();
             const v = (0, model_js_1.check)({ amount: l.amount.value });
-            if (v.status !== 'ok')
+            if (v.status !== 'ok' || l.amount.value > Number.MAX_SAFE_INTEGER)
                 throw new Error();
             return s.add((0, decimal_js_1.D)(l.amount.value));
-        }, (0, decimal_js_1.D)(0)).number());
+        }, (0, decimal_js_1.D)(0))));
     }
     catch {
-        return (0, model_js_1.invalid)('amount');
+        return (0, model_js_1.invalid)('moneyPrecision');
     }
 }
 function costLineAmount(line) { return { amount: calculateLineAmount(line.quantity, line.unitPrice), basis: line.priceBasis }; }
@@ -199,8 +215,9 @@ function calculateProfit(revenue, sealant, primer, construction = [], site = [])
         const valid = (0, model_js_1.check)({ revenue: revenue.amount.value });
         if (valid.status !== 'ok')
             return valid;
+        if (revenue.amount.value > Number.MAX_SAFE_INTEGER) return (0, model_js_1.invalid)('moneyPrecision');
         try {
-            return (0, model_js_1.ok)((0, decimal_js_1.D)(revenue.amount.value).sub((0, decimal_js_1.D)(cost.value)).number());
+            return (0, model_js_1.ok)(moneyNumber((0, decimal_js_1.D)(revenue.amount.value).sub((0, decimal_js_1.D)(cost.value))));
         }
         catch {
             return (0, model_js_1.invalid)('numericRange');
@@ -299,7 +316,7 @@ const combine = (results) => {
 };
 const sumMoney = (entries, fallback) => {
     const basis = entries[0]?.basis ?? fallback;
-    return { basis, amount: entries.some(x => x.basis !== basis) ? (0, model_js_1.missing)('commonPriceBasis') : combine(entries.map(x => x.amount)) };
+    return { basis, amount: (0, calc_js_1.sumMoney)(entries, basis) };
 };
 /** Both Calc and future Output edit the same plan; no mutation of Takeoff or costs. */
 function setSalesPlan(p, plan) { const next = structuredClone({ ...p, sales: plan }); (0, storage_validation_js_1.validateProjectData)(next); return next; }
@@ -1343,7 +1360,7 @@ function measured(c) {
     if (!Number.isSafeInteger(c.count) || c.count < 0)
         return (0, model_js_1.invalid)('count');
     if (c.mode === 'quantity')
-        return nonblank(c.unit) ? (0, model_js_1.ok)({ amount: (0, decimal_js_1.D)(c.count), unit: c.unit.trim() }) : (0, model_js_1.invalid)('unit');
+        return nonblank(c.unit) && c.unit.trim().normalize('NFKC').toLowerCase() !== 'm' ? (0, model_js_1.ok)({ amount: (0, decimal_js_1.D)(c.count), unit: c.unit.trim() }) : (0, model_js_1.invalid)('unit');
     if (c.mode !== 'linear' && c.mode !== 'perimeter')
         return (0, model_js_1.invalid)('mode');
     const fields = c.mode === 'linear' ? { lengthMm: c.lengthMm } : { heightMm: c.heightMm, breadthMm: c.breadthMm };
