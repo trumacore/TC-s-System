@@ -42,6 +42,7 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 .ca-sales-line{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.ca-sales-batch{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:8px;align-items:end}.ca-sales-batch button{min-height:48px;text-align:center;font-weight:600}.ca-sales-preview{background:#1d2125;border:1px solid var(--line);border-radius:5px;padding:12px}.ca-sales-line .tk-head strong{overflow-wrap:anywhere;min-width:0}.ca-sales-line input{font-size:16px}.ca-sales-line .muted{font-size:13px}
 /* Output uses the shared UI rules. */
 .out-options{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0}.out-options summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:16px;font-weight:600}.out-options label{margin-bottom:10px}.out-lines .detail-row strong{text-align:left}.out-lines .detail-row>strong{text-align:right}.out-lines small{line-height:1.6}.out-lines .detail-row{font-size:16px}
+.status[data-state=pending]{position:sticky;top:0;z-index:3;background:var(--bg);color:var(--warn)}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
 <div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer>F-002A / QA <span>CORE 0.7.5 · APP 0.9.5</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
@@ -1329,9 +1330,11 @@ class FortressStore {
         fn(draft);
         draft.generation++;
         (0, storage_validation_js_1.validateWorkspace)(draft);
+        // A clone failure must not report a committed write as retryable.
+        const result = structuredClone(draft);
         if (!await this.adapter.compareAndSwap(raw === null ? null : expected, draft))
             throw new ConflictError();
-        return structuredClone(draft);
+        return result;
     }
     entry(data, reason, restoredFrom = null) { return { revision: data.project.revision, savedAt: this.now(), reason, restoredFrom, data: structuredClone(data) }; }
     async create(data, expected) {
@@ -1567,7 +1570,7 @@ const trial = location.protocol === 'file:' || new URLSearchParams(location.sear
 const makeId = () => { if (globalThis.crypto?.randomUUID)
     return crypto.randomUUID(); const a = crypto.getRandomValues(new Uint8Array(16)); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128; const s = Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`; };
 let store, workspace = null, activeId = null, view = 'home', busy = false, failed = false, formName = '';
-let countSaving=false,countSlow=false;
+let counts=null;
 const fmt = (x, d = 3) => Number(x).toLocaleString('ja-JP', { maximumFractionDigits: d });
 const escape = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const paths = { home: '<path d="m3 11 9-8 9 8M5 9v12h14V9M9 21v-8h6v8"/>', takeoff: '<path d="m3 15 12-12 6 6L9 21zM12 6l3 3M9 9l2 2m-5 1 3 3"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 6h8v4H8zM8 14h2m4 0h2m-8 4h2m4 0h2"/>', output: '<path d="M13 3H5v18h14v-6M13 3v6h6l-6-6zM9 13h5m-5 4h4M17 12h5m-2-2 2 2-2 2"/>' };
@@ -1575,9 +1578,14 @@ const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[k]}</svg>
 const modules = [['takeoff', '数量拾い', 'TAKEOFF', '長さ・個数を数える'], ['calc', '材料・費用', 'CALC', '必要な材料と費用を確認'], ['output', '出力', 'OUTPUT', '共通売上・出力データの確認']];
 function current() { return workspace?.projects.find(r => r.current.project.id === activeId); }
 function setStatus() {
- const visiblyBusy=busy&&(!countSaving||countSlow);
- const state=failed?'error':trial?'demo':visiblyBusy?'busy':workspace?'saved':'busy';
- const message=failed?'保存・読込エラー｜操作を確認してください':trial?(visiblyBusy?'試用モード｜処理中…':'試用モード｜再読み込みでリセット（端末保存なし）'):visiblyBusy?'端末内に保存中…':workspace?`${workspace.projects.length?'端末内保存済み':'保存領域接続済み'} · ${navigator.onLine?'オンライン':'オフライン'}`:'起動中…';
+ if(counts){
+  status.dataset.state=failed?'error':'pending';
+  const action=failed?'保存できません':counts.recovering?'確認中':counts.after?'保存後に操作します':'保存中';
+  status.textContent=(trial?'試用モード · ':'')+'未保存 '+counts.pending.length+' 件 · '+action;
+  return;
+ }
+ const state=failed?'error':trial?'demo':busy?'busy':workspace?'saved':'busy';
+ const message=failed?'保存・読込エラー｜操作を確認してください':trial?(busy?'試用モード｜処理中…':'試用モード｜再読み込みでリセット（端末保存なし）'):busy?'端末内に保存中…':workspace?`${workspace.projects.length?'端末内保存済み':'保存領域接続済み'} · ${navigator.onLine?'オンライン':'オフライン'}`:'起動中…';
  if(status.dataset.state!==state)status.dataset.state=state;
  if(status.textContent!==message)status.textContent=message;
 }
@@ -1918,23 +1926,136 @@ function tkPatchCount(p,id){
  const html=tkOtherTotals(a);if(other.innerHTML!==html)other.innerHTML=html;
  return true;
 }
-async function tkCount(id,delta){
- if(busy||!workspace)return;
- busy=true;countSaving=true;countSlow=false;
- if(failed)clearError();
- setStatus();
- // Fast saves should not cause a brief status-label flash. Slow saves remain visible.
- const savingTimer=setTimeout(()=>{if(countSaving){countSlow=true;setStatus();}},250);
- let saved=false;
- try{
-  await tkSave(p=>{const i=p.counters.findIndex(c=>c.id===id);if(i<0)throw Error('項目が見つかりません。');const n=index_js_1.changeCount(p.counters[i],delta);if(n.status!=='ok')throw Error('数量を更新できません。');p.counters[i]=n.value;});
-  saved=true;
- }catch(e){showError(e);}
- finally{clearTimeout(savingTimer);busy=false;countSaving=false;countSlow=false;setStatus();}
- if(saved){
-  // Keep DOM identities and scroll position; re-render only if the expected nodes are absent.
-  try{if(!tkPatchCount(current().current,id))render();}catch(e){render();}
+// workspace always holds committed data. Only the visible TAKEOFF uses the draft.
+function warnPendingCounts(event){
+ event.preventDefault();
+ event.returnValue=true;
+}
+function applyCount(p,op){
+ if(p.project.id!==op.projectId)throw Error('対象の現場が変わりました。');
+ const i=p.counters.findIndex(c=>c.id===op.id);
+ if(i<0)throw Error('対象の項目が削除されています。');
+ const c=p.counters[i], next=index_js_1.changeCount(c,op.delta);
+ if(next.status!=='ok'||next.value.count===c.count)throw Error('個数の範囲を超えるため反映できません。');
+ p.counters[i]=next.value;
+}
+function tkCount(id,delta){
+ const draft=counts?.draft??structuredClone(current().current);
+ const op={projectId:activeId,id,delta};
+ try{applyCount(draft,op);}
+ catch(e){window.alert(e.message);return;}
+ const first=!counts;
+ if(first){
+  counts={draft,pending:[],after:null,recovering:false};
+  busy=true;
+  clearError();
+  window.addEventListener('beforeunload',warnPendingCounts);
  }
+ counts.pending.push(op);
+ setStatus();
+ if(!tkPatchCount(draft,id)){
+  const a=index_js_1.aggregateProject(draft.project,draft.groups,draft.counters);
+  main.innerHTML=tkScreen(draft,a.value);
+ }
+ if(first)saveCounts();
+}
+function finishCounts(refresh){
+ const after=counts.after;
+ counts=null;
+ busy=false;
+ window.removeEventListener('beforeunload',warnPendingCounts);
+ if(refresh)render();else setStatus();
+ if(after?.isConnected)after.click();
+}
+async function saveCounts(){
+ // One writer. While the snapshot is in flight taps append to the same ordered queue.
+ while(counts.pending.length){
+  const size=counts.pending.length;
+  try{
+   // FortressStore.save takes a synchronous snapshot before its first await.
+   workspace=await store.save(counts.draft,workspace.generation);
+  }catch(e){countFailure(e);return;}
+  counts.pending.splice(0,size);
+  counts.draft.project.revision=current().current.project.revision;
+  if(counts.pending.length)setStatus();
+ }
+ finishCounts(false);
+}
+function countFailure(e){
+ counts.after=null;
+ counts.recovering=false;
+ failed=true;
+ const reason=e.name==='ConflictError'?'別の画面で更新されました。':
+  e.name==='QuotaExceededError'?'端末の保存容量が不足しています。':e.message||'保存に失敗しました。';
+ const p=counts.draft;
+ error.hidden=false;
+ error.textContent=reason+' '+p.project.name+' のカウントは未保存 '+counts.pending.length+' 件です。画面を閉じると未保存分が失われます。';
+ const totals=new Map();
+ for(const {id,delta} of counts.pending){
+  const item=totals.get(id)??{plus:0,minus:0};
+  if(delta>0)item.plus++;else item.minus++;
+  totals.set(id,item);
+ }
+ for(const c of p.counters){
+  const item=totals.get(c.id);
+  if(!item)continue;
+  const line=document.createElement('div');
+  line.textContent=c.itemName+'　＋'+item.plus+' 回 ／ −'+item.minus+' 回';
+  error.append(line);
+ }
+ for(const button of main.querySelectorAll('.tk-step'))button.disabled=true;
+ for(const [action,label] of [['count-retry','再試行'],['count-discard','未保存分を破棄して再読み込み']]){
+  const button=document.createElement('button');
+  button.dataset.action=action;
+  button.textContent=label;
+  error.append(button);
+ }
+ setStatus();
+ error.scrollIntoView({block:'center'});
+}
+async function recoverCounts(discard){
+ if(discard&&!window.confirm('未保存のカウント '+counts.pending.length+' 件を破棄して、保存済みのデータに戻しますか？'))return;
+ counts.recovering=true;
+ clearError();
+ setStatus();
+ try{
+  const latest=await store.read();
+  if(discard){
+   workspace=latest;
+   selection();
+   remember();
+   finishCounts(true);
+   return;
+  }
+  const original=current().current;
+  const record=latest.projects.find(r=>r.current.project.id===original.project.id);
+  const canonical=index_js_1.canonical;
+  if(!record||canonical(record.history[original.project.revision]?.data)!==canonical(original))
+   throw Error('対象の現場が削除または置換されています。');
+  const draft=structuredClone(record.current);
+  const changes=[];
+  for(const id of new Set(counts.pending.map(op=>op.id))){
+   const before=original.counters.find(c=>c.id===id);
+   const now=draft.counters.find(c=>c.id===id);
+   if(!now||canonical({...now,count:before.count})!==canonical(before))
+    throw Error('項目「'+before.itemName+'」が変更または削除されています。');
+   changes.push(now);
+  }
+  for(const op of counts.pending)applyCount(draft,op);
+  if(latest.generation!==workspace.generation){
+   const lines=changes.map(c=>c.itemName+'：'+c.count+' → '+draft.counters.find(x=>x.id===c.id).count);
+   if(!window.confirm('別の画面で更新されました。最新の「'+draft.project.name+'」に未保存分を反映しますか？\n'+lines.join('\n'))){
+    countFailure(new index_js_1.ConflictError());
+    return;
+   }
+  }
+  workspace=latest;
+  counts.draft=draft;
+  counts.recovering=false;
+  const a=index_js_1.aggregateProject(draft.project,draft.groups,draft.counters);
+  main.innerHTML=tkScreen(draft,a.value);
+ }catch(e){countFailure(e);return;}
+ await saveCounts();
 }
 
 let caDirty=false,caEditor=null,caCommonOpen=false,caGroupsOpen=false;
@@ -2347,8 +2468,12 @@ function tkClick(d){
  if(d.tk==='delete'&&!window.confirm('「'+c.itemName+'」を削除しますか？ 原価・売上の参照明細にも影響する場合があります。'))return true;
  const hadEditor=!!(tkDraft||tkGroup!==null||tkJoint);
  if(!tkDiscard())return true;
- if(!hadEditor&&(d.tk==='plus'||d.tk==='minus')){tkCount(c.id,d.tk==='plus'?1:-1);return true;}
- operation(async()=>tkSave(p=>{const i=p.counters.findIndex(x=>x.id===c.id);if(i<0)throw Error('項目が見つかりません。');if(d.tk==='delete'){p.counters.splice(i,1);return;}const old=p.counters[i], n=d.tk==='copy'?index_js_1.duplicateCounter(old,makeId()):index_js_1.changeCount(old,d.tk==='plus'?1:-1);if(n.status!=='ok')throw Error('数量を更新できません。');if(d.tk==='copy')p.counters.splice(i+1,0,n.value);else p.counters[i]=n.value;}));return true;
+ if(d.tk==='plus'||d.tk==='minus'){
+  if(hadEditor)render();
+  tkCount(c.id,d.tk==='plus'?1:-1);
+  return true;
+ }
+ operation(async()=>tkSave(p=>{const i=p.counters.findIndex(x=>x.id===c.id);if(i<0)throw Error('項目が見つかりません。');if(d.tk==='delete'){p.counters.splice(i,1);return;}const n=index_js_1.duplicateCounter(p.counters[i],makeId());if(n.status!=='ok')throw Error('数量を更新できません。');p.counters.splice(i+1,0,n.value);}));return true;
 }
 main.addEventListener('change',e=>{
  if(e.target.form?.id==='tk-form'&&e.target.name==='mode'&&tkDraft){tkDraft=tkSwitchMode(tkDraft.mode,tkDraftRead(e.target.form));render();}
@@ -2375,8 +2500,26 @@ main.addEventListener('submit',e=>{
  else if(e.target.id==='tk-group'){e.preventDefault();if(busy||!current())return;tkGroup=e.target.elements.namedItem('groupName').value;const name=tkGroup.trim();operation(async()=>{if(!name||name.length>120)throw Error('グループ名を入力してください。');await tkSave(p=>{if(p.groups.some(g=>g.name===name))throw Error('同名のグループがあります。');p.groups.push({id:makeId(),projectId:p.project.id,name});});tkGroup=null;});}
 });
 
-document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled || busy)
-    return; const d = b.dataset; if(d.action==='app-update'){appUpdate();return;} if (d.action === 'reload') {
+document.addEventListener('click', e => {
+ const b=e.target.closest('button');
+ if(!b||b.disabled)return;
+ const d=b.dataset;
+ if(counts){
+  if(counts.recovering)return;
+  if(failed){
+   if(d.action==='count-retry'||d.action==='count-discard')recoverCounts(d.action==='count-discard');
+   else error.scrollIntoView({block:'center'});
+  }else if(d.tk==='plus'||d.tk==='minus'){
+   tkCount(d.id,d.tk==='plus'?1:-1);
+  }else{
+   // Wait for committed data before editing, navigating, deleting or exporting.
+   counts.after??=b;
+   setStatus();
+  }
+  return;
+ }
+ if(busy)return;
+ if(d.action==='app-update'){appUpdate();return;} if (d.action === 'reload') {
     if(!tkDiscard())return; read();
     return;
 } if (!workspace)
