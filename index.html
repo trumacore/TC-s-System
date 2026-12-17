@@ -923,7 +923,13 @@ function unique(ids, p) {
 const money = (o, p) => { one(o.priceBasis, p + '.priceBasis', ['exclusive', 'inclusive', 'unspecified']); one(o.taxCategory, p + '.taxCategory', ['standard10', 'reduced8', 'exempt', 'outOfScope', 'unspecified']); };
 function material(v, p) { const o = obj(v, p, ['id', 'name', 'color', 'capacityMl', 'purchasePrice', 'packageUnit', 'lossPercent', 'priceBasis', 'taxCategory']); str(o.id, p + '.id'); str(o.name, p + '.name'); nullableStr(o.color, p + '.color'); num(o.capacityMl, p + '.capacityMl', true); num(o.purchasePrice, p + '.purchasePrice'); str(o.packageUnit, p + '.packageUnit'); num(o.lossPercent, p + '.lossPercent'); money(o, p); }
 function primer(v, p) {
-    const o = obj(v, p, ['id', 'name', 'rateMlPerM2', 'capacityMl', 'purchasePrice', 'manualPackages', 'priceBasis', 'taxCategory']);
+    const o = obj(v, p, ['id', 'name', 'rateMlPerM2', 'capacityMl', 'purchasePrice', 'manualPackages', 'priceBasis', 'taxCategory'], ['substrateSides']);
+    // Optional internal metadata only. Absence means unclassified; never infer a coating rate.
+    if ('substrateSides' in o) {
+        const sides = obj(o.substrateSides, p + '.substrateSides', ['sideA', 'sideB']);
+        for (const side of ['sideA', 'sideB'])
+            one(sides[side], p + '.substrateSides.' + side, ['unspecified', 'porous', 'nonPorous']);
+    }
     str(o.id, p + '.id');
     str(o.name, p + '.name');
     num(o.rateMlPerM2, p + '.rateMlPerM2');
@@ -1768,6 +1774,8 @@ function caPrimer(p,f){
  if(n!==null&&!Number.isSafeInteger(n))throw Error('缶数は整数で入力してください。');
  const name=caT(caV(f,'ca-pr-name'),'プライマー名')??'プライマー';
  const primer={id:prev?.name===name?prev.id:JSON.stringify(['primer',p.project.id,p.calc.mode,name]),name,rateMlPerM2:caN(caV(f,'ca-pr-rate'),'使用量'),capacityMl:caN(caV(f,'ca-pr-cap'),'容量',true),purchasePrice:caN(caV(f,'ca-pr-price'),'仕入単価'),manualPackages:n,...caPriceBasis(f,prev)};
+ // Editing visible primer fields must not discard hidden substrate classifications.
+ if(prev?.substrateSides)primer.substrateSides=structuredClone(prev.substrateSides);
  const key=p.calc.mode==='manual'?'manualDefaults':'defaults';p.calc[key]={...d,primer};return p;
 }
 function caExpense(p,category,id,f,newId){
