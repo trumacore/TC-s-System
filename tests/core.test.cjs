@@ -95,3 +95,93 @@ test('直接入力に使えない値と保存時の桁落ちを拒否する', ()
     assert.throws(() => core.metersToMillimeters(m), { name: 'RangeError' });
   }
 });
+
+// F-003: use the public snapshot as the single source for every export.
+test('日本時間の作成日と元のタイムスタンプを区別する', () => {
+  for (const [createdAt, day] of [
+    ['2026-12-17T14:59:59.999Z', '2026-12-17'],
+    ['2026-12-17T15:00:00.000Z', '2026-12-18'],
+    ['2026-12-17T22:00:00Z', '2026-12-18'],
+    ['2026-12-31T23:30:00+01:00', '2027-01-01'],
+    ['2028-02-28T16:00:00Z', '2028-02-29'],
+  ]) {
+    const q = core.createQuote(project(80000), { ...options, createdAt }).value;
+    const before = core.quoteJSON(q);
+    assert.ok(core.quoteHTML(core.readQuote(before)).includes('作成日 ' + day), createdAt);
+    assert.equal(q.createdAt, createdAt);
+    assert.equal(core.quoteJSON(q), before);
+  }
+});
+
+test('単独計算で改名した明細の単価・参照と独自の売上名を保持する', () => {
+  const p = project(80000);
+  core.switchSalesMode(p, 'manual');
+  const manual = { id: 'm', itemName: '旧工事', unit: 'm', quantity: 40, widthMm: 10 };
+  p.calc.manualLines = [manual];
+  p.sales = core.createSalesDraft(core.resolveSources(p).value, 650, 'exclusive');
+  const line = p.sales.lines[0];
+  line.taxCategory = 'standard10';
+  const old = core.createQuote(p, options).value;
+  core.replaceManualLine(p, { ...manual, itemName: '新工事' });
+  assert.equal(core.prepareSalesPlan(p).plan.lines[0].name, '新工事');
+  assert.equal(p.sales.lines[0].id, line.id);
+  assert.equal(core.createQuote(p, options).value.net, 26000);
+  assert.equal(old.lines[0].name, '旧工事');
+  const custom = core.updateSalesLine(p, line.id, { name: '見積専用名' });
+  core.replaceManualLine(custom, { ...manual, itemName: '別工事' });
+  assert.equal(core.createQuote(custom, options).value.lines[0].name, '見積専用名');
+  assert.equal(custom.salesArchive.lines[0].name, '目地');
+});
+
+test('同名でも明細 ID で見積名称を選び、元明細と内部キーを公開しない', () => {
+  const p = project(80000, 5, 200);
+  p.sales.lines[0].name = p.sales.lines[1].name;
+  const id = p.sales.lines[0].id;
+  p.sales.lines.reverse();
+  const before = JSON.stringify(p);
+  const q = core.createQuote(p, { ...options, labels: { [id]: { name: '延長分' } } }).value;
+  assert.deepEqual(Array.from(q.lines, l => [l.name, l.amount]), [['部品', 1000], ['延長分', 52000]]);
+  assert.equal(JSON.stringify(p), before);
+  for (const output of [core.quoteHTML(q), core.quoteJSON(q), core.quoteCSV(q), core.quoteSummaryCSV(q)]) {
+    assert.doesNotMatch(output, /sourceKeys|purchasePrice|projectProfit|ms2|5400|原価|利益/);
+  }
+});
+
+test('税抜・税込の複数税区分と税別 CSV の金額が一致する', () => {
+  const p = project(80000, 5, 200);
+  p.sales.lines[1].taxCategory = 'reduced8';
+  for (const [basis, net, tax, gross] of [
+    ['exclusive', 53000, 5280, 58280], ['inclusive', 48199, 4801, 53000],
+  ]) {
+    for (const l of p.sales.lines) l.priceBasis = basis;
+    const q = core.createQuote(p, options).value;
+    assert.deepEqual([q.net, q.tax, q.gross], [net, tax, gross]);
+    const csv = core.quoteSummaryCSV(q);
+    for (const [i, label] of ['10%', '8%'].entries()) {
+      const t = q.taxBreakdown[i];
+      assert.ok(csv.includes('"'+label+'",'+[t.net, t.tax, t.gross].join(',')));
+    }
+    assert.ok(csv.includes('"合計",'+[net, tax, gross].join(',')));
+  }
+});
+
+test('未指定の税区分、混合する価格区分、未確定単価を正式出力から除く', () => {
+  for (const patch of [{ taxCategory: 'unspecified' }, { priceBasis: 'inclusive' }, { unitPrice: null }]) {
+    const p = project(80000, 5, 200);
+    Object.assign(p.sales.lines[1], patch);
+    assert.equal(core.createQuote(p, options).status, 'missing');
+    assert.equal(core.quantityCSV(p).status, 'ok');
+  }
+});
+
+test('明細と税の端数処理を独立して適用し、変更された税集計を拒否する', () => {
+  const p = project(80123);
+  for (const [mode, amount, tax] of [['floor', 52079, 5207], ['ceil', 52080, 5208], ['halfUp', 52080, 5208]]) {
+    const q = core.createQuote(p, { ...options, lineRounding: mode }).value;
+    assert.deepEqual([q.lines[0].amount, q.tax], [amount, tax]);
+  }
+  const q = core.createQuote(p, { ...options, taxRounding: 'halfUp' }).value;
+  assert.deepEqual([q.net, q.tax, q.gross], [52079, 5208, 57287]);
+  q.taxBreakdown[0].tax = 0;
+  assert.throws(() => core.quoteCSV(q));
+});
