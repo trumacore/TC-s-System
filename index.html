@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | FC-006C.3b</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | FC-006D.1</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -38,18 +38,24 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 .ui-pending{font-size:var(--ui-status-size);font-weight:500;color:var(--muted);letter-spacing:normal}
 .ui-review{font-size:var(--ui-status-size);font-weight:600;color:var(--warn);letter-spacing:normal}
 .ca-results .note,#ca-summary .note{font-size:var(--ui-caption-size)}
+/* FC-006C.4: sales editor follows the shared matte design. */
+.ca-sales-line{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.ca-sales-batch{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:8px;align-items:end}.ca-sales-batch button{min-height:48px;text-align:center;font-weight:600}.ca-sales-preview{background:#1d2125;border:1px solid var(--line);border-radius:5px;padding:12px}.ca-sales-line .tk-head strong{overflow-wrap:anywhere;min-width:0}.ca-sales-line input{font-size:16px}.ca-sales-line .muted{font-size:13px}
+/* Output uses the shared UI rules. */
+.out-options{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0}.out-options summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:16px;font-weight:600}.out-options label{margin-bottom:10px}.out-lines .detail-row strong{text-align:left}.out-lines .detail-row>strong{text-align:right}.out-lines small{line-height:1.6}.out-lines .detail-row{font-size:16px}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer>FC-006C.3c / UX <span>CORE 0.6.2 · APP 0.8.7</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer>FC-006D.1 / OUTPUT <span>CORE 0.7.1 · APP 0.9.1</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
 </script><script>(()=>{'use strict';const modules={"dist/calc.js":function(require,module,exports){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.calculateSealant = calculateSealant;
 exports.calculatePrimer = calculatePrimer;
+exports.primerVolumeDecimal = primerVolumeDecimal;
 exports.calculateQuantityUsage = calculateQuantityUsage;
 exports.calculateMaterialPools = calculateMaterialPools;
 exports.calculateLineAmount = calculateLineAmount;
+exports.sumMoney = sumMoney;
 exports.costLineAmount = costLineAmount;
 exports.calculateProfit = calculateProfit;
 const decimal_js_1 = require("./decimal.js");
@@ -65,13 +71,21 @@ function evaluate(fields, positive, fn) {
         return (0, model_js_1.invalid)('numericRange');
     }
 }
+// Reject amounts outside the safe magnitude or unable to round-trip as decimals.
+function moneyNumber(decimal) {
+    const n = decimal.number();
+    if (Math.abs(n) > Number.MAX_SAFE_INTEGER) throw new RangeError('money out of range');
+    const back = (0, decimal_js_1.D)(n);
+    if (decimal.n * back.d !== back.n * decimal.d) throw new RangeError('money precision loss');
+    return n;
+}
 function multiplyResult(a, b, field) {
     const v = (0, model_js_1.check)({ [field]: b });
     if (v.status !== 'ok')
         return v;
     if (a.status !== 'ok')
         return a;
-    return evaluate({ a: a.value, b }, [], () => (0, decimal_js_1.D)(a.value).mul((0, decimal_js_1.D)(b)));
+    return calculateLineAmount(a.value, b);
 }
 function calculateSealant(x) {
     const { widthMm: w, depthMm: d, lengthM: l, capacityMl: c, purchasePrice: p } = x;
@@ -91,15 +105,34 @@ function calculateSealant(x) {
         catch { }
     return { volumeMl: volume, withLossMl: withLoss, metersPerPackage: perPackage, metersPerPackageWithLoss: perPackageWithLoss, packages: count, materialCost: multiplyResult(count, p, 'purchasePrice') };
 }
+// Shared exact-decimal geometry for both single-line and pooled primer calculations.
+function primerAreaDecimal(depthMm, lengthM) {
+    return (0, decimal_js_1.D)(depthMm).mul((0, decimal_js_1.D)(lengthM)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000));
+}
+// Volume rate is the legacy input. Mass rate requires a verified positive density.
+function primerRateFields(x) {
+    const mass = x.massRateGPerM2 != null;
+    const fields = mass ? { massRateGPerM2: x.massRateGPerM2, densityGPerMl: x.densityGPerMl ?? null } : { rateMlPerM2: x.rateMlPerM2 };
+    if (mass && x.rateMlPerM2 !== null) fields.rateConflict = -1;
+    if (x.lossPercent !== undefined) fields.lossPercent = x.lossPercent;
+    return fields;
+}
+// Planned volume including additive allowance; missing allowance retains legacy zero.
+function primerVolumeDecimal(depthMm, lengthM, rateMlPerM2, options = {}) {
+    const D = decimal_js_1.D;
+    const rate = options.massRateGPerM2 != null ? D(options.massRateGPerM2).div(D(options.densityGPerMl)) : D(rateMlPerM2);
+    return primerAreaDecimal(depthMm, lengthM).mul(rate).mul(D(1).add(D(options.lossPercent ?? 0).div(D(100))));
+}
 function calculatePrimer(x) {
     const { depthMm: d, lengthM: l, rateMlPerM2: r, capacityMl: c, manualPackages: m, purchasePrice: p } = x;
-    const area = evaluate({ depthMm: d, lengthM: l }, ['depthMm'], () => (0, decimal_js_1.D)(d).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)));
-    const volume = evaluate({ depthMm: d, lengthM: l, rateMlPerM2: r }, ['depthMm'], () => (0, decimal_js_1.D)(d).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)).mul((0, decimal_js_1.D)(r)));
-    const v = (0, model_js_1.check)({ depthMm: d, lengthM: l, rateMlPerM2: r, capacityMl: c }, ['depthMm', 'capacityMl']);
+    const area = evaluate({ depthMm: d, lengthM: l }, ['depthMm'], () => primerAreaDecimal(d, l));
+    const rateFields = primerRateFields(x);
+    const volume = evaluate({ depthMm: d, lengthM: l, ...rateFields }, ['depthMm', 'densityGPerMl'], () => primerVolumeDecimal(d, l, r, x));
+    const v = (0, model_js_1.check)({ depthMm: d, lengthM: l, ...rateFields, capacityMl: c }, ['depthMm', 'capacityMl', 'densityGPerMl']);
     let auto = v.status === 'ok' ? (0, model_js_1.invalid)('numericRange') : v;
     if (v.status === 'ok')
         try {
-            auto = (0, model_js_1.ok)((0, decimal_js_1.D)(d).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)).mul((0, decimal_js_1.D)(r)).div((0, decimal_js_1.D)(c)).ceil());
+            auto = (0, model_js_1.ok)(primerVolumeDecimal(d, l, r, x).div((0, decimal_js_1.D)(c)).ceil());
         }
         catch { }
     const count = m === null ? auto : Number.isSafeInteger(m) && m >= 0 ? (0, model_js_1.ok)(m) : (0, model_js_1.invalid)('manualPackages');
@@ -143,7 +176,14 @@ function calculateMaterialPools(lines) {
         }
     });
 }
-function calculateLineAmount(quantity, unitPrice) { return evaluate({ quantity, unitPrice }, [], () => (0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(unitPrice))); }
+function calculateLineAmount(quantity, unitPrice) {
+    const valid = (0, model_js_1.check)({ quantity, unitPrice });
+    if (valid.status !== 'ok') return valid;
+    try {
+        if (unitPrice > Number.MAX_SAFE_INTEGER) throw new RangeError('unit price out of range');
+        return (0, model_js_1.ok)(moneyNumber((0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(unitPrice))));
+    } catch { return (0, model_js_1.invalid)('moneyPrecision'); }
+}
 function sumMoney(lines, basis) {
     if (basis === 'unspecified' || lines.some(l => l.basis !== basis))
         return (0, model_js_1.missing)('commonPriceBasis');
@@ -154,17 +194,17 @@ function sumMoney(lines, basis) {
     if (absent && absent.amount.status !== 'ok')
         return absent.amount;
     try {
-        return (0, model_js_1.ok)(lines.reduce((s, l) => {
+        return (0, model_js_1.ok)(moneyNumber(lines.reduce((s, l) => {
             if (l.amount.status !== 'ok')
                 throw new Error();
             const v = (0, model_js_1.check)({ amount: l.amount.value });
-            if (v.status !== 'ok')
+            if (v.status !== 'ok' || l.amount.value > Number.MAX_SAFE_INTEGER)
                 throw new Error();
             return s.add((0, decimal_js_1.D)(l.amount.value));
-        }, (0, decimal_js_1.D)(0)).number());
+        }, (0, decimal_js_1.D)(0))));
     }
     catch {
-        return (0, model_js_1.invalid)('amount');
+        return (0, model_js_1.invalid)('moneyPrecision');
     }
 }
 function costLineAmount(line) { return { amount: calculateLineAmount(line.quantity, line.unitPrice), basis: line.priceBasis }; }
@@ -179,8 +219,9 @@ function calculateProfit(revenue, sealant, primer, construction = [], site = [])
         const valid = (0, model_js_1.check)({ revenue: revenue.amount.value });
         if (valid.status !== 'ok')
             return valid;
+        if (revenue.amount.value > Number.MAX_SAFE_INTEGER) return (0, model_js_1.invalid)('moneyPrecision');
         try {
-            return (0, model_js_1.ok)((0, decimal_js_1.D)(revenue.amount.value).sub((0, decimal_js_1.D)(cost.value)).number());
+            return (0, model_js_1.ok)(moneyNumber((0, decimal_js_1.D)(revenue.amount.value).sub((0, decimal_js_1.D)(cost.value))));
         }
         catch {
             return (0, model_js_1.invalid)('numericRange');
@@ -279,10 +320,51 @@ const combine = (results) => {
 };
 const sumMoney = (entries, fallback) => {
     const basis = entries[0]?.basis ?? fallback;
-    return { basis, amount: entries.some(x => x.basis !== basis) ? (0, model_js_1.missing)('commonPriceBasis') : combine(entries.map(x => x.amount)) };
+    return { basis, amount: (0, calc_js_1.sumMoney)(entries, basis) };
 };
 /** Both Calc and future Output edit the same plan; no mutation of Takeoff or costs. */
-function setSalesPlan(p, plan) { const next = structuredClone({ ...p, sales: plan }); (0, storage_validation_js_1.validateProjectData)(next); return next; }
+function setSalesPlan(p,plan){
+ const next=structuredClone(p);
+ if(next.sales&&next.sales.mode!==plan.mode)next.salesArchive=next.sales;
+ else if(next.salesArchive?.mode===plan.mode)delete next.salesArchive;
+ next.sales=structuredClone(plan);
+ (0,storage_validation_js_1.validateProjectData)(next);return next;
+}
+function switchSalesMode(p,mode){
+ if(!['linked','manual'].includes(mode))throw Error('Invalid calculation mode');
+ const plans=[p.sales,p.salesArchive].filter(Boolean);
+ const active=plans.find(x=>x.mode===mode),inactive=plans.find(x=>x.mode!==mode);
+ if(active)p.sales=structuredClone(active);else delete p.sales;
+ if(inactive)p.salesArchive=structuredClone(inactive);else delete p.salesArchive;
+ p.calc.mode=mode;return p;
+}
+exports.switchSalesMode=switchSalesMode;
+// Reconcile explicitly before saving: never attach an old price to a different source.
+function prepareSalesPlan(p){
+ const src=resolveSources(p);if(src.status!=='ok')throw Error('Cannot resolve sales sources');
+ const sources=src.value,byKey=new Map(sources.lines.map(l=>[l.key,l]));
+ const old=[p.sales,p.salesArchive].find(x=>x?.mode===sources.mode);
+ const basis=old?.lines.length&&old.lines.every(l=>l.priceBasis===old.lines[0].priceBasis)?old.lines[0].priceBasis:old?.lines.length?'unspecified':'exclusive';
+ const plan={mode:sources.mode,lines:[],excludedKeys:[]};
+ const used=new Set(),ids=new Set(old?.lines.map(l=>l.id)??[]);let changed=false;
+ if(old){
+  for(const k of old.excludedKeys){if(byKey.has(k)){plan.excludedKeys.push(k);used.add(k);}else changed=true;}
+  for(const l of old.lines){
+   const refs=l.sourceKeys.filter(k=>byKey.has(k)&&!used.has(k));
+   if(!refs.length&&l.sourceKeys.length){changed=true;continue;}
+   if(l.pricing==='unit'&&(!refs.length||refs.some(k=>byKey.get(k).unit!==byKey.get(refs[0]).unit))){changed=true;continue;}
+   const partial=refs.length!==l.sourceKeys.length;
+   if(partial)changed=true;
+   plan.lines.push({...structuredClone(l),sourceKeys:refs,unitPrice:partial?null:l.unitPrice});refs.forEach(k=>used.add(k));
+  }
+ }
+ for(const l of sources.lines)if(!used.has(l.key)){
+  let id=JSON.stringify(['sale',l.key]);while(ids.has(id))id+='-new';ids.add(id);
+  plan.lines.push({id,sourceKeys:[l.key],name:l.name,pricing:'unit',unitPrice:null,priceBasis:basis,taxCategory:'unspecified'});changed=true;
+ }
+ return {plan,changed:!!old&&changed,source:sources};
+}
+exports.prepareSalesPlan=prepareSalesPlan;
 function updateSalesLine(p, id, patch) {
     if (!p.sales || !p.sales.lines.some(l => l.id === id))
         throw new Error('Sales line not found');
@@ -290,6 +372,26 @@ function updateSalesLine(p, id, patch) {
     const changes = { ...(name !== undefined ? { name } : {}), ...(unitPrice !== undefined ? { unitPrice } : {}), ...(priceBasis !== undefined ? { priceBasis } : {}), ...(taxCategory !== undefined ? { taxCategory } : {}) };
     return setSalesPlan(p, { ...p.sales, lines: p.sales.lines.map(l => l.id === id ? { ...l, ...changes } : l) });
 }
+// Preserve identity, without reinterpreting existing unit prices or unit usage.
+function replaceManualLine(p,line){
+ const i=p.calc.manualLines.findIndex(x=>x.id===line.id);
+ if(i<0)throw Error('Manual line not found');
+ const before=p.calc.manualLines[i],key=(0,exports.manualKey)(line.id);
+ if(before.unit.trim()!==line.unit.trim()){
+  for(const plan of [p.sales,p.salesArchive])if(plan?.mode==='manual')plan.lines=plan.lines.map(x=>x.pricing==='unit'&&x.sourceKeys.includes(key)?{...x,unitPrice:null}:x);
+  const o=p.calc.overrides.find(x=>x.aggregateKey===key);
+  if(o){delete o.settings.mlPerUnit;delete o.settings.quantityCostExcluded;if(!Object.keys(o.settings).length)p.calc.overrides=p.calc.overrides.filter(x=>x!==o);}
+ }
+ p.calc.manualLines[i]=structuredClone(line);return p;
+}
+exports.replaceManualLine=replaceManualLine;
+function discardStaleOverrides(p,keys){
+ const e=evaluateProject(p);if(e.status!=='ok')throw Error('Cannot resolve overrides');
+ const allowed=new Set(e.value.issues.relevantStale),selected=new Set(keys);
+ if([...selected].some(k=>!allowed.has(k)))throw Error('Override is not stale in active mode');
+ p.calc.overrides=p.calc.overrides.filter(o=>!selected.has(o.aggregateKey));return p;
+}
+exports.discardStaleOverrides=discardStaleOverrides;
 function evaluateSales(s, plan) {
     const lines = [];
     const issues = [];
@@ -353,15 +455,15 @@ function primerPools(uses) {
     }
     return [...groups].map(([key, ls]) => {
         const p = ls[0].primer;
-        const area = combine(ls.map(x => (0, calc_js_1.calculatePrimer)({ depthMm: x.depth, lengthM: x.length, rateMlPerM2: x.primer.rateMlPerM2, capacityMl: x.primer.capacityMl, purchasePrice: x.primer.purchasePrice, manualPackages: null }).areaM2));
+        const area = combine(ls.map(x => (0, calc_js_1.calculatePrimer)({ ...x.primer, depthMm: x.depth, lengthM: x.length, manualPackages: null }).areaM2));
         let sum = (0, decimal_js_1.D)(0);
-        const inputs = ls.map(x => (0, calc_js_1.calculatePrimer)({ depthMm: x.depth, lengthM: x.length, rateMlPerM2: x.primer.rateMlPerM2, capacityMl: x.primer.capacityMl, purchasePrice: x.primer.purchasePrice, manualPackages: null }).volumeMl);
+        const inputs = ls.map(x => (0, calc_js_1.calculatePrimer)({ ...x.primer, depthMm: x.depth, lengthM: x.length, manualPackages: null }).volumeMl);
         let volume = combine(inputs);
         let auto = (0, model_js_1.missing)('capacityMl');
         if (volume.status === 'ok')
             try {
                 for (const x of ls)
-                    sum = sum.add((0, decimal_js_1.D)(x.depth).mul((0, decimal_js_1.D)(x.length)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000)).mul((0, decimal_js_1.D)(x.primer.rateMlPerM2)));
+                    sum = sum.add((0, calc_js_1.primerVolumeDecimal)(x.depth, x.length, x.primer.rateMlPerM2, x.primer));
                 volume = (0, model_js_1.ok)(sum.number());
                 if (p.capacityMl !== null)
                     auto = (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(p.capacityMl)).ceil());
@@ -467,7 +569,7 @@ function evaluateProject(p) {
     const materialPools = (0, calc_js_1.calculateMaterialPools)(pools).map(x => { const a = pools.find(l => l.poolId === x.poolId); const same=pools.filter(v=>v.poolId===x.poolId).every(v=>v.purchasePrice===a.purchasePrice&&v.priceBasis===a.priceBasis&&v.taxCategory===a.taxCategory);return { ...x, productId: a.productId, color: a.color, capacityMl: a.capacityMl, packageUnit: a.packageUnit, basis: a.priceBasis,purchasePrice:same?a.purchasePrice:null,taxCategory:a.taxCategory }; });
     if(features.primer&&!s.lines.some(l=>l.unit==='m')){
         const pr=calcDefaults(p).primer;if(pr?.manualPackages!=null)primerUses.push({key:JSON.stringify([pr.id,pr.capacityMl]),primer:pr,depth:1,length:0});
-        else missingPrimer.push('primer');
+        // No length-based work: automatic primer does not apply; explicit manual count is supported.
     }
     const primers = primerPools(primerUses);
     const sales = evaluateSales(s, p.sales);
@@ -712,17 +814,16 @@ function totals(lines, basis, mode) {
     const sum = (key) => yen(taxBreakdown.reduce((a, t) => a.add((0, decimal_js_1.D)(t[key])), (0, decimal_js_1.D)(0)));
     return { taxBreakdown, net: sum('net'), tax: sum('tax'), gross: sum('gross') };
 }
-function lineWidth(l, s) {
-    if (s.status !== 'ok' || !l.sourceKeys.length)
-        return '';
-    const widths = l.sourceKeys.map(k => s.value.lines.find(x => x.key === k)?.widthMm);
-    const first = widths[0];
-    return l.unit === 'm' && first != null && widths.every(w => w === first) ? `${first}mm` : '';
+function lineWidth(l,s){
+ if(s.status!=='ok'||!l.sourceKeys.length||l.unit!=='m')return '';
+ const refs=l.sourceKeys.map(k=>s.value.lines.find(x=>x.key===k)),w=refs[0]?.widthMm,d=refs[0]?.depthMm;
+ if(w==null||!refs.every(x=>x?.widthMm===w))return '';
+ return d!=null&&refs.every(x=>x?.depthMm===d)?w+'×'+d+'mm':w+'mm';
 }
 /** Creates a detached public snapshot. No cost data, source keys, or private settings are copied. */
 function createQuote(p, o) {
     (0, storage_validation_js_1.validateProjectData)(p);
-    if (!nonblank(o.documentId) || !nonblank(o.createdAt) || !Number.isFinite(Date.parse(o.createdAt)) || !rounding.includes(o.taxRounding) || !nonblank(o.projectName ?? p.project.name))
+    if (!nonblank(o.documentId) || !nonblank(o.createdAt) || !Number.isFinite(Date.parse(o.createdAt)) || !rounding.includes(o.taxRounding) || (o.lineRounding!==undefined&&!rounding.includes(o.lineRounding)) || !nonblank(o.projectName ?? p.project.name))
         return (0, model_js_1.invalid)('quoteOptions');
     const s = (0, connection_js_1.resolveSources)(p);
     if (s.status !== 'ok')
@@ -747,12 +848,13 @@ function createQuote(p, o) {
             const specification = label?.specification ?? lineWidth(l, s);
             if (!nonblank(name) || typeof specification !== 'string')
                 return (0, model_js_1.invalid)('label');
-            const amount = yen((0, decimal_js_1.D)(l.quantity.value).mul((0, decimal_js_1.D)(l.unitPrice)));
-            if (amount !== l.amount.value)
+            const exact=(0,decimal_js_1.D)(l.quantity.value).mul((0,decimal_js_1.D)(l.unitPrice));
+            const amount=o.lineRounding===undefined?yen(exact):round(exact,o.lineRounding);
+            if (o.lineRounding===undefined&&amount !== l.amount.value)
                 return (0, model_js_1.invalid)('amountMismatch');
             lines.push({ name, specification, quantity: l.quantity.value, unit: l.unit, unitPrice: l.unitPrice, amount, taxCategory: l.taxCategory });
         }
-        return (0, model_js_1.ok)({ format: 'fortress-quote', version: 1, documentId: o.documentId, createdAt: o.createdAt, sourceRevision: p.project.revision, projectName: o.projectName ?? p.project.name, priceBasis: basis, taxRounding: o.taxRounding, lines, ...totals(lines, basis, o.taxRounding) });
+        return (0, model_js_1.ok)({ format: 'fortress-quote', version: 1, documentId: o.documentId, createdAt: o.createdAt, sourceRevision: p.project.revision, projectName: o.projectName ?? p.project.name, priceBasis: basis, taxRounding: o.taxRounding, ...(o.lineRounding===undefined?{}:{lineRounding:o.lineRounding}), lines, ...totals(lines, basis, o.taxRounding) });
     }
     catch {
         return (0, model_js_1.invalid)('fractionalYenOrNumericRange');
@@ -762,10 +864,10 @@ function createQuote(p, o) {
 function readQuote(json) {
     const q = JSON.parse(json);
     const keys = (v, expected) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === expected.length && expected.every(k => Object.hasOwn(v, k));
-    if (!keys(q, ['format', 'version', 'documentId', 'createdAt', 'sourceRevision', 'projectName', 'priceBasis', 'taxRounding', 'lines', 'taxBreakdown', 'net', 'tax', 'gross']) || q.format !== 'fortress-quote' || q.version !== 1 || !nonblank(q.documentId) || !nonblank(q.projectName) || !nonblank(q.createdAt) || !Number.isFinite(Date.parse(q.createdAt)) || !Number.isSafeInteger(q.sourceRevision) || q.sourceRevision < 0 || !['exclusive', 'inclusive'].includes(q.priceBasis) || !rounding.includes(q.taxRounding) || !Array.isArray(q.lines) || !q.lines.length)
+    if (!keys(q, ['format', 'version', 'documentId', 'createdAt', 'sourceRevision', 'projectName', 'priceBasis', 'taxRounding', 'lines', 'taxBreakdown', 'net', 'tax', 'gross', ...(Object.hasOwn(q??{},'lineRounding')?['lineRounding']:[])]) || (Object.hasOwn(q,'lineRounding')&&!rounding.includes(q.lineRounding)) || q.format !== 'fortress-quote' || q.version !== 1 || !nonblank(q.documentId) || !nonblank(q.projectName) || !nonblank(q.createdAt) || !Number.isFinite(Date.parse(q.createdAt)) || !Number.isSafeInteger(q.sourceRevision) || q.sourceRevision < 0 || !['exclusive', 'inclusive'].includes(q.priceBasis) || !rounding.includes(q.taxRounding) || !Array.isArray(q.lines) || !q.lines.length)
         throw Error('Invalid quote snapshot');
     for (const l of q.lines) {
-        if (!keys(l, ['name', 'specification', 'quantity', 'unit', 'unitPrice', 'amount', 'taxCategory']) || !nonblank(l.name) || typeof l.specification !== 'string' || !nonblank(l.unit) || !categories.includes(l.taxCategory) || ![l.quantity, l.unitPrice].every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0) || l.amount !== yen((0, decimal_js_1.D)(l.quantity).mul((0, decimal_js_1.D)(l.unitPrice))))
+        if (!keys(l, ['name', 'specification', 'quantity', 'unit', 'unitPrice', 'amount', 'taxCategory']) || !nonblank(l.name) || typeof l.specification !== 'string' || !nonblank(l.unit) || !categories.includes(l.taxCategory) || ![l.quantity, l.unitPrice].every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0) || l.amount !== (q.lineRounding===undefined?yen((0, decimal_js_1.D)(l.quantity).mul((0, decimal_js_1.D)(l.unitPrice))):round((0,decimal_js_1.D)(l.quantity).mul((0,decimal_js_1.D)(l.unitPrice)),q.lineRounding)))
             throw Error('Invalid quote line');
     }
     const t = totals(q.lines, q.priceBasis, q.taxRounding);
@@ -793,7 +895,7 @@ function quoteSummaryCSV(snapshot) { const q = readQuote(JSON.stringify(snapshot
 const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const fmt = (n) => n.toLocaleString('ja-JP', { maximumFractionDigits: 20 });
 /** Print-ready HTML, no scripts, external resources or private information. Browser PDF printing is optional. */
-function quoteHTML(snapshot) { const q = readQuote(JSON.stringify(snapshot)); const rows = q.lines.map(l => `<tr><td>${esc(l.name)}</td><td>${esc(l.specification)}</td><td class="n">${fmt(l.quantity)}</td><td>${esc(l.unit)}</td><td class="n">${fmt(l.unitPrice)}</td><td class="n">${fmt(l.amount)}</td><td>${taxLabel[l.taxCategory]}</td></tr>`).join(''); const taxes = q.taxBreakdown.map(t => `<tr><td>${taxLabel[t.category]}</td><td class="n">${fmt(t.net)}</td><td class="n">${fmt(t.tax)}</td><td class="n">${fmt(t.gross)}</td></tr>`).join(''); return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>見積明細 - ${esc(q.projectName)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;margin:0;font-size:12px;line-height:1.6}main{max-width:850px;margin:auto;padding:18px}h1{font-size:26px;letter-spacing:.08em;margin:8px 0}h2{font-size:15px;margin-top:26px}small{color:#526579}.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.meta{text-align:right;overflow-wrap:anywhere}.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px}.total strong{font-size:26px;margin-left:15px}table{border-collapse:collapse;width:100%;table-layout:auto}thead{display:table-header-group}th{background:#263b50;color:white;font-weight:500}td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}tr{break-inside:avoid}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sum{margin-top:18px;text-align:right;font-size:14px}footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}@media print{main{padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media screen and (max-width:600px){.scroll{overflow:auto}table{min-width:540px}}</style></head><body><main><div class="top"><div><small>TC's System / Fortress Core</small><h1>見積明細</h1><div>${esc(q.projectName)}</div></div><div class="meta"><small>作成日時 ${esc(q.createdAt)}<br>管理番号 ${esc(q.documentId)}</small></div></div><div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div><h2>施工明細（${q.priceBasis === 'exclusive' ? '税抜' : '税込'}・円）</h2><div class="scroll"><table><thead><tr><th>品目</th><th>仕様</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区分</th></tr></thead><tbody>${rows}</tbody></table></div><h2>税区分別集計（円）</h2><div class="scroll"><table><thead><tr><th>税区分</th><th class="n">税抜金額</th><th class="n">消費税</th><th class="n">税込金額</th></tr></thead><tbody>${taxes}</tbody></table></div><div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div><footer>簡易見積明細・確認用。宛先、発行者情報、有効期限などは別途設定してください。</footer></main></body></html>`; }
+function quoteHTML(snapshot, header={}) { const q = readQuote(JSON.stringify(snapshot)); const recipient=typeof header.recipient==='string'?header.recipient.trim():'',issuer=typeof header.issuer==='string'?header.issuer.trim():'',validity=typeof header.validity==='string'?header.validity.trim():''; const rows = q.lines.map(l => `<tr><td>${esc(l.name)}</td><td>${esc(l.specification)}</td><td class="n">${fmt(l.quantity)}</td><td>${esc(l.unit)}</td><td class="n">${fmt(l.unitPrice)}</td><td class="n">${fmt(l.amount)}</td><td>${taxLabel[l.taxCategory]}</td></tr>`).join(''); const taxes = q.taxBreakdown.map(t => `<tr><td>${taxLabel[t.category]}</td><td class="n">${fmt(t.net)}</td><td class="n">${fmt(t.tax)}</td><td class="n">${fmt(t.gross)}</td></tr>`).join(''); return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>見積明細 - ${esc(q.projectName)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;margin:0;font-size:12px;line-height:1.6}main{max-width:850px;margin:auto;padding:18px}h1{font-size:26px;letter-spacing:.08em;margin:8px 0}h2{font-size:15px;margin-top:26px}small{color:#526579}.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.meta{text-align:right;overflow-wrap:anywhere}.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px}.total strong{font-size:26px;margin-left:15px}table{border-collapse:collapse;width:100%;table-layout:auto}thead{display:table-header-group}th{background:#263b50;color:white;font-weight:500}td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}tr{break-inside:avoid}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sum{margin-top:18px;text-align:right;font-size:14px}footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}@media print{main{padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media screen and (max-width:600px){.scroll{overflow:auto}table{min-width:540px}}</style></head><body><main><div class="top"><div><small>TC's System / Fortress Core</small><h1>${recipient&&issuer?'御見積書':'見積明細'}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:'' }<div>${esc(q.projectName)}</div></div><div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:'' }<small>作成日 ${esc(q.createdAt.slice(0,10))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div><div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div><h2>施工明細（${q.priceBasis === 'exclusive' ? '税抜' : '税込'}・円）</h2><div class="scroll"><table><thead><tr><th>品目</th><th>仕様</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区分</th></tr></thead><tbody>${rows}</tbody></table></div><h2>税区分別集計（円）</h2><div class="scroll"><table><thead><tr><th>税区分</th><th class="n">税抜金額</th><th class="n">消費税</th><th class="n">税込金額</th></tr></thead><tbody>${taxes}</tbody></table></div><div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div><footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer></main></body></html>`; }
 /** Independent quantity export: no prices, material settings or tax attributes required. */
 function quantityCSV(p, projectName = p.project.name) {
     (0, storage_validation_js_1.validateProjectData)(p);
@@ -915,10 +1017,23 @@ function unique(ids, p) {
 const money = (o, p) => { one(o.priceBasis, p + '.priceBasis', ['exclusive', 'inclusive', 'unspecified']); one(o.taxCategory, p + '.taxCategory', ['standard10', 'reduced8', 'exempt', 'outOfScope', 'unspecified']); };
 function material(v, p) { const o = obj(v, p, ['id', 'name', 'color', 'capacityMl', 'purchasePrice', 'packageUnit', 'lossPercent', 'priceBasis', 'taxCategory']); str(o.id, p + '.id'); str(o.name, p + '.name'); nullableStr(o.color, p + '.color'); num(o.capacityMl, p + '.capacityMl', true); num(o.purchasePrice, p + '.purchasePrice'); str(o.packageUnit, p + '.packageUnit'); num(o.lossPercent, p + '.lossPercent'); money(o, p); }
 function primer(v, p) {
-    const o = obj(v, p, ['id', 'name', 'rateMlPerM2', 'capacityMl', 'purchasePrice', 'manualPackages', 'priceBasis', 'taxCategory']);
+    const o = obj(v, p, ['id', 'name', 'rateMlPerM2', 'capacityMl', 'purchasePrice', 'manualPackages', 'priceBasis', 'taxCategory'], ['substrateSides', 'massRateGPerM2', 'densityGPerMl', 'lossPercent']);
+    // Optional internal metadata only. Absence means unclassified; never infer a coating rate.
+    if ('substrateSides' in o) {
+        const sides = obj(o.substrateSides, p + '.substrateSides', ['sideA', 'sideB']);
+        for (const side of ['sideA', 'sideB'])
+            one(sides[side], p + '.substrateSides.' + side, ['unspecified', 'porous', 'nonPorous']);
+    }
     str(o.id, p + '.id');
     str(o.name, p + '.name');
     num(o.rateMlPerM2, p + '.rateMlPerM2');
+    if ('massRateGPerM2' in o) num(o.massRateGPerM2, p + '.massRateGPerM2');
+    if ('densityGPerMl' in o) num(o.densityGPerMl, p + '.densityGPerMl', true);
+    if (o.massRateGPerM2 != null && o.rateMlPerM2 !== null) fail(p, 'conflicting primer rate units');
+    if ('lossPercent' in o) {
+        if (o.lossPercent === null) fail(p + '.lossPercent', 'nonnegative number required');
+        num(o.lossPercent, p + '.lossPercent');
+    }
     num(o.capacityMl, p + '.capacityMl', true);
     num(o.purchasePrice, p + '.purchasePrice');
     if (o.manualPackages !== null)
@@ -982,7 +1097,7 @@ function validateMaterialSpec(v, p) {
     if ('lossPercent' in o) num(o.lossPercent, p + '.lossPercent');
 }
 function validateProjectData(v, p = 'projectData') {
-    const o = obj(v, p, ['project', 'groups', 'counters', 'calc'], ['sales']);
+    const o = obj(v, p, ['project', 'groups', 'counters', 'calc'], ['sales','salesArchive']);
     const pr = obj(o.project, p + '.project', ['id', 'name', 'revision', 'schemaVersion']);
     const pid = str(pr.id, p + '.project.id');
     str(pr.name, p + '.project.name');
@@ -1037,6 +1152,7 @@ function validateProjectData(v, p = 'projectData') {
     }
     if ('sales' in o)
         sales(o.sales, p + '.sales');
+    if ('salesArchive' in o) { sales(o.salesArchive,p+'.salesArchive'); if(o.sales?.mode===o.salesArchive.mode)fail(p,'duplicate sales mode'); }
 }
 function validateMaster(v, p = 'master') {
     if (!v || typeof v !== 'object')
@@ -1310,7 +1426,7 @@ function measured(c) {
     if (!Number.isSafeInteger(c.count) || c.count < 0)
         return (0, model_js_1.invalid)('count');
     if (c.mode === 'quantity')
-        return nonblank(c.unit) ? (0, model_js_1.ok)({ amount: (0, decimal_js_1.D)(c.count), unit: c.unit.trim() }) : (0, model_js_1.invalid)('unit');
+        return nonblank(c.unit) && c.unit.trim().normalize('NFKC').toLowerCase() !== 'm' ? (0, model_js_1.ok)({ amount: (0, decimal_js_1.D)(c.count), unit: c.unit.trim() }) : (0, model_js_1.invalid)('unit');
     if (c.mode !== 'linear' && c.mode !== 'perimeter')
         return (0, model_js_1.invalid)('mode');
     const fields = c.mode === 'linear' ? { lengthMm: c.lengthMm } : { heightMm: c.heightMm, breadthMm: c.breadthMm };
@@ -1418,7 +1534,7 @@ function remember() { if (!trial)
     catch { /* preference only; not a project save */ } }
 function date(r) { const s = r.history.at(-1)?.savedAt; return s ? new Date(s).toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'; }
 function summary(r) { const p = r.current, a = (0, index_js_1.aggregateProject)(p.project, p.groups, p.counters), e = (0, index_js_1.evaluateProject)(p); return { a: a.status === 'ok' ? a.value : null, e: e.status === 'ok' ? e.value : null }; }
-function result(r, suffix = '') { return r?.status === 'ok' ? fmt(r.value) + suffix : '未算出'; }
+function result(r, suffix = '') { return r?.status === 'ok' ? fmt(r.value) + suffix : r?.status==='invalid'?'確認が必要':'未算出'; }
 function uiResultText(value) { const cls = value === '未算出' ? 'ui-pending' : value === '確認が必要' ? 'ui-review' : ''; return cls ? '<span class="'+cls+'">'+escape(value)+'</span>' : escape(value); }
 function rows(items) { return items.map(([label, value]) => `<div class="detail-row"><span>${escape(label)}</span><strong>${uiResultText(value)}</strong></div>`).join(''); }
 function projectList(w,selected){
@@ -1441,10 +1557,11 @@ function render() {
     const r = current(), p = r?.current;
     const s = r ? summary(r) : null;
     if (view === 'home') {
-        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p><div class="stats"><div><div class="muted">総施工延長 ${s.a && !s.a.complete ? '（暫定）' : ''}</div><div class="value" id="length">${s.a ? fmt(s.a.totalLengthM) + ' <span class="unit">m</span>' : '未算出'}</div></div><div><div class="muted">現場予定利益</div><div class="value result" id="profit">${s.e?.profit.projectProfit.status === 'ok' ? '¥' + fmt(s.e.profit.projectProfit.value) : '未算出'}</div></div></div>${s.a && !s.a.complete ? '<p class="note warning">未確定の数量項目があります。</p>' : ''}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場を作成してください</h2><p class="muted">現場ごとに数量・材料・費用を管理します。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}</div><p class="note"></p>`;
+        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p><div class="stats"><div><div class="muted">総施工延長 ${s.a && !s.a.complete ? '（暫定）' : ''}</div><div class="value" id="length">${s.a ? fmt(s.a.totalLengthM) + ' <span class="unit">m</span>' : '未算出'}</div></div><div><div class="muted">現場予定利益</div><div class="value result" id="profit">${uiResultText(caYen(s.e?.profit.projectProfit))}</div></div></div>${s.a && !s.a.complete ? '<p class="note warning">未確定の数量項目があります。</p>' : ''}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場を作成してください</h2><p class="muted">現場ごとに数量・材料・費用を管理します。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}</div><p class="note"></p>`;
     }
     else if (view === 'takeoff') { main.innerHTML = tkScreen(p,s?.a); }
     else if (view === 'calc') { main.innerHTML = caScreen(p,s?.e); }
+    else if (view === 'output') { main.innerHTML=outScreen(p,s?.e); }
     else if (view === 'projects') { main.innerHTML=projectList(workspace,activeId); }
     else if (view === 'create' || view === 'rename') {
         main.innerHTML = `<div class="section-head"><h2>${view === 'create' ? '新規現場' : '現場名を編集'}</h2></div><section class="panel"><form class="form" id="project-form"><label>現場名<input id="project-name" name="name" required maxlength="120" autocomplete="off" placeholder="例：外壁改修工事" value="${escape(formName)}"></label><p class="muted">${view === 'create' ? '現場ごとに数量・材料・費用を管理します。' : '現場名のみ変更します。'}</p><div class="actions"><button type="button" data-view="home">キャンセル</button><button type="submit" class="primary">${view === 'create' ? '作成して保存' : '変更を保存'}</button></div></form></section>`;
@@ -1540,6 +1657,75 @@ finally {
 } }
 async function sample() { const p = (0, index_js_1.newProject)('サンプルマンション', makeId()); p.groups = [{ id: 'n', projectId: p.project.id, name: '北面' }, { id: 's', projectId: p.project.id, name: '南面' }]; const c = { projectId: p.project.id, itemId: 'opening', itemName: '開口部', widthMm: 10, mode: 'perimeter', heightMm: 1800, breadthMm: 1600 }; p.counters = [{ ...c, id: 'a', groupId: 'n', count: 8 }, { ...c, id: 'b', groupId: 's', count: 14 }]; p.calc.defaults = { depthMm: 10, material: { id: 'ms2', name: 'MS2', color: '黒', capacityMl: 4000, purchasePrice: 5000, packageUnit: '缶', lossPercent: 0, priceBasis: 'exclusive', taxCategory: 'standard10' }, primer: { id: 'primer', name: 'プライマー', rateMlPerM2: 150, capacityMl: 500, purchasePrice: 1000, manualPackages: null, priceBasis: 'exclusive', taxCategory: 'standard10' } }; p.calc.costs = [{ id: 'parking', category: 'site', name: '駐車場', quantity: 1, unit: '式', unitPrice: 3000, priceBasis: 'exclusive', taxCategory: 'standard10' }]; const sources = (0, index_js_1.resolveSources)(p); if (sources.status !== 'ok')
     throw Error('サンプル生成失敗'); const data = (0, index_js_1.setSalesPlan)(p, (0, index_js_1.createSalesDraft)(sources.value, 650, 'exclusive')); workspace = await store.create(data, workspace.generation); activeId = p.project.id; }
+const outTax=[['standard10','10%'],['reduced8','8%'],['exempt','非課税'],['outOfScope','対象外']];
+const outRound=[['floor','切り捨て'],['halfUp','四捨五入'],['ceil','切り上げ']];
+function outSelect(name,opts,value){return '<select name="'+name+'">'+opts.map(([v,n])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+n+'</option>').join('')+'</select>';}
+function outMake(p,f,meta){
+ const q=structuredClone(p),plan=q.sales;
+ if(!plan||plan.mode!==q.calc.mode)return index_js_1.missing('salesPlan');
+ const taxes=outTax.map(x=>x[0]),rounds=outRound.map(x=>x[0]),tax=caV(f,'out-tax'),lr=caV(f,'out-line-round'),tr=caV(f,'out-tax-round');
+ if(!['keep',...taxes].includes(tax)||!rounds.includes(lr)||!rounds.includes(tr))return index_js_1.invalid('quoteOptions');
+ const labels=Object.create(null);
+ for(const [i,l] of plan.lines.entries()){
+  const chosen=caV(f,'out-tax-'+i);
+  if(tax!=='keep')l.taxCategory=tax;else if(taxes.includes(chosen))l.taxCategory=chosen;
+  const name=caV(f,'out-name-'+i).trim();
+  if(name)labels[l.id]={name};
+ }
+ return index_js_1.createQuote(q,{...meta,lineRounding:lr,taxRounding:tr,labels});
+}
+function outMessage(r){
+ if(r.fields?.includes('taxCategory'))return '税区分を設定してください。';
+ if(r.fields?.includes('salesCoverage'))return '数量が変更されています。施工単価を確認してください。';
+ if(r.fields?.includes('commonPriceBasis'))return '施工単価の税込・税抜を揃えてください。';
+ if(r.status==='invalid')return '金額・数量または端数処理を確認してください。';
+ return '施工単価・数量を設定すると見積書を作成できます。';
+}
+function outPreview(r){
+ if(r.status!=='ok')return '<p class="note warning">'+escape(outMessage(r))+'</p>';
+ const q=r.value;
+ return '<div class="out-lines">'+q.lines.map(l=>'<div class="detail-row"><span><strong>'+escape(l.name)+'</strong><br><small class="muted">'+escape([l.specification,fmt(l.quantity,6)+' '+l.unit,'¥'+fmt(l.unitPrice,6)+'/'+l.unit].filter(Boolean).join(' / '))+'</small></span><strong>¥'+fmt(l.amount,0)+'</strong></div>').join('')+'</div>'+rows([['税抜小計','¥'+fmt(q.net,0)],['消費税','¥'+fmt(q.tax,0)]])+'<div class="tk-card-result"><span class="muted">税込見積合計</span><strong class="tk-amount">¥'+fmt(q.gross,0)+'</strong></div>';
+}
+function outScreen(p,e){
+ const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>';
+ if(!p)return top+'<section class="panel empty"><p>先に現場を作成してください。</p><button class="primary" data-action="create">＋ 新規現場</button></section>';
+ const active=index_js_1.quantityCSV(p),takeoff=index_js_1.takeoffCSV(p);
+ let html=top+'<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</p><div class="actions"><button data-view="calc">材料・費用へ</button></div></section><section class="panel"><h2>数量明細</h2><div class="actions"><button data-out="quantity" '+(active.status==='ok'?'':'disabled')+'>数量明細 CSV</button></div>'+(p.calc.mode==='manual'?'<div class="actions"><button data-out="takeoff" '+(takeoff.status==='ok'?'':'disabled')+'>数量拾い CSV</button></div>':'')+(active.status==='ok'?'':'<p class="note">確定した数量が必要です。</p>')+'</section>';
+ const plan=p.sales?.mode===p.calc.mode?p.sales:null;
+ if(!plan||!plan.lines.length)return html+'<section class="panel"><h2>見積書</h2><p class="note">材料・費用で施工単価を設定してください。</p><div class="actions"><button class="primary" data-out="sales">施工単価を設定</button></div></section>';
+ const initial=plan.lines.every(l=>l.taxCategory==='unspecified')?'standard10':'keep';
+ const settings='<details class="out-options"><summary>見積設定</summary>'+tkInput('宛先（任意）','out-recipient','','maxlength="120"')+tkInput('発行者（任意）','out-issuer','','maxlength="120"')+tkInput('有効期限（任意）','out-validity','','maxlength="120"')+'<label>明細金額の端数処理'+outSelect('out-line-round',outRound,'floor')+'</label><label>消費税の端数処理'+outSelect('out-tax-round',outRound,'floor')+'</label></details>';
+ const fields='<label>消費税区分'+outSelect('out-tax',[...outTax,['keep','明細ごとに指定']],initial)+'</label><div data-out-detail '+(initial==='keep'?'':'hidden')+'>'+plan.lines.map((l,i)=>'<label>'+escape(l.name)+outSelect('out-tax-'+i,[['unspecified','未指定'],...outTax],l.taxCategory)+'</label>').join('')+'</div>';
+ const defaults={elements:{namedItem(k){return {value:k==='out-tax'?initial:k==='out-line-round'||k==='out-tax-round'?'floor':k.startsWith('out-tax-')?plan.lines[Number(k.slice(8))]?.taxCategory??'':''}}}};
+ const preview=outMake(p,defaults,{documentId:'preview',createdAt:'2026-01-01T00:00:00Z'});
+ return html+'<section class="panel"><h2>見積書</h2><form class="form" id="out-form">'+fields+settings+'<div id="out-preview">'+outPreview(preview)+'</div><div class="actions"><button type="button" class="primary" data-out="html" '+(preview.status==='ok'?'':'disabled')+'>見積書 HTML</button><button type="button" data-out="quote" '+(preview.status==='ok'?'':'disabled')+'>見積明細 CSV</button></div><p class="note">HTMLを開いて印刷・PDF保存できます。出力設定はこの画面のみで、元の施工単価や原価を変更しません。</p><p id="out-status" class="note" role="status" hidden></p></form></section>';
+}
+function outDownload(data,extension,mime){
+ const url=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a');
+ a.href=url;a.download='tc-'+extension;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function outClick(d){
+ if(!d.out)return false;
+ const p=current()?.current;if(view!=='output'||!p)return true;
+ if(d.out==='sales'){view='calc';caEditor={kind:'sales',id:null};render();caScrollEditor();return true;}
+ try{
+  if(d.out==='quantity'||d.out==='takeoff'){const r=d.out==='quantity'?index_js_1.quantityCSV(p):index_js_1.takeoffCSV(p);if(r.status==='ok')outDownload(r.value,'quantity.csv','text/csv;charset=utf-8');return true;}
+  const f=$('out-form');if(!f)return true;
+  const r=outMake(p,f,{documentId:makeId(),createdAt:new Date().toISOString()});
+  if(r.status!=='ok')throw Error(outMessage(r));
+  if(d.out==='html')outDownload(index_js_1.quoteHTML(r.value,{recipient:caV(f,'out-recipient'),issuer:caV(f,'out-issuer'),validity:caV(f,'out-validity')}),'quote.html','text/html;charset=utf-8');
+  if(d.out==='quote')outDownload(index_js_1.quoteCSV(r.value),'quote.csv','text/csv;charset=utf-8');
+ }catch(e){const el=$('out-status');if(el){el.hidden=false;el.textContent=e.message;}else showError(e);}
+ return true;
+}
+function outRefresh(e){
+ const f=e.target.form,p=current()?.current;if(f?.id!=='out-form'||!p)return;
+ const details=f.querySelector('[data-out-detail]');details.hidden=caV(f,'out-tax')!=='keep';
+ const r=outMake(p,f,{documentId:'preview',createdAt:'2026-01-01T00:00:00Z'});
+ $('out-preview').innerHTML=outPreview(r);for(const b of f.querySelectorAll('[data-out]'))b.disabled=r.status!=='ok';
+}
+main.addEventListener('input',outRefresh);main.addEventListener('change',outRefresh);
+main.addEventListener('submit',e=>{if(e.target.id==='out-form')e.preventDefault();});
 function download(text) { const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = `tc-system-backup-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
 
 let tkDraft=null, tkGroup=null, tkJoint=null;
@@ -1724,9 +1910,9 @@ function caManual(p,id,f,newId){
  const i=id?p.calc.manualLines.findIndex(x=>x.id===id):-1;if(id&&i<0)throw Error('明細が見つかりません。');
  const l={id:id??newId,itemName:caT(caV(f,'ca-name'),'品目名')??'未分類',widthMm:caN(caV(f,'ca-width'),'目地幅',true),depthMm:caN(caV(f,'ca-depth'),'目地深さ',true),quantity:caN(caV(f,'ca-quantity'),'施工数量'),unit};
  if(i>=0&&p.calc.manualLines[i].materialSpec)l.materialSpec=structuredClone(p.calc.manualLines[i].materialSpec);
- if(i<0)p.calc.manualLines.push(l);else p.calc.manualLines[i]=l;return p;
+ if(i<0)p.calc.manualLines.push(l);else index_js_1.replaceManualLine(p,l);return p;
 }
-function caResult(r,s=''){return r?.status==='ok'?fmt(r.value,6)+s:r?.status==='invalid'?'確認が必要':'未算出';}
+function caResult(r,s=''){return r?.status==='ok'?fmt(r.value,6)+s:result(r);}
 function caUnit(m){return m?.capacityMl===4000||m?.capacityMl===6000?'缶':m?.capacityMl===333||(m?.capacityMl!=null&&['MS1','SR1'].includes(m.name))?'本':m?.packageUnit??'容器';}
 // Display only: the Core continues to use ml internally.
 function caCapLabel(ml){if(ml==null)return '容量未設定';return ml>=1000?fmt(ml/1000,6)+'L':fmt(ml,6)+'ml';}
@@ -1738,12 +1924,13 @@ function caCostSet(p,k,value){
  p.calc[field]={...p.calc[field],[k]:value};return p;
 }
 function caPriceBasis(f,prev){
- const basis=caV(f,'ca-basis')||prev?.priceBasis||'exclusive';
+ const basis=caV(f,'ca-basis')||prev?.priceBasis||prev?.basis||'exclusive';
  if(!['exclusive','inclusive','unspecified'].includes(basis))throw Error('税区分を確認してください。');
  return {priceBasis:basis,taxCategory:prev?.taxCategory??'standard10'};
 }
 function caBasisField(basis){
- return '<label>金額<select name="ca-basis"><option value="exclusive" '+(basis!=='inclusive'?'selected':'')+'>税抜</option><option value="inclusive" '+(basis==='inclusive'?'selected':'')+'>税込</option></select></label>';
+ const selected=basis??'exclusive';
+ return '<label>金額<select name="ca-basis">'+[['exclusive','税抜'],['inclusive','税込'],['unspecified','未指定']].map(([v,n])=>'<option value="'+v+'" '+(selected===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
 }
 function caPoolPrice(p,id,f){
  const r=index_js_1.evaluateProject(p);const pool=r.status==='ok'?r.value.materialPools.find(x=>x.poolId===id):null;
@@ -1760,6 +1947,14 @@ function caPrimer(p,f){
  if(n!==null&&!Number.isSafeInteger(n))throw Error('缶数は整数で入力してください。');
  const name=caT(caV(f,'ca-pr-name'),'プライマー名')??'プライマー';
  const primer={id:prev?.name===name?prev.id:JSON.stringify(['primer',p.project.id,p.calc.mode,name]),name,rateMlPerM2:caN(caV(f,'ca-pr-rate'),'使用量'),capacityMl:caN(caV(f,'ca-pr-cap'),'容量',true),purchasePrice:caN(caV(f,'ca-pr-price'),'仕入単価'),manualPackages:n,...caPriceBasis(f,prev)};
+ // Editing visible primer fields must not discard hidden substrate classifications.
+ if(prev?.substrateSides)primer.substrateSides=structuredClone(prev.substrateSides);
+ // Keep verified product data only for the same product, unless an explicit volume rate replaces it.
+ if(prev?.name===name&&primer.rateMlPerM2===null&&prev.massRateGPerM2!=null){
+  primer.massRateGPerM2=prev.massRateGPerM2;
+  if('densityGPerMl' in prev)primer.densityGPerMl=prev.densityGPerMl;
+ }
+ primer.lossPercent=caN(caV(f,'ca-pr-loss'),'ロス率')??0;
  const key=p.calc.mode==='manual'?'manualDefaults':'defaults';p.calc[key]={...d,primer};return p;
 }
 function caExpense(p,category,id,f,newId){
@@ -1775,7 +1970,7 @@ function caExpense(p,category,id,f,newId){
  if(!prev)cost.taxCategory='unspecified';
  p.calc[key]=id?list.map(x=>x.id===id?cost:x):[...list,cost];return p;
 }
-function caYen(r){return r?.status==='ok'?'¥'+fmt(r.value,2):r?.status==='invalid'?'確認が必要':'未算出';}
+function caYen(r){return r?.status==='ok'?'¥'+fmt(r.value,2):result(r);}
 function caPriceLabel(n,b){return n==null?'単価未設定':'¥'+fmt(n,2)+(b==='inclusive'?'（税込）':b==='exclusive'?'（税抜）':'');}
 function caExpenseSection(p,e,k,label){
  const enabled=e.features[k],costs=index_js_1.calcCostLines(p).filter(x=>x.category===k);
@@ -1784,6 +1979,45 @@ function caExpenseSection(p,e,k,label){
  for(const x of costs)h+='<div class="ca-pool"><div class="tk-head"><strong>'+escape(x.name)+'</strong><strong>'+uiResultText(caYen(index_js_1.costLineAmount(x).amount))+'</strong></div><p class="muted">'+escape((x.quantity==null?'数量未設定':fmt(x.quantity)+' '+x.unit)+' / '+caPriceLabel(x.unitPrice,x.priceBasis))+'</p><div class="actions tk-small"><button data-ca="expense-edit" data-category="'+k+'" data-id="'+escape(x.id)+'">編集</button><button data-ca="expense-delete" data-category="'+k+'" data-id="'+escape(x.id)+'">削除</button></div></div>';
  h+='<div class="actions"><button data-ca="expense-new" data-category="'+k+'">＋ 項目追加</button></div><div class="tk-head"><span>小計</span><strong class="tk-amount">'+uiResultText(caYen((k==='site'?e.siteCost:k==='subcontract'?e.subcontractCost:e.legacyCost).amount))+'</strong></div>';
  return h+'</section>';
+}
+function caProfitRows(e){
+ const rev=e.sales.revenue,base=e.totalCosts,profit=e.profit;
+ const basis=rev.basis==='exclusive'?'（税抜）':rev.basis==='inclusive'?'（税込）':'';
+ return rows([['売上'+basis,caYen(rev.amount)],['予定費用',caYen(base.amount)]])+
+ '<div class="tk-card-result"><span class="muted">予定利益</span><strong class="tk-amount">'+uiResultText(caYen(profit.projectProfit))+'</strong></div>'+
+ rows([['利益率',profit.projectMargin.status==='ok'?fmt(profit.projectMargin.value,1)+'%':result(profit.projectMargin)]]);
+}
+function caSalesSummary(p,e){
+ const r=e.sales,ready=r.revenue.amount.status==='ok',has=e.source.lines.length||r.lines.length;
+ const coverage=r.issues.some(x=>x.startsWith('stale')||x.startsWith('unassigned')||x.startsWith('mixed')||x.startsWith('duplicate'));
+ const basisMismatch=r.revenue.amount.status==='ok'&&e.totalCosts.amount.status==='ok'&&r.revenue.basis!==e.totalCosts.basis;
+ return '<section id="ca-sales-summary" class="panel ca-material-summary"><h2>売上・利益</h2>'+caProfitRows(e)+
+ (coverage?'<p class="note warning">数量が変更されています。施工単価を確認してください。</p>':'')+
+ (basisMismatch?'<p class="note warning">売上と費用の税込・税抜を揃えてください。</p>':'')+
+ (ready&&e.totalCosts.amount.status!=='ok'?'<p class="note">売上は算出済み。費用の設定後に利益を算出します。</p>':'')+
+ '<p class="muted">利益は入力した費用を差し引いた概算です。</p><div class="actions"><button class="primary" data-ca="sales-edit" '+(has?'':'disabled')+'>施工単価を設定</button></div></section>';
+}
+function caSalesEditor(p,err,save,cancel){
+ const draft=index_js_1.prepareSalesPlan(p),plan=draft.plan,calc=index_js_1.evaluateSales(draft.source,plan);
+ const same=plan.lines.length&&plan.lines.every(x=>x.priceBasis===plan.lines[0].priceBasis),basis=same?plan.lines[0].priceBasis:'keep';
+ const opts=[['keep','変更しない'],['exclusive','税抜'],['inclusive','税込'],['unspecified','未指定']];
+ let fields='<label>金額<select name="ca-sales-basis">'+opts.map(([v,n])=>'<option value="'+v+'" '+(v===basis?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+ if(calc.lines.some(x=>x.unit==='m'))fields+='<div class="ca-sales-batch">'+tkInput('m単価を一括設定（円/m）','ca-sales-batch','',caNum)+'<button type="button" data-ca="sales-batch">適用</button></div>';
+ if(draft.changed)fields+='<p class="note warning">数量の変更を反映します。追加・参照先が変わった明細の単価は再設定してください。</p>';
+ if(!draft.source.complete)fields+='<p class="note warning">未確定の数量があります。</p>';
+ for(const [i,l] of calc.lines.entries()){
+  const raw=plan.lines[i],unit=l.unit??'式';
+  const spec=raw.sourceKeys.length===1?draft.source.lines.find(x=>x.key===raw.sourceKeys[0]):null;
+  const joint=spec?.unit==='m'&&spec.widthMm!=null?fmt(spec.widthMm,6)+(spec.depthMm!=null?' × '+fmt(spec.depthMm,6):'')+' mm / ':'';
+  fields+='<div class="ca-sales-line"><div class="tk-head"><strong>'+escape(l.name)+'</strong><strong>'+escape(caResult(l.quantity,' '+unit))+'</strong></div><p class="muted">'+escape(joint+caPriceLabel(raw.unitPrice,raw.priceBasis))+'</p>'+tkInput('施工単価（円/'+escape(unit)+'）','ca-sale-'+i,raw.unitPrice,caNum+(unit==='m'?' data-sales-meter="true"':''))+'</div>';
+ }
+ return '<section class="panel"><h3>施工単価を設定</h3><form class="form ca-form" id="ca-sales-form">'+fields+'<div data-sales-preview class="ca-sales-preview">'+caProfitRows(index_js_1.evaluateProject(index_js_1.setSalesPlan(p,plan)).value)+'</div>'+err+'<div class="actions">'+cancel+save+'</div></form></section>';
+}
+function caSalesSave(p,f){
+ const draft=index_js_1.prepareSalesPlan(p),basis=caV(f,'ca-sales-basis');
+ if(!['keep','exclusive','inclusive','unspecified'].includes(basis))throw Error('金額の区分を確認してください。');
+ const plan={...draft.plan,lines:draft.plan.lines.map((l,i)=>({...l,unitPrice:caN(caV(f,'ca-sale-'+i),'施工単価'),priceBasis:basis==='keep'?l.priceBasis:basis}))};
+ return index_js_1.setSalesPlan(p,plan);
 }
 function caCosts(p,e){
  const pr=index_js_1.calcDefaults(p).primer,enabled=e.features.primer;
@@ -1807,7 +2041,7 @@ function caCostEditor(p,e,err,save,cancel){
   fields=tkInput('仕入単価（円 / '+pool.packageUnit+'）','ca-price',pool.purchasePrice,caNum)+caBasisField(pool.basis);
  }else if(ed.kind==='primer'){
   const pr=index_js_1.calcDefaults(p).primer??{};title='プライマー設定';id='ca-primer-form';
-  fields=tkInput('品目名','ca-pr-name',pr.name,'placeholder="プライマー" maxlength="120"')+tkInput('必要缶数（任意）','ca-pr-count',pr.manualPackages,'type="number" inputmode="numeric" min="0" step="1"')+'<p class="muted">缶数を空欄にすると自動計算</p><div class="tk-fields">'+tkInput('使用量（ml/m²）','ca-pr-rate',pr.rateMlPerM2,caNum)+tkInput('容量（ml）','ca-pr-cap',pr.capacityMl,caNum)+'</div>'+tkInput('仕入単価（円/缶）','ca-pr-price',pr.purchasePrice,caNum)+caBasisField(pr.priceBasis);
+  fields=tkInput('品目名','ca-pr-name',pr.name,'placeholder="プライマー" maxlength="120"')+tkInput('必要缶数（任意）','ca-pr-count',pr.manualPackages,'type="number" inputmode="numeric" min="0" step="1"')+'<p class="muted">缶数を空欄にすると自動計算</p><div class="tk-fields">'+tkInput('使用量（ml/m²）','ca-pr-rate',pr.rateMlPerM2,caNum)+tkInput('容量（ml）','ca-pr-cap',pr.capacityMl,caNum)+'</div>'+(pr.massRateGPerM2!=null?'<p class="muted">製品データの使用量を使用。使用量を入力すると上書きします。</p>':'')+tkInput('ロス率（%）','ca-pr-loss',pr.lossPercent??0,caNum)+tkInput('仕入単価（円/缶）','ca-pr-price',pr.purchasePrice,caNum)+caBasisField(pr.priceBasis);
  }else if(ed.kind==='expense'){
   const x=index_js_1.calcCostLines(p).find(v=>v.id===ed.id)??{},sub=ed.category==='subcontract';title=sub?'外注費':ed.category==='site'?'副資材・現場経費':'旧版の費用';id='ca-expense-form';
   const billing=x.billingMode??'labor',unit=billing==='labor'?'人工':'m';
@@ -1843,9 +2077,10 @@ function caResults(p,e){
   const label=caMaterialLabel(m??{capacityMl:x.capacityMl,color:x.color,name:'材料未指定'});
   h+='<div class="ca-pool"><div class="tk-head"><strong>'+escape(label)+'</strong><strong class="tk-amount">'+uiResultText(caResult(x.packages,' '+x.packageUnit))+'</strong></div>'+(x.packages.status!=='ok'&&x.capacityMl==null?'<p class="muted">容量未設定</p>':'')+'<p class="muted">'+escape(caPriceLabel(x.purchasePrice,x.basis))+'</p><div class="tk-head"><strong>'+uiResultText(caYen(x.cost))+'</strong><button data-ca="price-edit" data-id="'+escape(x.poolId)+'">仕入単価</button></div></div>';
  }
- if(!e.materialPools.length)h+='<p class="muted">材料未設定</p>';
+ if(!e.materialPools.length)h+='<p class="muted">'+(ls.length&&ls.every(l=>e.issues.excludedQuantity.includes(l.key))?'計算対象外':'材料未設定')+'</p>';
  if(e.issues.missingSeal.length||e.issues.omittedQuantity.length||!src.complete||e.materialPools.some(x=>x.packages.status!=='ok'))h+='<p class="note warning">未算出の項目があります。</p>';
- return h+'</section>'+caCosts(p,e);
+ if(e.issues.relevantStale.length)h+='<div class="ca-pool"><p class="note warning">削除・変更された項目の個別設定が '+e.issues.relevantStale.length+' 件残っています。</p><div class="actions"><button data-ca="discard-stale">不要な個別設定を解除</button></div></div>';
+ return h+'</section>'+caCosts(p,e)+caSalesSummary(p,e);
 }
 function caSummary(p,e){
  if(!e)return '';
@@ -1867,7 +2102,7 @@ main.addEventListener('change',e=>{
  if(t.name==='ca-groups'){caGroupsOpen=t.checked;const x=main.querySelector('[data-ca-groups]');if(x)x.hidden=!t.checked;}
 });
 function caScrollEditor(){main.querySelector('.ca-sheet')?.focus({preventScroll:true});}
-function caReturnCard(editor){if(!editor)return;const key=editor.kind==='row'?editor.id:editor.id?index_js_1.manualKey(editor.id):null;if(key){const el=[...main.querySelectorAll('[data-ca-card]')].find(x=>x.dataset.caCard===key);if(el){const r=el.getBoundingClientRect();if(r.top<0||r.top>window.innerHeight-80)el.scrollIntoView({block:'start',behavior:'auto'});el.querySelector('summary')?.focus({preventScroll:true});}}}
+function caReturnCard(editor){if(!editor)return;if(editor.kind==='sales'){const el=$('ca-sales-summary');el?.scrollIntoView({block:'nearest',behavior:'auto'});el?.querySelector('button')?.focus({preventScroll:true});return;}const key=editor.kind==='row'?editor.id:editor.id?index_js_1.manualKey(editor.id):null;if(key){const el=[...main.querySelectorAll('[data-ca-card]')].find(x=>x.dataset.caCard===key);if(el){const r=el.getBoundingClientRect();if(r.top<0||r.top>window.innerHeight-80)el.scrollIntoView({block:'start',behavior:'auto'});el.querySelector('summary')?.focus({preventScroll:true});}}}
 main.addEventListener('toggle',e=>{
  const el=e.target;if(!el.matches?.('details[data-ca-expand]')||!el.isConnected)return;
  if(el.open)caExpanded.add(el.dataset.caExpand);else caExpanded.delete(el.dataset.caExpand);
@@ -1889,7 +2124,8 @@ function caScreen(p,e){
  const defaults=index_js_1.calcDefaults(p);
  const commonSummary=defaults.material?caMaterialLabel(defaults.material)+' / ロス '+fmt(defaults.material.lossPercent??0)+'%':'材料未設定';
  let form='<section class="panel">'+caSwitch('ca-common-open','共通材料条件',caCommonOpen)+'<p class="muted">'+escape(commonSummary)+'</p><form id="ca-common" class="form ca-form" '+(caCommonOpen?'':'hidden')+'>'+tkInput('共通目地深さ（mm）','ca-depth',defaults.depthMm,caNum)+caFields(defaults.material)+''+err+'<div class="actions">'+save+'</div></form></section>';
- if(caEditor&&['price','primer','expense'].includes(caEditor.kind))form=caCostEditor(p,e,err,save,cancel);
+ if(caEditor?.kind==='sales')form=caSalesEditor(p,err,save,cancel);
+ else if(caEditor&&['price','primer','expense'].includes(caEditor.kind))form=caCostEditor(p,e,err,save,cancel);
  else if(caEditor?.kind==='manual'){
   const l=p.calc.manualLines.find(x=>x.id===caEditor.id)??{};
   form='<section class="panel"><h3>'+(caEditor.id?'単独明細を編集':'単独明細を追加')+'</h3><form id="ca-manual" class="form ca-form">'+tkInput('品目名','ca-name',l.itemName,'maxlength="120" placeholder="品目名"')+'<div class="tk-fields">'+tkInput('目地幅（mm）','ca-width',l.widthMm,caNum)+tkInput('目地深さ（mm）','ca-depth',l.depthMm,caNum)+tkInput('施工数量','ca-quantity',l.quantity,caNum)+tkInput('単位','ca-unit',l.unit??'m','maxlength="20"')+'</div>'+err+'<div class="actions">'+cancel+save+'</div></form></section>';
@@ -1902,6 +2138,7 @@ function caScreen(p,e){
 function caError(f,e){const b=f.querySelector('[data-ca-error]');if(b){b.textContent=e?.message??String(e);b.hidden=false;}}
 function caDraft(f,preview=true){
  const p=structuredClone(current().current);
+ if(f.id==='ca-sales-form'&&caEditor?.kind==='sales')return caSalesSave(p,f);
  if(f.id==='ca-price-form'&&caEditor?.kind==='price')return caPoolPrice(p,caEditor.id,f);
  if(f.id==='ca-primer-form'&&caEditor?.kind==='primer')return caPrimer(p,f);
  if(f.id==='ca-expense-form'&&caEditor?.kind==='expense')return caExpense(p,caEditor.category,caEditor.id,f,preview?'preview-cost-'+p.project.id:makeId());
@@ -1911,11 +2148,16 @@ function caDraft(f,preview=true){
  throw Error('編集状態が不正です。');
 }
 function caPreview(f){
- try{const p=caDraft(f),r=index_js_1.evaluateProject(p);if(r.status!=='ok')throw Error('計算条件を確認してください。');const el=$('ca-results');$('ca-summary').innerHTML=caSummary(p,r.value);el.innerHTML='<p class="note warning">未保存のプレビュー</p>'+caResults(p,r.value);el.querySelectorAll('button,input,select').forEach(b=>b.disabled=true);f.querySelector('[data-ca-error]').hidden=true;}
- catch(e){caError(f,e);$('ca-results').innerHTML='<section class="panel"><p class="warning">入力を確認してください。</p></section>';}
+ try{const p=caDraft(f),r=index_js_1.evaluateProject(p);if(r.status!=='ok')throw Error('計算条件を確認してください。');const el=$('ca-results');$('ca-summary').innerHTML=caSummary(p,r.value);el.innerHTML='<p class="note warning">未保存のプレビュー</p>'+caResults(p,r.value);el.querySelectorAll('button,input,select').forEach(b=>b.disabled=true);f.querySelector('[data-ca-error]').hidden=true;const live=f.querySelector('[data-sales-preview]');if(live)live.innerHTML=caProfitRows(r.value);}
+ catch(e){const live=f.querySelector('[data-sales-preview]');if(live)live.innerHTML='<p class="warning">入力を確認してください。</p>';caError(f,e);$('ca-summary').innerHTML='<section class="panel"><p class="muted">総施工延長</p><div class="value">'+uiResultText('確認が必要')+'</div></section>';$('ca-results').innerHTML='<section class="panel"><p class="warning">入力を確認してください。</p></section>';}
 }
 async function caSave(f){
  if(busy||!current())return;let p;try{p=caDraft(f,false);index_js_1.validateProjectData(p);}catch(e){caError(f,e);return;}
+ if(f.id==='ca-sales-form'&&index_js_1.prepareSalesPlan(current().current).changed&&!window.confirm('変更された数量に合わせて売上明細を更新しますか？ 元の設定は保存履歴に残ります。'))return;
+ if(f.id==='ca-manual'&&caEditor?.id){
+ const old=current().current,before=old.calc.manualLines.find(x=>x.id===caEditor.id),after=p.calc.manualLines.find(x=>x.id===caEditor.id),key=index_js_1.manualKey(caEditor.id);
+ if(before&&after&&before.unit.trim()!==after.unit.trim()&&(old.sales?.mode==='manual'&&old.sales.lines.some(x=>x.pricing==='unit'&&x.sourceKeys.includes(key)&&x.unitPrice!=null)||old.calc.overrides.some(x=>x.aggregateKey===key&&x.settings.mlPerUnit!=null))&&!window.confirm('単位を変更すると、関連する施工単価・単位あたり材料使用量が未設定になります。変更しますか？'))return;
+ }
  busy=true;clearError();setStatus();const controls=[...f.querySelectorAll('button,input,select')].filter(x=>!x.disabled);controls.forEach(x=>x.disabled=true);
  try{const editor=caEditor;workspace=await store.save(p,workspace.generation);caDirty=false;caEditor=null;busy=false;render();caReturnCard(editor);}
  catch(e){busy=false;controls.forEach(x=>x.disabled=false);showError(e);caError(f,e);}
@@ -1923,10 +2165,15 @@ async function caSave(f){
 function caClick(d){
  if(!d.ca)return false;if(view!=='calc'||!current())return true;const p=current().current;
  if(d.ca==='cancel'){if(caDirty&&!window.confirm('編集中の入力を破棄しますか？'))return true;const editor=caEditor;caDirty=false;caEditor=null;render();caReturnCard(editor);return true;}
+ if(d.ca==='sales-batch'){
+  const f=$('ca-sales-form');if(!f||caEditor?.kind!=='sales')return true;
+  try{const n=caN(caV(f,'ca-sales-batch'),'m単価');if(n===null)throw Error('m単価を入力してください。');for(const el of f.querySelectorAll('[data-sales-meter]'))el.value=String(n);caDirty=true;caPreview(f);}catch(e){caError(f,e);}return true;
+ }
  if(d.ca==='mode'&&d.mode===p.calc.mode)return true;
  const returnEditor=caEditor;
  if(!tkDiscard())return true;
- if(d.ca==='mode'&&['linked','manual'].includes(d.mode)){operation(async()=>tkSave(q=>{index_js_1.separateCalcDefaults(q);index_js_1.separateCostModes(q);q.calc.mode=d.mode;caCommonOpen=false;caGroupsOpen=false;}));return true;}
+ if(d.ca==='mode'&&['linked','manual'].includes(d.mode)){operation(async()=>tkSave(q=>{index_js_1.separateCalcDefaults(q);index_js_1.separateCostModes(q);index_js_1.switchSalesMode(q,d.mode);caCommonOpen=false;caGroupsOpen=false;}));return true;}
+ if(d.ca==='sales-edit'){caEditor={kind:'sales',id:null};render();caScrollEditor();return true;}
  if(d.ca==='manual-new'||d.ca==='manual-edit'){
   if(p.calc.mode!=='manual'||(d.ca==='manual-edit'&&!p.calc.manualLines.some(x=>x.id===d.id)))return true;
   caEditor={kind:'manual',id:d.ca==='manual-edit'?d.id:null};render();caScrollEditor();return true;
@@ -1938,6 +2185,11 @@ function caClick(d){
   if(window.confirm('この費用を削除しますか？'))operation(async()=>tkSave(q=>{index_js_1.separateCostModes(q);const k=q.calc.mode==='manual'?'manualCosts':'costs';q.calc[k]=q.calc[k].filter(x=>x.id!==d.id);}));return true;
  }
  if(d.ca==='row-edit'){if(caSource(p,d.id)){caEditor={kind:'row',id:d.id};render();caScrollEditor();}return true;}
+ if(d.ca==='discard-stale'){
+  const r=index_js_1.evaluateProject(p),keys=r.status==='ok'?r.value.issues.relevantStale:[];
+  if(keys.length&&window.confirm('参照先がなくなった個別設定 '+keys.length+' 件を解除しますか？ 元の内容は保存履歴に残ります。'))operation(async()=>tkSave(q=>{index_js_1.discardStaleOverrides(q,keys);}));
+  return true;
+ }
  if(d.ca==='reset'){operation(async()=>tkSave(q=>{const o=q.calc.overrides.find(x=>x.aggregateKey===d.id);if(o){delete o.settings.material;delete o.settings.depthMm;if(!Object.keys(o.settings).length)q.calc.overrides=q.calc.overrides.filter(x=>x!==o);}})).then(()=>caReturnCard(returnEditor));return true;}
  if(d.ca==='manual-delete'&&p.calc.mode==='manual'){
   if(window.confirm('単独明細を削除しますか？ 売上・原価の参照に影響する場合があります。'))operation(async()=>tkSave(q=>{q.calc.manualLines=q.calc.manualLines.filter(x=>x.id!==d.id);}));
@@ -1951,6 +2203,7 @@ function caChange(e){
   // Changing the billing basis must not reinterpret a previous price or quantity.
   if(e.type==='input'){f.elements.namedItem('ca-cost-qty').value='';f.elements.namedItem('ca-cost-price').value='';}
  }
+ if(t.name==='ca-sales-batch')return;
  if(t.name==='ca-detail'){f.querySelector('[data-ca-details]').hidden=!t.checked;return;}
  if(t.name==='ca-cap')f.querySelector('[data-ca-custom]').hidden=t.value!=='custom';
  if(t.name==='ca-range')f.elements.namedItem('ca-loss').value=t.value;
@@ -2026,7 +2279,7 @@ if(d.action==='delete-project'||d.action==='restore-project'){
    selection();remember();view='projects';
  });
  return;
-} if(caClick(d))return; if(tkClick(d))return; if (d.project) { if(!tkDiscard())return;
+} if(outClick(d))return; if(caClick(d))return; if(tkClick(d))return; if (d.project) { if(!tkDiscard())return;
     activeId = d.project;
     caCommonOpen=false;caGroupsOpen=false;
     remember();
