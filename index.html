@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | FC-006C.2d</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | FC-006C.3</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -19,7 +19,7 @@ body{background:#141619}button,.module{background:#30353a;border-color:#535b63;b
 [data-tk-card]{background:#262a2e;border:1px solid #69727a;box-shadow:none;padding:14px}.tk-card-title{gap:0}.tk-card-title .tk-inline-trigger{background:transparent;box-shadow:none;border:0;border-radius:0;width:100%;padding:9px 3px;min-height:44px}.tk-card-title .tk-name-trigger{border-bottom:1px solid #454c53;font-size:21px}.tk-card-title .tk-geometry-trigger{border-bottom:1px solid #454c53}.tk-card-title .tk-joint{background:transparent;box-shadow:none;border:0;border-radius:0;width:100%;min-height:44px;padding:8px 4px}.tk-card-title .tk-joint:focus-visible,.tk-card-title .tk-inline-trigger:focus-visible{outline:2px solid #b8c8d5;outline-offset:-2px}.tk-card-title [aria-expanded=true]{background:#30363b}.tk-counter{border-top:1px solid #454c53;padding-top:11px;margin-top:6px}.tk-count{background:#1d2125;border:1px solid #4d555d;box-shadow:none}.tk-step{background:#343a40;box-shadow:none;border-color:#606970}.tk-step.primary{background:#b8c8d5;box-shadow:none}.tk-card-result{border-top:1px solid #454c53;border-bottom:1px solid #454c53;padding:10px 0;margin:4px 0 2px}.tk-small button{background:#30353a;box-shadow:none}.ca-line{background:#272b2f}.ca-line:nth-child(even){background:#22262a}#ca-summary .panel,.ca-material-summary{background:#2a3035;border-color:#707a82;box-shadow:none}.ca-sheet{background:#282d32;box-shadow:none}.ca-sheet .actions{background:#282d32}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer>FC-006C.2d / UX <span>CORE 0.5.2 · APP 0.7.4</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer>FC-006C.3 / COST <span>CORE 0.6.0 · APP 0.8.0</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
 </script><script>(()=>{'use strict';const modules={"dist/calc.js":function(require,module,exports){
 "use strict";
@@ -379,12 +379,32 @@ function resolveLineMaterial(l, base) {
         taxCategory: exact ? base.taxCategory : 'unspecified'
     };
 }
+// Optional expenses are scoped to the active calculation mode. Old projects
+// with existing settings retain them; new optional modules begin disabled.
+function calcCostLines(p){return p.calc.mode==='manual'?(p.calc.manualCosts??(p.calc.manualLines.length?p.calc.costs:[])):p.calc.costs;}
+function calcMaterialPrices(p){return (p.calc.mode==='manual'?p.calc.manualMaterialPrices:p.calc.materialPrices)??[];}
+function calcFeatures(p){
+ const explicit=p.calc.mode==='manual'?p.calc.manualCostFeatures:p.calc.costFeatures;
+ if(explicit)return explicit;
+ const lines=calcCostLines(p),defaults=calcDefaults(p);
+ const mode=p.calc.mode;
+ const hasPrimer=!!defaults.primer||p.calc.overrides.some(o=>{if(!o.settings.primer)return false;try{return (JSON.parse(o.aggregateKey)[0]==='manual')===(mode==='manual')}catch{return mode==='linked'}});
+ return {primer:hasPrimer,construction:lines.some(x=>x.category==='construction'),site:lines.some(x=>x.category==='site')};
+}
+function separateCostModes(p){
+ if(!p.calc.manualCosts)p.calc.manualCosts=structuredClone(p.calc.manualLines.length?p.calc.costs:[]);
+ if(!p.calc.costFeatures)p.calc.costFeatures=calcFeatures({...p,calc:{...p.calc,mode:'linked'}});
+ if(!p.calc.manualCostFeatures)p.calc.manualCostFeatures=calcFeatures({...p,calc:{...p.calc,mode:'manual'}});
+ return p;
+}
+exports.calcCostLines=calcCostLines;exports.calcMaterialPrices=calcMaterialPrices;exports.calcFeatures=calcFeatures;exports.separateCostModes=separateCostModes;
 function evaluateProject(p) {
     (0, storage_validation_js_1.validateProjectData)(p);
     const source = resolveSources(p);
     if (source.status !== 'ok')
         return source;
     const s = source.value;
+    const features=calcFeatures(p),prices=calcMaterialPrices(p),costLines=calcCostLines(p);
     const pools = [];
     const primerUses = [];
     const missingSeal = [];
@@ -392,7 +412,7 @@ function evaluateProject(p) {
     const omittedQuantity = [];
     const excludedQuantity = [];
     const rows = s.lines.map(l => {
-        const settings = resolveSettings(p, l.key), pr = settings.primer;
+        const settings = resolveSettings(p, l.key), pr = features.primer?settings.primer:null;
         const m = resolveLineMaterial(l, settings.material);
         if (m) m.packageUnit = m.capacityMl === 4000 || m.capacityMl === 6000 ? '缶' : m.capacityMl === 333 || (m.capacityMl != null && ['MS1','SR1'].includes(m.name)) ? '本' : m.packageUnit;
         settings.material = m;
@@ -402,7 +422,7 @@ function evaluateProject(p) {
         const usage = isLength ? { kind: 'length', widthMm: l.widthMm, depthMm: settings.depthMm, lengthM: l.quantity } : { kind: 'quantity', quantity: l.quantity, mlPerUnit: settings.mlPerUnit ?? null };
         const rowSeal = isLength ? (0, calc_js_1.calculateSealant)({ widthMm: l.widthMm, depthMm: settings.depthMm, lengthM: l.quantity, capacityMl: m?.capacityMl ?? null, lossPercent: m?.lossPercent ?? null, purchasePrice: m?.purchasePrice ?? null }) : null;
         const quantityVolume = isLength ? null : (0, calc_js_1.calculateQuantityUsage)(l.quantity, settings.mlPerUnit ?? null);
-        if (!isLength && settings.quantityCostExcluded === true && settings.mlPerUnit == null) {
+        if (!isLength && settings.quantityCostExcluded !== false && settings.mlPerUnit == null) {
             excludedQuantity.push(l.key);
         }
         else if (isLength || settings.mlPerUnit != null) {
@@ -413,7 +433,7 @@ function evaluateProject(p) {
         }
         else
             omittedQuantity.push(l.key);
-        if (isLength) {
+        if (isLength && features.primer) {
             if (!pr)
                 missingPrimer.push(l.key);
             else
@@ -421,17 +441,30 @@ function evaluateProject(p) {
         }
         return { ...l, settings, sealant: rowSeal, quantityVolume };
     });
-    const materialPools = (0, calc_js_1.calculateMaterialPools)(pools).map(x => { const a = pools.find(l => l.poolId === x.poolId); return { ...x, productId: a.productId, color: a.color, capacityMl: a.capacityMl, packageUnit: a.packageUnit, basis: a.priceBasis }; });
+    // Price is keyed to material identity rather than copied into each measurement.
+    for(const a of pools){const price=prices.find(v=>v.poolId===a.poolId);if(price)Object.assign(a,{purchasePrice:price.purchasePrice,priceBasis:price.priceBasis,taxCategory:price.taxCategory});}
+    const materialPools = (0, calc_js_1.calculateMaterialPools)(pools).map(x => { const a = pools.find(l => l.poolId === x.poolId); const same=pools.filter(v=>v.poolId===x.poolId).every(v=>v.purchasePrice===a.purchasePrice&&v.priceBasis===a.priceBasis&&v.taxCategory===a.taxCategory);return { ...x, productId: a.productId, color: a.color, capacityMl: a.capacityMl, packageUnit: a.packageUnit, basis: a.priceBasis,purchasePrice:same?a.purchasePrice:null,taxCategory:a.taxCategory }; });
+    if(features.primer&&!s.lines.some(l=>l.unit==='m')){
+        const pr=calcDefaults(p).primer;if(pr?.manualPackages!=null)primerUses.push({key:JSON.stringify([pr.id,pr.capacityMl]),primer:pr,depth:1,length:0});
+        else missingPrimer.push('primer');
+    }
     const primers = primerPools(primerUses);
     const sales = evaluateSales(s, p.sales);
-    const sealantMoney = sumMoney(materialPools.map(x => ({ amount: x.cost, basis: x.basis })), sales.revenue.basis);
-    const primerMoney = sumMoney(primers.map(x => ({ amount: x.cost, basis: x.basis })), sales.revenue.basis);
+    const enabledCosts=costLines.filter(x=>features[x.category]),moneyEntries=[...materialPools.map(x=>({amount:x.cost,basis:x.basis})),...primers.map(x=>({amount:x.cost,basis:x.basis})),...enabledCosts.map(calc_js_1.costLineAmount)];
+    const costBasis=moneyEntries.find(x=>x.basis!=='unspecified')?.basis??(sales.revenue.basis!=='unspecified'?sales.revenue.basis:'exclusive');
+    const sealantMoney = sumMoney(materialPools.map(x => ({ amount: x.cost, basis: x.basis })), costBasis);
+    const primerMoney = sumMoney(primers.map(x => ({ amount: x.cost, basis: x.basis })), costBasis);
     if (missingSeal.length || !s.complete || omittedQuantity.length)
         sealantMoney.amount = (0, model_js_1.missing)('unresolvedMaterialScope');
-    if (missingPrimer.length || !s.complete)
+    if (features.primer&&(missingPrimer.length || !s.complete))
         primerMoney.amount = (0, model_js_1.missing)('unresolvedPrimerScope');
-    const baseCosts = sumMoney([sealantMoney, primerMoney], sales.revenue.basis);
-    const profit = (0, calc_js_1.calculateProfit)(sales.revenue, sealantMoney, primerMoney, p.calc.costs.filter(x => x.category === 'construction').map(calc_js_1.costLineAmount), p.calc.costs.filter(x => x.category === 'site').map(calc_js_1.costLineAmount));
+    function categoryEntries(k){const a=enabledCosts.filter(x=>x.category===k).map(calc_js_1.costLineAmount);return features[k]&&!a.length?[{amount:(0,model_js_1.missing)('costEntry'),basis:costBasis}]:a;}
+    const construction=categoryEntries('construction'),site=categoryEntries('site');
+    const constructionMoney=sumMoney(construction,costBasis),siteMoney=sumMoney(site,costBasis);
+    const baseCosts = sumMoney([sealantMoney, primerMoney], costBasis);
+    const totalCosts=sumMoney([sealantMoney,primerMoney,constructionMoney,siteMoney],costBasis);
+    // Zero disabled categories do not impose a different tax basis on an otherwise valid total.
+    const profit = (0, calc_js_1.calculateProfit)(sales.revenue, sealantMoney, primerMoney, construction,site);
     const staleOverrides = p.calc.overrides.filter(x => !s.lines.some(l => l.key === x.aggregateKey)).map(x => x.aggregateKey);
     // Do not silently confirm totals using defaults after a source key changed. Inactive-mode overrides are ignored for this warning.
     const isManualKey = (k) => {
@@ -445,12 +478,13 @@ function evaluateProject(p) {
     };
     const relevantStale = staleOverrides.filter(k => s.mode === 'manual' ? isManualKey(k) : !isManualKey(k));
     if (relevantStale.length) {
+        baseCosts.amount=(0,model_js_1.missing)('staleOverrides');totalCosts.amount=baseCosts.amount;
         profit.materialProfit = (0, model_js_1.missing)('staleOverrides');
         profit.projectProfit = (0, model_js_1.missing)('staleOverrides');
         profit.materialMargin = (0, model_js_1.missing)('staleOverrides');
         profit.projectMargin = (0, model_js_1.missing)('staleOverrides');
     }
-    return (0, model_js_1.ok)({ source: s, rows, materialPools, primerPools: primers, materialCost: sealantMoney, primerCost: primerMoney, basicCosts: baseCosts, sales, profit, issues: { missingSeal, missingPrimer, omittedQuantity, excludedQuantity, staleOverrides, relevantStale } });
+    return (0, model_js_1.ok)({ source: s, rows, materialPools, primerPools: primers, materialCost: sealantMoney, primerCost: primerMoney, basicCosts: baseCosts, totalCosts, constructionCost:constructionMoney,siteCost:siteMoney,features, sales, profit, issues: { missingSeal, missingPrimer, omittedQuantity, excludedQuantity, staleOverrides, relevantStale } });
 }
 
 },
@@ -951,13 +985,24 @@ function validateProjectData(v, p = 'projectData') {
         return id;
     });
     unique(ids, p + '.counters');
-    const c = obj(o.calc, p + '.calc', ['mode', 'defaults', 'overrides', 'manualLines', 'costs'], ['manualDefaults']);
+    const c = obj(o.calc, p + '.calc', ['mode', 'defaults', 'overrides', 'manualLines', 'costs'], ['manualDefaults','manualCosts','costFeatures','manualCostFeatures','materialPrices','manualMaterialPrices']);
     one(c.mode, p + '.calc.mode', ['linked', 'manual']);
     settings(c.defaults, p + '.calc.defaults');
     if ('manualDefaults' in c) settings(c.manualDefaults, p + '.calc.manualDefaults');
     unique(arr(c.overrides, p + '.calc.overrides').map((v, i) => { const q = `${p}.calc.overrides[${i}]`; const a = obj(v, q, ['aggregateKey', 'settings']); settings(a.settings, q + '.settings', true); return str(a.aggregateKey, q + '.aggregateKey'); }), p + '.calc.overrides');
     unique(arr(c.manualLines, p + '.calc.manualLines').map((v, i) => { const q = `${p}.calc.manualLines[${i}]`; const a = obj(v, q, ['id', 'itemName', 'widthMm', 'quantity', 'unit'], ['depthMm', 'materialSpec']); if ('depthMm' in a) num(a.depthMm, q + '.depthMm', true); if ('materialSpec' in a) validateMaterialSpec(a.materialSpec, q + '.materialSpec'); str(a.itemName, q + '.itemName'); num(a.widthMm, q + '.widthMm', true); num(a.quantity, q + '.quantity'); str(a.unit, q + '.unit'); return str(a.id, q + '.id'); }), p + '.calc.manualLines');
     unique(arr(c.costs, p + '.calc.costs').map((v, i) => cost(v, `${p}.calc.costs[${i}]`)), p + '.calc.costs');
+    if ('manualCosts' in c) unique(arr(c.manualCosts,p+'.calc.manualCosts').map((v,i)=>cost(v,p+'.calc.manualCosts['+i+']')),p+'.calc.manualCosts');
+    for(const k of ['costFeatures','manualCostFeatures']) if(k in c){
+        const q=p+'.calc.'+k,a=obj(c[k],q,['primer','construction','site']);
+        for(const n of ['primer','construction','site'])one(a[n],q+'.'+n,[true,false]);
+    }
+    for(const k of ['materialPrices','manualMaterialPrices'])if(k in c){
+        unique(arr(c[k],p+'.calc.'+k).map((v,i)=>{
+            const q=p+'.calc.'+k+'['+i+']',a=obj(v,q,['poolId','purchasePrice','priceBasis','taxCategory']);
+            num(a.purchasePrice,q+'.purchasePrice');money(a,q);return str(a.poolId,q+'.poolId');
+        }),p+'.calc.'+k);
+    }
     if ('sales' in o)
         sales(o.sales, p + '.sales');
 }
@@ -1613,11 +1658,12 @@ function caRow(p,key,f){
  const prev=r.value.rows.find(x=>x.key===key)?.settings.material,a=caRead(f);
  for(const [k,locked] of Object.entries(caLocks(l)))if(locked)a[k]=l.materialSpec[k];
  const i=p.calc.overrides.findIndex(x=>x.aggregateKey===key),next={...(i<0?{}:p.calc.overrides[i].settings),material:caMat(a,prev,key)};
- if(l.depthMm==null)next.depthMm=caN(caV(f,'ca-depth'),'目地深さ',true);
+ if(l.unit==='m'&&l.depthMm==null)next.depthMm=caN(caV(f,'ca-depth'),'目地深さ',true);
+ if(l.unit!=='m'){const v=caN(caV(f,'ca-ml-unit'),'1個あたり使用量');next.mlPerUnit=v;next.quantityCostExcluded=v===null;}
  const o={aggregateKey:key,settings:next};if(i<0)p.calc.overrides.push(o);else p.calc.overrides[i]=o;return p;
 }
 function caManual(p,id,f,newId){
- index_js_1.separateCalcDefaults(p);
+ index_js_1.separateCalcDefaults(p);index_js_1.separateCostModes(p);
  const unit=caT(caV(f,'ca-unit'),'単位',20)??'m';if(unit.normalize('NFKC').toLowerCase()==='m'&&unit!=='m')throw Error('延長の単位は半角 m を使用してください。');
  const i=id?p.calc.manualLines.findIndex(x=>x.id===id):-1;if(id&&i<0)throw Error('明細が見つかりません。');
  const l={id:id??newId,itemName:caT(caV(f,'ca-name'),'品目名')??'未分類',widthMm:caN(caV(f,'ca-width'),'目地幅',true),depthMm:caN(caV(f,'ca-depth'),'目地深さ',true),quantity:caN(caV(f,'ca-quantity'),'施工数量'),unit};
@@ -1629,6 +1675,90 @@ function caUnit(m){return m?.capacityMl===4000||m?.capacityMl===6000?'缶':m?.ca
 // Display only: the Core continues to use ml internally.
 function caCapLabel(ml){if(ml==null)return '容量未設定';return ml>=1000?fmt(ml/1000,6)+'L':fmt(ml,6)+'ml';}
 function caMaterialLabel(m){if(!m)return '材料未設定';const name=['共通材料','材料未指定'].includes(m.name)?'':m.name;return [name,m.capacityMl==null?'':caCapLabel(m.capacityMl),m.color].filter(Boolean).join(' / ')||'材料未設定';}
+
+function caCostSet(p,k,value){
+ index_js_1.separateCalcDefaults(p);index_js_1.separateCostModes(p);
+ const field=p.calc.mode==='manual'?'manualCostFeatures':'costFeatures';
+ p.calc[field]={...p.calc[field],[k]:value};return p;
+}
+function caPriceBasis(f,prev){
+ const basis=caV(f,'ca-basis')||prev?.priceBasis||'exclusive';
+ if(!['exclusive','inclusive','unspecified'].includes(basis))throw Error('税区分を確認してください。');
+ return {priceBasis:basis,taxCategory:prev?.taxCategory??'standard10'};
+}
+function caBasisField(basis){
+ return '<label>金額<select name="ca-basis"><option value="exclusive" '+(basis!=='inclusive'?'selected':'')+'>税抜</option><option value="inclusive" '+(basis==='inclusive'?'selected':'')+'>税込</option></select></label>';
+}
+function caPoolPrice(p,id,f){
+ const r=index_js_1.evaluateProject(p);const pool=r.status==='ok'?r.value.materialPools.find(x=>x.poolId===id):null;
+ if(!pool)throw Error('材料が見つかりません。');
+ const key=p.calc.mode==='manual'?'manualMaterialPrices':'materialPrices';
+ const list=p.calc[key]??[],prev=list.find(x=>x.poolId===id)??pool;
+ const price=caN(caV(f,'ca-price'),'仕入単価');
+ p.calc[key]=[...list.filter(x=>x.poolId!==id),{poolId:id,purchasePrice:price,...caPriceBasis(f,prev)}];return p;
+}
+function caPrimer(p,f){
+ index_js_1.separateCalcDefaults(p);index_js_1.separateCostModes(p);
+ const d=index_js_1.calcDefaults(p),prev=d.primer;
+ const n=caN(caV(f,'ca-pr-count'),'必要缶数');
+ if(n!==null&&!Number.isSafeInteger(n))throw Error('缶数は整数で入力してください。');
+ const name=caT(caV(f,'ca-pr-name'),'プライマー名')??'プライマー';
+ const primer={id:prev?.name===name?prev.id:JSON.stringify(['primer',p.project.id,p.calc.mode,name]),name,rateMlPerM2:caN(caV(f,'ca-pr-rate'),'使用量'),capacityMl:caN(caV(f,'ca-pr-cap'),'容量',true),purchasePrice:caN(caV(f,'ca-pr-price'),'仕入単価'),manualPackages:n,...caPriceBasis(f,prev)};
+ const key=p.calc.mode==='manual'?'manualDefaults':'defaults';p.calc[key]={...d,primer};return p;
+}
+function caExpense(p,category,id,f,newId){
+ index_js_1.separateCostModes(p);
+ if(!['construction','site'].includes(category))throw Error('費用区分が不正です。');
+ const key=p.calc.mode==='manual'?'manualCosts':'costs',list=p.calc[key],prev=id?list.find(x=>x.id===id&&x.category===category):null;
+ if(id&&!prev)throw Error('費用が見つかりません。');
+ const name=caT(caV(f,'ca-cost-name'),'品目名');if(!name)throw Error('品目名を入力してください。');
+ const cost={id:id??newId,category,name,quantity:caN(caV(f,'ca-cost-qty'),'数量'),unit:caT(caV(f,'ca-cost-unit'),'単位',20)??'式',unitPrice:caN(caV(f,'ca-cost-price'),'単価'),...caPriceBasis(f,prev)};
+ p.calc[key]=[...list.filter(x=>x.id!==cost.id),cost];return p;
+}
+function caYen(r){return r?.status==='ok'?'¥'+fmt(r.value,2):r?.status==='invalid'?'要確認':'未算出';}
+function caPriceLabel(n,b){return n==null?'単価未設定':'¥'+fmt(n,2)+(b==='inclusive'?'（税込）':b==='exclusive'?'（税抜）':'');}
+function caExpenseSection(p,e,k,label){
+ const enabled=e.features[k],costs=index_js_1.calcCostLines(p).filter(x=>x.category===k);
+ let h='<section class="panel ca-expenses"><label class="ca-switch">'+label+'<input type="checkbox" role="switch" data-ca-feature="'+k+'" '+(enabled?'checked':'')+'></label>';
+ if(!enabled)return h+(costs.length?'<p class="muted">計算対象外</p>':'')+'</section>';
+ for(const x of costs)h+='<div class="ca-pool"><div class="tk-head"><strong>'+escape(x.name)+'</strong><strong>'+escape(caYen(index_js_1.costLineAmount(x).amount))+'</strong></div><p class="muted">'+escape((x.quantity==null?'数量未設定':fmt(x.quantity)+' '+x.unit)+' / '+caPriceLabel(x.unitPrice,x.priceBasis))+'</p><div class="actions tk-small"><button data-ca="expense-edit" data-category="'+k+'" data-id="'+escape(x.id)+'">編集</button><button data-ca="expense-delete" data-category="'+k+'" data-id="'+escape(x.id)+'">削除</button></div></div>';
+ h+='<div class="actions"><button data-ca="expense-new" data-category="'+k+'">＋ 項目追加</button></div><div class="tk-head"><span>小計</span><strong class="tk-amount">'+escape(caYen((k==='site'?e.siteCost:e.constructionCost).amount))+'</strong></div>';
+ return h+'</section>';
+}
+function caCosts(p,e){
+ const pr=index_js_1.calcDefaults(p).primer,enabled=e.features.primer;
+ let h='<section class="panel"><label class="ca-switch">プライマー<input type="checkbox" role="switch" data-ca-feature="primer" '+(enabled?'checked':'')+'></label>';
+ if(enabled){
+  for(const x of e.primerPools)h+='<div class="ca-pool"><div class="tk-head"><strong>'+escape(x.name)+'</strong><strong class="tk-amount">'+escape(caResult(x.packages,' 缶'))+'</strong></div>'+rows([['材料費',caYen(x.cost)]])+'</div>';
+  h+='<div class="actions"><button data-ca="primer-edit">プライマー設定</button></div>'+rows([['小計',caYen(e.primerCost.amount)]]);
+ }else if(pr)h+='<p class="muted">計算対象外</p>';
+ h+='</section>'+caExpenseSection(p,e,'construction','副資材・外注費')+caExpenseSection(p,e,'site','現場経費');
+ const basis=e.totalCosts.basis==='inclusive'?'税込':e.totalCosts.basis==='exclusive'?'税抜':'';
+ h+='<section class="panel ca-material-summary"><h2>予定費用</h2>'+rows([['シーリング材',caYen(e.materialCost.amount)],...(enabled?[['プライマー',caYen(e.primerCost.amount)]]:[]),...(e.features.construction?[['副資材・外注費',caYen(e.constructionCost.amount)]]:[]),...(e.features.site?[['現場経費',caYen(e.siteCost.amount)]]:[])])+'<div class="tk-card-result"><span class="muted">合計'+(basis?'（'+basis+'）':'')+'</span><strong class="tk-amount">'+escape(caYen(e.totalCosts.amount))+'</strong></div>'+(e.totalCosts.amount.status!=='ok'?'<p class="note warning">未設定・要確認の費用があります。</p>':'')+'</section>';
+ return h;
+}
+function caCostEditor(p,e,err,save,cancel){
+ const ed=caEditor;let fields='',title='',id='';
+ if(ed.kind==='price'){
+  const pool=e?.materialPools.find(x=>x.poolId===ed.id);if(!pool)return '';
+  const m=e.rows.find(l=>l.settings.material?.id===pool.productId&&l.settings.material?.color===pool.color&&l.settings.material?.capacityMl===pool.capacityMl)?.settings.material;
+  title=caMaterialLabel(m??{name:'材料未指定',capacityMl:pool.capacityMl,color:pool.color});id='ca-price-form';
+  fields=tkInput('仕入単価（円 / '+pool.packageUnit+'）','ca-price',pool.purchasePrice,caNum)+caBasisField(pool.basis);
+ }else if(ed.kind==='primer'){
+  const pr=index_js_1.calcDefaults(p).primer??{};title='プライマー設定';id='ca-primer-form';
+  fields=tkInput('品目名','ca-pr-name',pr.name,'placeholder="プライマー" maxlength="120"')+tkInput('必要缶数（任意）','ca-pr-count',pr.manualPackages,'type="number" inputmode="numeric" min="0" step="1"')+'<p class="muted">缶数を空欄にすると自動計算</p><div class="tk-fields">'+tkInput('使用量（ml/m²）','ca-pr-rate',pr.rateMlPerM2,caNum)+tkInput('容量（ml）','ca-pr-cap',pr.capacityMl,caNum)+'</div>'+tkInput('仕入単価（円/缶）','ca-pr-price',pr.purchasePrice,caNum)+caBasisField(pr.priceBasis);
+ }else if(ed.kind==='expense'){
+  const x=index_js_1.calcCostLines(p).find(v=>v.id===ed.id)??{};title=ed.category==='site'?'現場経費':'副資材・外注費';id='ca-expense-form';
+  fields=tkInput('品目名','ca-cost-name',x.name,'required maxlength="120" placeholder="'+(ed.category==='site'?'交通費・駐車場代':'撤去外注・マスキング')+'"')+'<div class="tk-fields">'+tkInput('数量','ca-cost-qty',x.quantity??(ed.id?null:1),caNum)+tkInput('単位','ca-cost-unit',x.unit??'式','maxlength="20"')+'</div>'+tkInput('単価（円）','ca-cost-price',x.unitPrice,caNum)+caBasisField(x.priceBasis);
+ }else return '';
+ return '<section class="panel"><h3>'+escape(title)+'</h3><form class="form ca-form" id="'+id+'">'+fields+err+'<div class="actions">'+cancel+save+'</div></form></section>';
+}
+main.addEventListener('change',e=>{
+ const t=e.target,k=t.dataset?.caFeature;if(!k||view!=='calc'||busy||!['primer','construction','site'].includes(k))return;
+ const val=t.checked;if(!tkDiscard()){t.checked=!val;return;}
+ operation(async()=>tkSave(p=>{caCostSet(p,k,val);}));
+});
+
 function caResults(p,e){
  if(!e)return '<section class="panel"><p class="warning">計算結果を取得できません。</p></section>';
  const src=e.source,ls=e.rows,manual=src.mode==='manual';
@@ -1644,11 +1774,11 @@ function caResults(p,e){
  for(const x of e.materialPools){
   const m=ls.find(l=>l.settings.material?.id===x.productId&&l.settings.material?.color===x.color&&l.settings.material?.capacityMl===x.capacityMl)?.settings.material;
   const label=caMaterialLabel(m??{capacityMl:x.capacityMl,color:x.color,name:'材料未指定'});
-  h+='<div class="ca-pool"><div class="tk-head"><strong>'+escape(label)+'</strong><strong class="tk-amount">'+escape(caResult(x.packages,' '+x.packageUnit))+'</strong></div>'+(x.packages.status!=='ok'&&x.capacityMl==null?'<p class="muted">容量未設定</p>':'')+'</div>';
+  h+='<div class="ca-pool"><div class="tk-head"><strong>'+escape(label)+'</strong><strong class="tk-amount">'+escape(caResult(x.packages,' '+x.packageUnit))+'</strong></div>'+(x.packages.status!=='ok'&&x.capacityMl==null?'<p class="muted">容量未設定</p>':'')+'<p class="muted">'+escape(caPriceLabel(x.purchasePrice,x.basis))+'</p><div class="tk-head"><strong>'+escape(caYen(x.cost))+'</strong><button data-ca="price-edit" data-id="'+escape(x.poolId)+'">仕入単価</button></div></div>';
  }
  if(!e.materialPools.length)h+='<p class="muted">材料未設定</p>';
  if(e.issues.missingSeal.length||e.issues.omittedQuantity.length||!src.complete||e.materialPools.some(x=>x.packages.status!=='ok'))h+='<p class="note warning">未算出の明細があります。</p>';
- return h+'</section>';
+ return h+'</section>'+caCosts(p,e);
 }
 function caSummary(p,e){
  if(!e)return '';
@@ -1692,25 +1822,29 @@ function caScreen(p,e){
  const defaults=index_js_1.calcDefaults(p);
  const commonSummary=defaults.material?caMaterialLabel(defaults.material)+' / ロス '+fmt(defaults.material.lossPercent??0)+'%':'材料未設定';
  let form='<section class="panel">'+caSwitch('ca-common-open','共通材料条件',caCommonOpen)+'<p class="muted">'+escape(commonSummary)+'</p><form id="ca-common" class="form ca-form" '+(caCommonOpen?'':'hidden')+'>'+tkInput('共通目地深さ（mm）','ca-depth',defaults.depthMm,caNum)+caFields(defaults.material)+''+err+'<div class="actions">'+save+'</div></form></section>';
- if(caEditor?.kind==='manual'){
+ if(caEditor&&['price','primer','expense'].includes(caEditor.kind))form=caCostEditor(p,e,err,save,cancel);
+ else if(caEditor?.kind==='manual'){
   const l=p.calc.manualLines.find(x=>x.id===caEditor.id)??{};
   form='<section class="panel"><h3>'+(caEditor.id?'単独明細を編集':'単独明細を追加')+'</h3><form id="ca-manual" class="form ca-form">'+tkInput('品目名','ca-name',l.itemName,'maxlength="120" placeholder="品目名"')+'<div class="tk-fields">'+tkInput('目地幅（mm）','ca-width',l.widthMm,caNum)+tkInput('目地深さ（mm）','ca-depth',l.depthMm,caNum)+tkInput('施工数量','ca-quantity',l.quantity,caNum)+tkInput('単位','ca-unit',l.unit??'m','maxlength="20"')+'</div>'+err+'<div class="actions">'+cancel+save+'</div></form></section>';
  }else if(caEditor?.kind==='row'){
   const l=e?.rows.find(x=>x.key===caEditor.id);
-  if(l)form='<section class="panel"><h3>'+escape(l.name)+' / 個別材料条件</h3><form id="ca-row" class="form ca-form">'+tkInput('目地深さ（mm）'+(l.depthMm!=null?'・数量拾い':''),'ca-depth',l.settings.depthMm,caNum+(l.depthMm!=null?' disabled':''))+caFields(l.settings.material,caLocks(l))+''+err+'<div class="actions">'+cancel+'<button type="button" data-ca="reset" data-id="'+escape(l.key)+'">共通に戻す</button>'+save+'</div></form></section>';
+  if(l)form='<section class="panel"><h3>'+escape(l.name)+' / 個別材料条件</h3><form id="ca-row" class="form ca-form">'+tkInput('目地深さ（mm）'+(l.depthMm!=null?'・数量拾い':''),'ca-depth',l.settings.depthMm,caNum+(l.depthMm!=null?' disabled':''))+caFields(l.settings.material,caLocks(l))+(l.unit!=='m'?tkInput('1 '+escape(l.unit)+' あたり使用量（ml・任意）','ca-ml-unit',l.settings.mlPerUnit,caNum):'')+err+'<div class="actions">'+cancel+'<button type="button" data-ca="reset" data-id="'+escape(l.key)+'">共通に戻す</button>'+save+'</div></form></section>';
  }
  return top+'<section class="panel"><h3>'+escape(p.project.name)+'</h3><div class="ca-seg two" style="margin-top:12px"><button data-ca="mode" data-mode="linked" aria-pressed="'+(!manual)+'">数量連携</button><button data-ca="mode" data-mode="manual" aria-pressed="'+manual+'">単独計算</button></div>'+(manual?'<button class="primary" data-ca="manual-new">＋ 項目追加</button>':'')+'</section><div id="ca-summary">'+caSummary(p,e)+'</div>'+(caEditor?'<div class="ca-sheet-overlay"><section class="ca-sheet" role="dialog" aria-modal="true" aria-label="施工一覧の編集" tabindex="-1"><div class="ca-sheet-grip" aria-hidden="true"></div>'+form+'</section></div>':form)+'<div class="ca-results" id="ca-results">'+caResults(p,e)+'</div><div class="actions"><button data-view="home">ホームに戻る</button></div>';
 }
 function caError(f,e){const b=f.querySelector('[data-ca-error]');if(b){b.textContent=e?.message??String(e);b.hidden=false;}}
 function caDraft(f,preview=true){
  const p=structuredClone(current().current);
+ if(f.id==='ca-price-form'&&caEditor?.kind==='price')return caPoolPrice(p,caEditor.id,f);
+ if(f.id==='ca-primer-form'&&caEditor?.kind==='primer')return caPrimer(p,f);
+ if(f.id==='ca-expense-form'&&caEditor?.kind==='expense')return caExpense(p,caEditor.category,caEditor.id,f,preview?'preview-cost-'+p.project.id:makeId());
  if(f.id==='ca-common')return caCommon(p,f);
  if(f.id==='ca-row'&&caEditor?.kind==='row')return caRow(p,caEditor.id,f);
  if(f.id==='ca-manual'&&caEditor?.kind==='manual')return caManual(p,caEditor.id,f,preview?'preview-'+p.project.id:makeId());
  throw Error('編集状態が不正です。');
 }
 function caPreview(f){
- try{const p=caDraft(f),r=index_js_1.evaluateProject(p);if(r.status!=='ok')throw Error('計算条件を確認してください。');const el=$('ca-results');$('ca-summary').innerHTML=caSummary(p,r.value);el.innerHTML='<p class="note warning">未保存のプレビュー</p>'+caResults(p,r.value);el.querySelectorAll('button').forEach(b=>b.disabled=true);f.querySelector('[data-ca-error]').hidden=true;}
+ try{const p=caDraft(f),r=index_js_1.evaluateProject(p);if(r.status!=='ok')throw Error('計算条件を確認してください。');const el=$('ca-results');$('ca-summary').innerHTML=caSummary(p,r.value);el.innerHTML='<p class="note warning">未保存のプレビュー</p>'+caResults(p,r.value);el.querySelectorAll('button,input,select').forEach(b=>b.disabled=true);f.querySelector('[data-ca-error]').hidden=true;}
  catch(e){caError(f,e);$('ca-results').innerHTML='<section class="panel"><p class="warning">入力を確認してください。</p></section>';}
 }
 async function caSave(f){
@@ -1725,10 +1859,16 @@ function caClick(d){
  if(d.ca==='mode'&&d.mode===p.calc.mode)return true;
  const returnEditor=caEditor;
  if(!tkDiscard())return true;
- if(d.ca==='mode'&&['linked','manual'].includes(d.mode)){operation(async()=>tkSave(q=>{index_js_1.separateCalcDefaults(q);q.calc.mode=d.mode;caCommonOpen=false;caGroupsOpen=false;}));return true;}
+ if(d.ca==='mode'&&['linked','manual'].includes(d.mode)){operation(async()=>tkSave(q=>{index_js_1.separateCalcDefaults(q);index_js_1.separateCostModes(q);q.calc.mode=d.mode;caCommonOpen=false;caGroupsOpen=false;}));return true;}
  if(d.ca==='manual-new'||d.ca==='manual-edit'){
   if(p.calc.mode!=='manual'||(d.ca==='manual-edit'&&!p.calc.manualLines.some(x=>x.id===d.id)))return true;
   caEditor={kind:'manual',id:d.ca==='manual-edit'?d.id:null};render();caScrollEditor();return true;
+ }
+ if(d.ca==='price-edit'||d.ca==='primer-edit'||d.ca==='expense-new'||d.ca==='expense-edit'){
+  caEditor={kind:d.ca==='price-edit'?'price':d.ca==='primer-edit'?'primer':'expense',id:d.id??null,category:d.category};render();caScrollEditor();return true;
+ }
+ if(d.ca==='expense-delete'){
+  if(window.confirm('この費用を削除しますか？'))operation(async()=>tkSave(q=>{index_js_1.separateCostModes(q);const k=q.calc.mode==='manual'?'manualCosts':'costs';q.calc[k]=q.calc[k].filter(x=>x.id!==d.id);}));return true;
  }
  if(d.ca==='row-edit'){if(caSource(p,d.id)){caEditor={kind:'row',id:d.id};render();caScrollEditor();}return true;}
  if(d.ca==='reset'){operation(async()=>tkSave(q=>{const o=q.calc.overrides.find(x=>x.aggregateKey===d.id);if(o){delete o.settings.material;delete o.settings.depthMm;if(!Object.keys(o.settings).length)q.calc.overrides=q.calc.overrides.filter(x=>x!==o);}})).then(()=>caReturnCard(returnEditor));return true;}
