@@ -208,11 +208,66 @@ class Counts(BrowserCase):
         self.click("[data-action=count-discard]")
         self.persisted([0])
 
+    def test_snapshot_failure_cannot_commit_then_replay(self):
+        self.load()
+        self.page.evaluate("""() => {
+          const copy = window.structuredClone;
+          window.structuredClone = function(value, ...args) {
+            if (value?.projects && value.generation === 2) {
+              window.structuredClone = copy;
+              throw new DOMException('injected', 'DataCloneError');
+            }
+            return copy(value, ...args);
+          };
+        }""")
+        self.burst("a+")
+        self.unsaved(1)
+        self.assertEqual(self.saved()["count"], 2)
+        self.click("[data-action=count-retry]")
+        self.persisted([3, 0])
+
+    def test_conflict_keeps_other_card(self):
+        self.load()
+        self.concurrent("plus")
+        self.burst("b+ b+")
+        self.unsaved(2)
+        self.click("[data-action=count-retry]")
+        self.persisted([3, 2])
+
+    def test_conflict_cannot_replay_minus_below_zero(self):
+        self.load(fixture(1))
+        self.concurrent("minus")
+        self.burst("a- b+")
+        self.unsaved(2)
+        self.page.click("[data-action=count-retry]")
+        self.unsaved(2)
+        self.click("[data-action=count-discard]")
+        self.persisted([0, 0])
+
     def test_timed_pair(self):
-        for history in (1, 201, 1001):
-            with self.subTest(history=history):
+        for history, hold in [(1, False), (201, False), (1001, False), (1001, True)]:
+            with self.subTest(history=history, hold=hold):
                 seed = fixture(1000, history)
                 self.load(seed)
+                if hold:
+                    # Keep a separate connection's write transaction open across both clicks.
+                    self.page.evaluate("""async () => {
+                      const db=await new Promise((resolve,reject)=>{
+                        const r=indexedDB.open('fortress-core');
+                        r.onsuccess=()=>resolve(r.result);
+                        r.onerror=()=>reject(r.error);
+                      });
+                      const tx=db.transaction('workspace','readwrite');
+                      const store=tx.objectStore('workspace');
+                      const deadline=performance.now()+5000;
+                      window.release=false;
+                      function wait(){
+                        if(!window.release && performance.now()<deadline)
+                          store.get('unused').onsuccess=wait;
+                      }
+                      wait();
+                      tx.oncomplete=()=>db.close();
+                    }""")
                 self.page.evaluate("""() => {
                   window.taps=[]; window.commits=[];
                   document.addEventListener('click', e=>{
@@ -233,6 +288,15 @@ class Counts(BrowserCase):
                 self.page.mouse.click(*point)
                 time.sleep(max(0, 0.2 - (time.monotonic() - start)))
                 self.page.mouse.click(*point)
+                if hold:
+                    pending = self.page.evaluate("""() => {
+                      window.release=true;
+                      return [document.querySelector('[data-tk-count]').textContent,
+                              document.querySelector('#status').textContent, commits.length];
+                    }""")
+                    self.assertEqual(pending[0], "1,002")
+                    self.assertIn("未保存 2 件", pending[1])
+                    self.assertEqual(pending[2], 0)
                 # The old UI reported saved for the first 250 ms of a pending write.
                 self.page.wait_for_timeout(1000)
                 self.page.wait_for_function("commits.length && document.querySelector('#status').dataset.state==='saved'")
@@ -240,7 +304,7 @@ class Counts(BrowserCase):
                 record = self.state()["projects"][0]
                 total = record["current"]["counters"][0]["count"]
                 size = len(json.dumps(seed, ensure_ascii=False, separators=(',', ':')).encode())
-                print(f"history={history} bytes={size} interval={taps[1]-taps[0]:.1f}ms "
+                print(f"history={history} hold={hold} bytes={size} interval={taps[1]-taps[0]:.1f}ms "
                       f"first={commits[0]-taps[0]:.1f}ms last={commits[-1]-taps[0]:.1f}ms "
                       f"writes={len(commits)} count={total}", flush=True)
                 self.assertEqual(total, 1002)
