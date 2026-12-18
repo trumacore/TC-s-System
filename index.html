@@ -1727,12 +1727,26 @@ function workspaceStats(w){
  const trash=w.deletedProjects??[], all=[...w.projects,...trash];
  return [w.projects.length,trash.length,all.reduce((sum,r)=>sum+r.history.length,0),w.masters.length];
 }
+function masterChanges(before,after){
+ // Both lists have already been validated for unique IDs.
+ const remaining=new Map(before.map(m=>[m.id,m]));
+ let added=0,changed=0;
+ for(const entry of after){
+  const old=remaining.get(entry.id);
+  if(!old)added++;
+  else if(index_js_1.canonical(old)!==index_js_1.canonical(entry))changed++;
+  remaining.delete(entry.id);
+ }
+ return {added,changed,removed:remaining.size};
+}
 function restorePreview(before,after,replace){
  const a=workspaceStats(before),b=workspaceStats(after);
  const comparison=['現場','削除済み','全履歴','マスター'].map((name,i)=>{
   const unit=[' 件',' 件',' 版',' 件'][i];
   return [name,fmt(a[i])+unit+' → '+fmt(b[i])+unit];
  });
+ const {added,changed:modified,removed}=masterChanges(before.masters,after.masters);
+ comparison.push(['マスター差分','追加'+fmt(added)+'件 / 変更'+fmt(modified)+'件 / 削除'+fmt(removed)+'件']);
  const incoming=new Map(after.projects.map(r=>[r.current.project.id,r]));
  const missing=before.projects.filter(r=>!incoming.has(r.current.project.id));
  const changed=before.projects.filter(r=>{
