@@ -1957,10 +1957,22 @@ async function appUpdate(){
   const comparison=compareAppVersions(published,currentVersion);
   if(comparison===0){appUpdateMessage('公開版 '+published+' と一致しています。新しい版の配信前なら、再度確認してください。');return;}
   if(comparison<0){appUpdateMessage('公開版 '+published+' は現在の '+currentVersion+' より古いため、更新しません。');return;}
+  // Inputs may have changed while the version request was in flight.
+  if(!outCanLeave('アプリを更新')){
+   appUpdateMessage('更新をキャンセルしました。見積の編集を続けられます。');
+   return;
+  }
   appUpdateMessage('APP '+published+' を検出しました。更新します。');
   location.replace(url.href);navigating=true;
  }catch(e){appUpdateMessage('更新を確認できませんでした。通信状況を確認して再試行してください。現在のアプリと保存データはそのままです。');}
- finally{if(timer!==undefined)clearTimeout(timer);if(!navigating){busy=false;button.disabled=false;}}
+ finally{
+  if(timer!==undefined)clearTimeout(timer);
+  if(!navigating){
+   busy=false;
+   button.disabled=false;
+   setStatus();
+  }
+ }
 }
 async function operation(fn) { if (busy || !workspace)
     return; busy = true; clearError(); render(); try {
@@ -2100,10 +2112,23 @@ function outRefresh(p,f,documentId='preview'){
  $('out-status').hidden=true;
  return r;
 }
+function outCanLeave(action){
+ const form=$('out-form');
+ if(!form)return true;
+ // Compare with the original markup so a reverted edit needs no confirmation.
+ for(const field of form.querySelectorAll('input,select')){
+  const initial=field.tagName==='SELECT'
+   ? (field.querySelector('option[selected]')??field.options[0]).value
+   : field.defaultValue;
+  if(field.value!==initial){
+   return window.confirm('今回の見積の入力内容を破棄して'+action+'しますか？');
+  }
+ }
+ return true;
+}
 function outInput(e){
  const f=e.target.form,p=current()?.current;
  if(f?.id!=='out-form'||!p)return;
- f.dataset.edited='true';
  if(e.target.name==='out-tax'){
   const individual=e.target.value==='keep';
   for(const label of f.querySelectorAll('[data-out-detail]'))label.hidden=!individual;
@@ -2919,7 +2944,8 @@ document.addEventListener('click', e => {
  }
  if(busy)return;
  if(d.action==='raw-copy'&&!workspace&&!trial){rawCopy(b);return;}
- if(d.view==='settings'&&$('out-form')?.dataset.edited&&!confirm('今回の出力用の入力内容を破棄して設定を開きますか？'))return;
+ if(d.view==='output'&&view==='output')return;
+ if(d.view&&!outCanLeave('画面を移動'))return;
  if(d.view==='settings'&&(tkDraft||tkGroup!==null||tkJoint||caDirty||caEditor||view==='create'||view==='rename')){
   window.alert('編集中の内容を保存またはキャンセルしてから設定を開いてください。');return;
  }
