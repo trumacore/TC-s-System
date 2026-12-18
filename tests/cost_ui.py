@@ -52,6 +52,18 @@ class CostUI(BrowserCase):
             self.assertIn("延長対象なし", self.page.inner_text("main"))
             self.assertNotIn("80 m", self.page.inner_text("main"))
 
+    def test_linked_pieces_only(self):
+        seed = fixture()
+        p = seed["projects"][0]["current"]
+        p["counters"].pop(0)
+        p["sales"]["lines"].pop(0)
+        self.load(seed)
+        for view in ("home", "calc"):
+            self.nav(view)
+            self.assertIn("延長対象なし", self.page.inner_text("main"))
+            self.assertIn("数量連携", self.page.inner_text("main"))
+        self.assertEqual(self.state(), seed)
+
     def test_reference_and_missing_primer(self):
         seed = fixture()
         p = seed["projects"][0]["current"]
@@ -67,6 +79,29 @@ class CostUI(BrowserCase):
                 text = self.page.inner_text("main")
                 self.assertIn("概算利益", text)
                 self.assertIn("参考値" if price else "プライマー費用未算出", text)
+
+    def test_uncheck_exclusion_without_usage_is_pending_not_zero(self):
+        seed = fixture()
+        p = seed["projects"][0]["current"]
+        p["calc"]["overrides"] = [dict(aggregateKey=p["sales"]["lines"][1]["sourceKeys"][0],
+                                       settings=dict(mlPerUnit=None, quantityCostExcluded=True))]
+        self.load(seed)
+        self.nav("calc")
+        self.page.locator(".ca-line summary").last.click()
+        self.click("[data-ca=row-edit]:visible")
+        self.field("ca-exclude").uncheck()
+        self.submit()
+        settings = self.state()["projects"][0]["current"]["calc"]["overrides"][0]["settings"]
+        self.assertFalse(settings["quantityCostExcluded"])
+        self.assertIsNone(settings["mlPerUnit"])
+        self.assertIn("個別使用量未設定", self.page.inner_text("#ca-results"))
+        self.click("[data-ca=row-edit]:visible")
+        self.field("ca-ml-unit").fill("0")
+        self.submit()
+        settings = self.state()["projects"][0]["current"]["calc"]["overrides"][0]["settings"]
+        self.assertEqual(settings["mlPerUnit"], 0)
+        self.assertFalse(settings["quantityCostExcluded"])
+        self.assertNotIn("個別使用量未設定", self.page.inner_text("#ca-results"))
 
     def test_legacy_conflict(self):
         seed = fixture()

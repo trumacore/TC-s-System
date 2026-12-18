@@ -309,3 +309,50 @@ test('個数の除外と明示使用量の矛盾は原価計算を止め、既�
   settings.mlPerUnit = 500;
   assert.equal(core.evaluateProject(p).value.materialCost.amount.value, 16200);
 });
+
+test('不完全なプールでも対象行を合算してから端数を処理', () => {
+  const p = incompletePool();
+  p.counters[0].lengthMm = 6021;
+  p.counters.push({ ...p.counters[0], id: 'c', itemId: 'third', lengthMm: 639 });
+  for (const c of [p.counters[0], p.counters[2]]) c.widthMm = 5;
+  Object.assign(p.calc.defaults.material, { capacityMl: 333, purchasePrice: 900 });
+  const ev = () => core.evaluateProject(p).value;
+  assert.equal(ev().materialPools[0].known.volumeMl.value, 333);
+  assert.equal(ev().estimate.costs.amount.value, 900);
+  p.counters[2].lengthMm = 639.001;
+  assert.equal(ev().estimate.costs.amount.value, 1800);
+  p.counters[2].lengthMm = 639;
+  p.calc.defaults.material.lossPercent = 1;
+  assert.equal(ev().estimate.costs.amount.value, 1800);
+  p.counters[2].materialSpec = { type: 'MS2', color: '白', capacityMl: 333, lossPercent: 0 };
+  assert.equal(ev().materialPools.length, 2);
+  assert.equal(ev().estimate.costs.amount.value, 900);
+});
+
+test('参考値と個別指定の混在・除外・個別指定のみを区別', () => {
+  const p = project(90000);
+  p.counters.push({ ...p.counters[0], id: 'b', itemId: 'other', lengthMm: 50000 });
+  const src = core.resolveSources(p).value;
+  p.sales = core.createSalesDraft(src, 650, 'exclusive');
+  const primer = p.calc.defaults.primer = { ...core.defaultPrimer(p), purchasePrice: 1700 };
+  const specific = { ...primer, rateMlPerM2: 100 };
+  p.calc.overrides = [{ aggregateKey: src.lines[1].key, settings: { primer: specific } }];
+  const ev = () => core.evaluateProject(p).value;
+  assert.equal(ev().primerPools[0].volumeMl.value, 600);
+  assert.equal(ev().estimate.reference, true);
+  p.calc.overrides.push({ aggregateKey: src.lines[0].key, settings: { primer: null } });
+  assert.equal(ev().primerCost.amount.status, 'missing');
+  assert.equal(ev().estimate.reference, false);
+  assert.equal(ev().estimate.partial, true);
+  p.calc.overrides[1].settings.primer = specific;
+  assert.equal(ev().primerPools[0].volumeMl.value, 280);
+  assert.equal(ev().estimate.reference, false);
+  assert.equal(ev().profit.projectProfit.status, 'ok');
+});
+
+test('参考値の概算も売上と費用の税込・税抜が違えば利益は非表示', () => {
+  const p = project(90000);
+  p.calc.defaults.primer = { ...core.defaultPrimer(p), purchasePrice: 1700 };
+  p.sales.lines[0].priceBasis = 'inclusive';
+  assert.equal(core.evaluateProject(p).value.estimate.profit.status, 'missing');
+});

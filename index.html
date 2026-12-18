@@ -163,16 +163,19 @@ function calculateMaterialPools(lines) {
         if (!poolId.trim() || !first.productId.trim() || !first.packageUnit.trim() || ls.some(l => l.productId !== first.productId || l.color !== first.color || l.capacityMl !== first.capacityMl || l.packageUnit !== first.packageUnit))
             return fail('poolIdentity');
         let sum = (0, decimal_js_1.D)(0);
-        let status = null;
+        let status = null, knownLines = 0;
+        const omitted = [];
         try {
             for (const l of ls) {
                 const u = l.usage, loss = l.lossPercent ?? 0;
                 const v = u.kind === 'length' ? (0, model_js_1.check)({ widthMm: u.widthMm, depthMm: u.depthMm, lengthM: u.lengthM, lossPercent: loss }, ['widthMm', 'depthMm']) : (0, model_js_1.check)({ quantity: u.quantity, mlPerUnit: u.mlPerUnit, lossPercent: loss });
                 if (v.status !== 'ok') {
+                    omitted.push({ key: l.sourceKey, fields: v.fields });
                     if (!status || v.status === 'invalid')
                         status = v;
                     continue;
                 }
+                knownLines++;
                 const raw = u.kind === 'length' ? (0, decimal_js_1.D)(u.widthMm).mul((0, decimal_js_1.D)(u.depthMm)).mul((0, decimal_js_1.D)(u.lengthM)) : (0, decimal_js_1.D)(u.quantity).mul((0, decimal_js_1.D)(u.mlPerUnit));
                 sum = sum.add(raw.mul((0, decimal_js_1.D)(1).add((0, decimal_js_1.D)(loss).div((0, decimal_js_1.D)(100)))));
             }
@@ -180,7 +183,16 @@ function calculateMaterialPools(lines) {
             const cap = (0, model_js_1.check)({ capacityMl: first.capacityMl }, ['capacityMl']);
             const count = cap.status !== 'ok' ? cap : status ?? (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(first.capacityMl)).ceil());
             const conflict = ls.some(l => l.purchasePrice !== first.purchasePrice || l.priceBasis !== first.priceBasis || l.taxCategory !== first.taxCategory);
-            return { poolId, volumeMl: volume, packages: count, cost: conflict ? (0, model_js_1.invalid)('priceConflict') : multiplyResult(count, first.purchasePrice, 'purchasePrice') };
+            const cost = conflict ? (0, model_js_1.invalid)('priceConflict') : multiplyResult(count, first.purchasePrice, 'purchasePrice');
+            // A subset is not a second pool. Round its combined volume once and
+            // never add this advisory amount to the complete requirement.
+            let known = null;
+            if (status?.status === 'missing' && knownLines && !conflict && cap.status === 'ok') {
+                const packages = (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(first.capacityMl)).ceil());
+                known = { volumeMl: (0, model_js_1.ok)(sum.number()), packages,
+                    cost: multiplyResult(packages, first.purchasePrice, 'purchasePrice') };
+            }
+            return { poolId, volumeMl: volume, packages: count, cost, known, omitted };
         }
         catch {
             return fail('numericRange');
@@ -317,7 +329,10 @@ exports.separateCalcDefaults = separateCalcDefaults;
 // Suggested length is a snapshot of the active calculation mode; individual units are excluded.
 function subcontractLength(p){
  const r=resolveSources(p);if(r.status!=='ok')return r;
- const lines=r.value.lines.filter(l=>l.unit==='m'&&l.quantity!=null);
+ return sourceLength(r.value);
+}
+function sourceLength(source){
+ const lines=source.lines.filter(l=>l.unit==='m'&&l.quantity!=null);
  if(!lines.length)return (0,model_js_1.missing)('lengthM');
  try{return (0,model_js_1.ok)(lines.reduce((sum,l)=>sum.add((0,decimal_js_1.D)(l.quantity)),(0,decimal_js_1.D)(0)).number());}
  catch{return (0,model_js_1.invalid)('numericRange');}
@@ -563,17 +578,17 @@ function knownMoney(entries,strict,blocked=false){
  const amount=(0,calc_js_1.sumMoney)(known,basis);
  return {basis,amount,partial:amount.status==='ok'};
 }
-function estimateProject(s,sales,totalCosts,costEntries,strictProfit,stale){
+function estimateProject(sales,totalCosts,costEntries,strictProfit,blocked,reference){
  const revenue=knownMoney(sales.lines.map(l=>({amount:l.amount,basis:l.priceBasis})),sales.revenue,sales.issues.some(x=>/^(duplicate|mixed|stale)/.test(x)));
- const costs=knownMoney(costEntries,totalCosts,stale);
+ const costs=knownMoney(costEntries,totalCosts,blocked);
  let profit=strictProfit.projectProfit,margin=strictProfit.projectMargin;
  const partial=revenue.partial||costs.partial;
- if(partial&&!stale&&profit.status!=='invalid'&&revenue.amount.status==='ok'&&costs.amount.status==='ok'){
+ if((partial||reference)&&!blocked&&profit.status!=='invalid'&&revenue.amount.status==='ok'&&costs.amount.status==='ok'){
   const zero={basis:costs.basis,amount:(0,model_js_1.ok)(0)};
   const result=(0,calc_js_1.calculateProfit)(revenue,costs,zero);
   profit=result.projectProfit;margin=result.projectMargin;
  }
- return {revenue,costs,profit,margin,partial:partial&&profit.status==='ok'};
+ return {revenue,costs,profit,margin,reference,partial:partial&&profit.status==='ok'};
 }
 function defaultPrimer(p){
  return {id:JSON.stringify(['primer',p.project.id,p.calc.mode,'プライマー']),name:'プライマー',rateMlPerM2:null,capacityMl:500,purchasePrice:null,manualPackages:null,priceBasis:'exclusive',taxCategory:'standard10',lossPercent:0};
@@ -591,7 +606,7 @@ function evaluateProject(p) {
     const missingSeal = [];
     const missingPrimer = [];
     const omittedQuantity = [];
-    const excludedQuantity = [];
+    const excludedQuantity = [], conflictingQuantity = [];
     const rows = s.lines.map(l => {
         const settings = resolveSettings(p, l.key), override=p.calc.overrides.find(o=>o.aggregateKey===l.key)?.settings, pr = features.primer?(settings.primer??(override&&Object.hasOwn(override,'primer')?null:defaultPrimer(p))):null;
         const m = resolveLineMaterial(l, settings.material);
@@ -603,14 +618,17 @@ function evaluateProject(p) {
         const usage = isLength ? { kind: 'length', widthMm: l.widthMm, depthMm: settings.depthMm, lengthM: l.quantity } : { kind: 'quantity', quantity: l.quantity, mlPerUnit: settings.mlPerUnit ?? null };
         const rowSeal = isLength ? (0, calc_js_1.calculateSealant)({ widthMm: l.widthMm, depthMm: settings.depthMm, lengthM: l.quantity, capacityMl: m?.capacityMl ?? null, lossPercent: m?.lossPercent ?? null, purchasePrice: m?.purchasePrice ?? null }) : null;
         const quantityVolume = isLength ? null : (0, calc_js_1.calculateQuantityUsage)(l.quantity, settings.mlPerUnit ?? null);
-        if (!isLength && settings.quantityCostExcluded !== false && settings.mlPerUnit == null) {
+        if (!isLength && settings.quantityCostExcluded === true && settings.mlPerUnit != null) {
+            conflictingQuantity.push(l.key);
+        }
+        else if (!isLength && settings.quantityCostExcluded !== false && settings.mlPerUnit == null) {
             excludedQuantity.push(l.key);
         }
         else if (isLength || settings.mlPerUnit != null) {
             if (!m)
                 missingSeal.push(l.key);
             else
-                pools.push({ poolId: JSON.stringify([m.id, m.color, m.capacityMl, m.packageUnit, ...(l.materialSpec && m.color === null ? [l.key] : [])]), productId: m.id, color: m.color, capacityMl: m.capacityMl, packageUnit: m.packageUnit, purchasePrice: m.purchasePrice, priceBasis: m.priceBasis, taxCategory: m.taxCategory, usage, lossPercent: m.lossPercent });
+                pools.push({ sourceKey: l.key, poolId: JSON.stringify([m.id, m.color, m.capacityMl, m.packageUnit, ...(l.materialSpec && m.color === null ? [l.key] : [])]), productId: m.id, color: m.color, capacityMl: m.capacityMl, packageUnit: m.packageUnit, purchasePrice: m.purchasePrice, priceBasis: m.priceBasis, taxCategory: m.taxCategory, usage, lossPercent: m.lossPercent });
         }
         else
             omittedQuantity.push(l.key);
@@ -631,21 +649,30 @@ function evaluateProject(p) {
     }
     const primers = primerPools(primerUses);
     const sales = evaluateSales(s, p.sales);
-    const enabledCosts=costLines.filter(x=>features[x.category]),moneyEntries=[...materialPools.map(x=>({amount:x.cost,basis:x.basis})),...primers.map(x=>({amount:x.cost,basis:x.basis})),...enabledCosts.map(calc_js_1.costLineAmount)];
+    const enabledCosts=costLines.filter(x=>features[x.category]);
+    const materialEntries=materialPools.map(x=>({amount:x.known?.cost??x.cost,basis:x.basis}));
+    const moneyEntries=[...materialEntries,...primers.map(x=>({amount:x.cost,basis:x.basis})),...enabledCosts.map(calc_js_1.costLineAmount)];
     const costBasis=moneyEntries.find(x=>x.basis!=='unspecified')?.basis??(sales.revenue.basis!=='unspecified'?sales.revenue.basis:'exclusive');
     const sealantMoney = sumMoney(materialPools.map(x => ({ amount: x.cost, basis: x.basis })), costBasis);
     const primerMoney = sumMoney(primers.map(x => ({ amount: x.cost, basis: x.basis })), costBasis);
     if (missingSeal.length || !s.complete || omittedQuantity.length)
         sealantMoney.amount = (0, model_js_1.missing)('unresolvedMaterialScope');
+    if (conflictingQuantity.length)
+        sealantMoney.amount = (0, model_js_1.invalid)('quantityCostConflict');
     if (features.primer&&(missingPrimer.length || !s.complete))
         primerMoney.amount = (0, model_js_1.missing)('unresolvedPrimerScope');
     function categoryEntries(k){const a=enabledCosts.filter(x=>x.category===k).map(calc_js_1.costLineAmount);return features[k]&&!a.length?[{amount:(0,model_js_1.missing)('costEntry'),basis:costBasis}]:a;}
     const legacy=categoryEntries('construction'),subcontract=categoryEntries('subcontract'),construction=[...legacy,...subcontract],site=categoryEntries('site');
     const constructionMoney=sumMoney(construction,costBasis),siteMoney=sumMoney(site,costBasis),subcontractMoney=sumMoney(subcontract,costBasis),legacyMoney=sumMoney(legacy,costBasis);
-    const baseCosts = sumMoney([sealantMoney, primerMoney], costBasis);
-    const totalCosts=sumMoney([sealantMoney,primerMoney,constructionMoney,siteMoney],costBasis);
+    // Keep individually calculable primer costs, but do not confirm a project
+    // total or profit when it relies on reference coverage.
+    const reference = primers.some(x => x.reference && x.cost.status === 'ok');
+    const strictPrimer = reference && primerMoney.amount.status === 'ok'
+        ? { basis: primerMoney.basis, amount: (0, model_js_1.missing)('primerReference') } : primerMoney;
+    const baseCosts = sumMoney([sealantMoney, strictPrimer], costBasis);
+    const totalCosts=sumMoney([sealantMoney,strictPrimer,constructionMoney,siteMoney],costBasis);
     // Zero disabled categories do not impose a different tax basis on an otherwise valid total.
-    const profit = (0, calc_js_1.calculateProfit)(sales.revenue, sealantMoney, primerMoney, construction,site);
+    const profit = (0, calc_js_1.calculateProfit)(sales.revenue, sealantMoney, strictPrimer, construction,site);
     const staleOverrides = p.calc.overrides.filter(x => !s.lines.some(l => l.key === x.aggregateKey)).map(x => x.aggregateKey);
     // Do not silently confirm totals using defaults after a source key changed. Inactive-mode overrides are ignored for this warning.
     const isManualKey = (k) => {
@@ -665,8 +692,12 @@ function evaluateProject(p) {
         profit.materialMargin = (0, model_js_1.missing)('staleOverrides');
         profit.projectMargin = (0, model_js_1.missing)('staleOverrides');
     }
-    const estimate=estimateProject(s,sales,totalCosts,moneyEntries,profit,relevantStale.length>0);
-    return (0, model_js_1.ok)({ estimate, source: s, rows, materialPools, primerPools: primers, materialCost: sealantMoney, primerCost: primerMoney, basicCosts: baseCosts, totalCosts, constructionCost:constructionMoney,siteCost:siteMoney,subcontractCost:subcontractMoney,legacyCost:legacyMoney,features, sales, profit, issues: { missingSeal, missingPrimer, omittedQuantity, excludedQuantity, staleOverrides, relevantStale } });
+    const advisoryCosts = strictPrimer === primerMoney ? totalCosts
+        : sumMoney([sealantMoney,primerMoney,constructionMoney,siteMoney],costBasis);
+    const blocked = relevantStale.length>0 || conflictingQuantity.length>0;
+    const estimate=estimateProject(sales,blocked?totalCosts:advisoryCosts,moneyEntries,profit,blocked,reference);
+    estimate.material=knownMoney(materialEntries,sealantMoney,blocked);
+    return (0, model_js_1.ok)({ estimate, length:sourceLength(s), source: s, rows, materialPools, primerPools: primers, materialCost: sealantMoney, primerCost: primerMoney, basicCosts: baseCosts, totalCosts, constructionCost:constructionMoney,siteCost:siteMoney,subcontractCost:subcontractMoney,legacyCost:legacyMoney,features, sales, profit, issues: { missingSeal, missingPrimer, omittedQuantity, excludedQuantity, conflictingQuantity, staleOverrides, relevantStale } });
 }
 
 },
@@ -1645,7 +1676,7 @@ function render() {
     const r = current(), p = r?.current;
     const s = r ? summary(r) : null;
     if (view === 'home') {
-        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p><div class="stats"><div><div class="muted">総施工延長 ${s.a && !s.a.complete ? '（暫定）' : ''}</div><div class="value" id="length">${s.a ? fmt(s.a.totalLengthM) + ' <span class="unit">m</span>' : '未算出'}</div></div><div><div class="muted">${s.e?.estimate.partial?'現場概算利益':'現場予定利益'}</div><div class="value result" id="profit">${uiResultText(caYen(s.e?.estimate.profit))}</div></div></div>${s.a && !s.a.complete ? '<p class="note warning">未確定の数量項目があります。</p>' : ''}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場を作成してください</h2><p class="muted">現場ごとに数量・材料・費用を管理します。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}</div><p class="note"></p>`;
+        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p>${caHome(s.e)}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場を作成してください</h2><p class="muted">現場ごとに数量・材料・費用を管理します。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}</div><p class="note"></p>`;
     }
     else if (view === 'takeoff') { main.innerHTML = tkScreen(p,s?.a); }
     else if (view === 'calc') { main.innerHTML = caScreen(p,s?.e); }
@@ -2177,7 +2208,12 @@ function caRow(p,key,f){
  for(const [k,locked] of Object.entries(caLocks(l)))if(locked)a[k]=l.materialSpec[k];
  const i=p.calc.overrides.findIndex(x=>x.aggregateKey===key),next={...(i<0?{}:p.calc.overrides[i].settings),material:caMat(a,prev,key)};
  if(l.unit==='m'&&l.depthMm==null)next.depthMm=caN(caV(f,'ca-depth'),'目地深さ',true);
- if(l.unit!=='m'){const v=caN(caV(f,'ca-ml-unit'),'1個あたり使用量');next.mlPerUnit=v;next.quantityCostExcluded=v===null;}
+ if(l.unit!=='m'){
+  const v=caN(caV(f,'ca-ml-unit'),'1個あたり使用量');
+  const excluded=f.elements.namedItem('ca-exclude').checked;
+  if(excluded&&v!==null)throw Error('使用量と除外は同時に指定できません。使用量を空欄にするか除外を解除してください。');
+  next.mlPerUnit=v;next.quantityCostExcluded=excluded;
+ }
  const o={aggregateKey:key,settings:next};if(i<0)p.calc.overrides.push(o);else p.calc.overrides[i]=o;return p;
 }
 function caManual(p,id,f,newId){
@@ -2259,28 +2295,67 @@ function caExpenseSection(p,e,k,label){
  h+='<div class="actions"><button data-ca="expense-new" data-category="'+k+'">＋ 項目追加</button></div><div class="tk-head"><span>小計</span><strong class="tk-amount">'+uiResultText(caYen((k==='site'?e.siteCost:k==='subcontract'?e.subcontractCost:e.legacyCost).amount))+'</strong></div>';
  return h+'</section>';
 }
+function caLength(e,home=false){
+ const src=e.source,mode=src.mode==='manual'?'単独計算':'数量連携';
+ const piecesOnly=src.lines.length>0&&src.complete&&src.lines.every(l=>l.unit!=='m');
+ const empty=src.complete&&!src.lines.length;
+ const length=piecesOnly?'延長対象なし':empty||e.length.status==='ok'?fmt(empty?0:e.length.value,6)+' <span class="unit">m</span>':'未算出';
+ return '<div class="muted ca-mode-label">'+mode+'</div><div class="muted">総施工延長'+(!src.complete?'（暫定）':'')+'</div>'+
+  '<div class="value result"'+(home?' id="length"':'')+'>'+length+'</div>';
+}
+function caProfitLabel(e){
+ return e.estimate.partial||e.estimate.reference||!e.features.primer||e.primerCost.amount.status!=='ok'?'概算利益':'予定利益';
+}
+function caScope(e){
+ const notes=[],v=e.estimate,i=e.issues;
+ const names=keys=>e.rows.filter(l=>keys.includes(l.key)).map(l=>l.name).join('、');
+ if(!e.source.complete)notes.push('未確定の数量があります。');
+ if(v.revenue.partial){
+  const missing=e.sales.lines.filter(l=>l.amount.status!=='ok').map(l=>l.name);
+  notes.push('未設定の施工金額は含みません。'+(missing.length?'対象：'+missing.join('、'):''));
+ }
+ if(i.conflictingQuantity.length)notes.push('使用量と除外が同時に指定されています。材料条件を確認してください：'+names(i.conflictingQuantity));
+ if(i.excludedQuantity.length)notes.push('個数の材料費は対象外：'+names(i.excludedQuantity));
+ if(i.omittedQuantity.length)notes.push('個別使用量未設定：'+names(i.omittedQuantity));
+ if(i.missingSeal.length)notes.push('材料未設定：'+names(i.missingSeal));
+ const fields={widthMm:'幅',depthMm:'深さ',lengthM:'延長',quantity:'数量',mlPerUnit:'個別使用量'};
+ for(const pool of e.materialPools){
+  for(const row of pool.omitted??[])notes.push(names([row.key])+'：'+row.fields.map(k=>fields[k]??'材料条件').join('・')+'未確定分は含みません。');
+  if(pool.purchasePrice==null)notes.push(pool.cost.status==='invalid'?'材料の仕入条件を確認してください。':'材料の仕入単価未設定。');
+  if(pool.capacityMl==null)notes.push('材料容量未設定。');
+ }
+ if(!e.features.primer)notes.push('プライマーは計算対象外（任意）。');
+ else if(e.primerCost.amount.status!=='ok')notes.push('プライマー費用未算出。');
+ else if(!e.primerPools.length)notes.push('プライマーは延長対象なし。');
+ if(v.reference)notes.push('プライマー費用は参考値による概算です。');
+ else if(e.primerPools.some(x=>x.reference))notes.push('プライマーの必要缶数は参考値に基づきます。');
+ if(v.costs.amount.fields?.includes('commonPriceBasis')||
+    (v.revenue.amount.status==='ok'&&v.costs.amount.status==='ok'&&v.revenue.basis!==v.costs.basis))
+  notes.push('売上と費用の税込・税抜を揃えてください。');
+ if(v.costs.partial)notes.push('未算出の費用は含みません。');
+ return notes.length?'<p class="note">'+notes.map(escape).join('<br>')+'</p>':'';
+}
+function caHome(e){
+ if(!e)return '<p class="warning">計算条件を確認してください。</p>';
+ return '<div class="stats"><div>'+caLength(e,true)+'</div><div><div class="muted">現場'+caProfitLabel(e)+'</div>'+
+  '<div class="value result" id="profit">'+uiResultText(caYen(e.estimate.profit))+'</div></div></div>'+caScope(e);
+}
 function caProfitRows(e){
  const v=e.estimate,rev=v.revenue,base=v.costs;
  const basis=rev.basis==='exclusive'?'（税抜）':rev.basis==='inclusive'?'（税込）':'';
- const notes=[];
- const reference=e.primerPools.some(x=>x.reference&&x.cost.status==='ok');
- if(rev.partial)notes.push('未設定の施工金額');
- if(base.partial)notes.push('未算出の費用');
- return rows([[ (rev.partial?'入力済み売上':'売上')+basis,caYen(rev.amount)],[base.partial?'入力済み費用':'予定費用',caYen(base.amount)]])+
- '<div class="tk-card-result"><span class="muted">'+(v.partial||reference?'概算利益':'予定利益')+'</span><strong class="tk-amount">'+uiResultText(caYen(v.profit))+'</strong></div>'+
- rows([[v.partial||reference?'概算利益率':'利益率',v.margin.status==='ok'?fmt(v.margin.value,1)+'%':result(v.margin)]])+
- (notes.length?'<p class="note warning">'+notes.join('・')+'は含みません。</p>':'')+(reference?'<p class="muted">プライマー費用は参考値による概算です。</p>':'');
+ const label=caProfitLabel(e);
+ return rows([[(rev.partial?'入力済み売上':'売上')+basis,caYen(rev.amount)],[base.partial?'入力済み費用':v.reference?'概算費用':'予定費用',caYen(base.amount)]])+
+ '<div class="tk-card-result"><span class="muted">'+label+'</span><strong class="tk-amount">'+uiResultText(caYen(v.profit))+'</strong></div>'+
+ rows([[label==='概算利益'?'概算利益率':'利益率',v.margin.status==='ok'?fmt(v.margin.value,1)+'%':result(v.margin)]])+caScope(e);
 }
 function caSalesSummary(p,e){
  const r=e.sales,v=e.estimate,has=e.source.lines.length||r.lines.length;
  const coverage=r.issues.some(x=>x.startsWith('stale')||x.startsWith('unassigned')||x.startsWith('mixed')||x.startsWith('duplicate'));
- const basisMismatch=v.revenue.amount.status==='ok'&&v.costs.amount.status==='ok'&&v.revenue.basis!==v.costs.basis;
  const missing=r.lines.filter(l=>l.unitPrice==null).map(l=>l.name);
  return '<section id="ca-sales-summary" class="panel ca-material-summary"><h2>売上・利益</h2>'+caProfitRows(e)+
  (!r.lines.length?'<p class="note">施工単価を設定すると売上を計算できます。</p>':'')+
  (missing.length?'<p class="note">単価未設定：'+escape([...new Set(missing)].join('、'))+'</p>':'')+
  (coverage?'<p class="note warning">数量が変更されています。施工単価を確認してください。</p>':'')+
- (basisMismatch?'<p class="note warning">売上と費用の税込・税抜を揃えてください。</p>':'')+
  (v.revenue.amount.status==='ok'&&v.costs.amount.status!=='ok'?'<p class="note">算出可能な費用を設定すると利益を表示します。</p>':'')+
  '<p class="muted">利益は入力した費用を差し引いた概算です。</p><div class="actions"><button class="primary" data-ca="sales-edit" '+(has?'':'disabled')+'>施工単価を設定</button></div></section>';
 }
@@ -2317,12 +2392,12 @@ function caCosts(p,e){
  let h='<section class="panel"><label class="ca-switch">プライマー<input type="checkbox" role="switch" data-ca-feature="primer" '+(enabled?'checked':'')+'></label>';
  if(enabled){
   for(const x of e.primerPools)h+='<div class="ca-pool"><div class="tk-head"><strong>'+escape((x.name==='プライマー'?'必要缶数':x.name)+(x.reference?'（概算）':''))+'</strong><strong class="tk-amount">'+uiResultText(caResult(x.packages,' 缶'))+'</strong></div>'+rows([['費用',caYen(x.cost)]])+'</div>';
-  h+='<div class="actions"><button data-ca="primer-edit">プライマー設定</button></div>'+rows([['小計',caYen(e.primerCost.amount)]]);
+  h+='<div class="actions"><button data-ca="primer-edit">プライマー設定</button></div>'+rows([[e.estimate.reference?'小計（概算）':'小計',caYen(e.primerCost.amount)]]);
  }else if(pr)h+='<p class="muted">計算対象外</p>';
  h+='</section>'+caExpenseSection(p,e,'site','副資材・現場経費')+caExpenseSection(p,e,'subcontract','外注費');
  if(e.features.construction||index_js_1.calcCostLines(p).some(x=>x.category==='construction'))h+=caExpenseSection(p,e,'construction','旧版の費用');
- const cost=e.estimate.costs,basis=cost.basis==='inclusive'?'税込':cost.basis==='exclusive'?'税抜':'';
- h+='<section class="panel ca-material-summary"><h2>予定費用</h2>'+rows([['シーリング材',caYen(e.materialCost.amount)],...(enabled?[['プライマー',caYen(e.primerCost.amount)]]:[]),...(e.features.site?[['副資材・現場経費',caYen(e.siteCost.amount)]]:[]),...(e.features.subcontract?[['外注費',caYen(e.subcontractCost.amount)]]:[]),...(e.features.construction?[['旧版の費用',caYen(e.legacyCost.amount)]]:[])])+'<div class="tk-card-result"><span class="muted">'+(cost.partial?'入力済み費用':'合計')+(basis?'（'+basis+'）':'')+'</span><strong class="tk-amount">'+uiResultText(caYen(cost.amount))+'</strong></div>'+(e.totalCosts.amount.status!=='ok'?'<p class="note warning">'+(cost.partial?'未算出の費用は含みません。':'未設定・要確認の費用があります。')+'</p>':'')+'</section>';
+ const {costs:cost,material}=e.estimate,basis=cost.basis==='inclusive'?'税込':cost.basis==='exclusive'?'税抜':'';
+ h+='<section class="panel ca-material-summary"><h2>予定費用</h2>'+rows([[material.partial?'シーリング材（算出分）':'シーリング材',caYen(material.amount)],...(enabled?[[e.estimate.reference?'プライマー（概算）':'プライマー',caYen(e.primerCost.amount)]]:[]),...(e.features.site?[['副資材・現場経費',caYen(e.siteCost.amount)]]:[]),...(e.features.subcontract?[['外注費',caYen(e.subcontractCost.amount)]]:[]),...(e.features.construction?[['旧版の費用',caYen(e.legacyCost.amount)]]:[])])+'<div class="tk-card-result"><span class="muted">'+(cost.partial?'入力済み費用':e.estimate.reference?'合計（概算）':'合計')+(basis?'（'+basis+'）':'')+'</span><strong class="tk-amount">'+uiResultText(caYen(cost.amount))+'</strong></div>'+(cost.partial||cost.amount.status!=='ok'?'<p class="note warning">'+(cost.partial?'未算出の費用は含みません。':'未設定・要確認の費用があります。')+'</p>':'')+'</section>';
  return h;
 }
 function caCostEditor(p,e,err,save,cancel){
@@ -2373,7 +2448,8 @@ function caResults(p,e){
  for(const x of e.materialPools){
   const m=ls.find(l=>l.settings.material?.id===x.productId&&l.settings.material?.color===x.color&&l.settings.material?.capacityMl===x.capacityMl)?.settings.material;
   const label=caMaterialLabel(m??{capacityMl:x.capacityMl,color:x.color,name:'材料未指定'});
-  h+='<div class="ca-pool"><div class="tk-head"><strong>'+escape(label)+'</strong><strong class="tk-amount">'+uiResultText(caResult(x.packages,' '+x.packageUnit))+'</strong></div>'+(x.packages.status!=='ok'&&x.capacityMl==null?'<p class="muted">容量未設定</p>':'')+'<p class="muted">'+escape(caPriceLabel(x.purchasePrice,x.basis))+'</p><div class="tk-head"><strong>'+uiResultText(caYen(x.cost))+'</strong><button data-ca="price-edit" data-id="'+escape(x.poolId)+'">仕入単価</button></div></div>';
+  const part=x.known??x;
+  h+='<div class="ca-pool">'+(x.known?'<p class="note warning">算出可能な明細のみ（概算）</p>':'')+'<div class="tk-head"><strong>'+escape(label)+'</strong><strong class="tk-amount">'+uiResultText(caResult(part.packages,' '+x.packageUnit))+'</strong></div>'+rows([['必要量',caResult(part.volumeMl,' ml')]])+(x.packages.status!=='ok'&&x.capacityMl==null?'<p class="muted">容量未設定</p>':'')+'<p class="muted">'+escape(caPriceLabel(x.purchasePrice,x.basis))+'</p><div class="tk-head"><strong>'+uiResultText(caYen(part.cost))+'</strong><button data-ca="price-edit" data-id="'+escape(x.poolId)+'">仕入単価</button></div></div>';
  }
  if(!e.materialPools.length)h+='<p class="muted">'+(ls.length&&ls.every(l=>e.issues.excludedQuantity.includes(l.key))?'計算対象外':'材料未設定')+'</p>';
  if(e.issues.missingSeal.length||e.issues.omittedQuantity.length||!src.complete||e.materialPools.some(x=>x.packages.status!=='ok'))h+='<p class="note warning">未算出の項目があります。</p>';
@@ -2383,8 +2459,7 @@ function caResults(p,e){
 function caSummary(p,e){
  if(!e)return '';
  const src=e.source,manual=src.mode==='manual';
- const length=manual?src.lines.filter(x=>x.unit==='m'&&x.quantity!=null).reduce((sum,x)=>sum+x.quantity,0):src.takeoff.totalLengthM;
- let html='<section class="panel"><p class="muted">総施工延長'+(!src.complete?'（暫定）':'')+'</p><div class="value result">'+escape(fmt(length,6))+' <span class="unit">m</span></div><p class="muted ca-mode-label">'+(manual?'単独計算':'数量連携')+'</p>';
+ let html='<section class="panel">'+caLength(e);
  if(!manual){
   const groups=[{id:null,name:'未分類'},...p.groups].filter(g=>p.counters.some(c=>c.groupId===g.id));
   if(groups.length)html+=caSwitch('ca-groups','グループ別延長を表示',caGroupsOpen)+'<div data-ca-groups '+(caGroupsOpen?'':'hidden')+'>'+groups.map(g=>{
@@ -2429,7 +2504,7 @@ function caScreen(p,e){
   form='<section class="panel"><h3>'+(caEditor.id?'単独明細を編集':'単独明細を追加')+'</h3><form id="ca-manual" class="form ca-form">'+tkInput('品目名','ca-name',l.itemName,'maxlength="120" placeholder="品目名"')+'<div class="tk-fields">'+tkInput('目地幅（mm）','ca-width',l.widthMm,caNum)+tkInput('目地深さ（mm）','ca-depth',l.depthMm,caNum)+tkInput('施工数量','ca-quantity',l.quantity,caNum)+tkInput('単位','ca-unit',l.unit??'m','maxlength="20"')+'</div>'+err+'<div class="actions">'+cancel+save+'</div></form></section>';
  }else if(caEditor?.kind==='row'){
   const l=e?.rows.find(x=>x.key===caEditor.id);
-  if(l)form='<section class="panel"><h3>'+escape(l.name)+' / 個別材料条件</h3><form id="ca-row" class="form ca-form">'+tkInput('目地深さ（mm）'+(l.depthMm!=null?'・数量拾い':''),'ca-depth',l.settings.depthMm,caNum+(l.depthMm!=null?' disabled':''))+caFields(l.settings.material,caLocks(l))+(l.unit!=='m'?tkInput('1 '+escape(l.unit)+' あたり使用量（ml・任意）','ca-ml-unit',l.settings.mlPerUnit,caNum):'')+err+'<div class="actions">'+cancel+'<button type="button" data-ca="reset" data-id="'+escape(l.key)+'">共通に戻す</button>'+save+'</div></form></section>';
+  if(l)form='<section class="panel"><h3>'+escape(l.name)+' / 個別材料条件</h3><form id="ca-row" class="form ca-form">'+tkInput('目地深さ（mm）'+(l.depthMm!=null?'・数量拾い':''),'ca-depth',l.settings.depthMm,caNum+(l.depthMm!=null?' disabled':''))+caFields(l.settings.material,caLocks(l))+(l.unit!=='m'?tkInput('1 '+escape(l.unit)+' あたり使用量（ml・任意）','ca-ml-unit',l.settings.mlPerUnit,caNum)+caSwitch('ca-exclude','個数の材料費を除外',l.settings.quantityCostExcluded??(l.settings.mlPerUnit==null))+'<p class="muted">使用量を指定するときは除外を解除してください。解除後の空欄は未算出、0 ml は指定扱いです。</p>':'')+err+'<div class="actions">'+cancel+'<button type="button" data-ca="reset" data-id="'+escape(l.key)+'">共通に戻す</button>'+save+'</div></form></section>';
  }
  return top+'<section class="panel"><h3>'+escape(p.project.name)+'</h3><div class="ca-seg two" style="margin-top:12px"><button data-ca="mode" data-mode="linked" aria-pressed="'+(!manual)+'">数量連携</button><button data-ca="mode" data-mode="manual" aria-pressed="'+manual+'">単独計算</button></div>'+(manual?'<button class="primary" data-ca="manual-new">＋ 項目追加</button>':'')+'</section><div id="ca-summary">'+caSummary(p,e)+'</div>'+(caEditor?'<div class="ca-sheet-overlay"><section class="ca-sheet" role="dialog" aria-modal="true" aria-label="施工一覧の編集" tabindex="-1"><div class="ca-sheet-grip" aria-hidden="true"></div>'+form+'</section></div>':form)+'<div class="ca-results" id="ca-results">'+caResults(p,e)+'</div><div class="actions"><button data-view="home">ホームに戻る</button></div>';
 }
