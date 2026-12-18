@@ -109,7 +109,7 @@ class Recovery(BrowserCase):
 
     def test_file_read_failure(self):
         self.load()
-        self.page.evaluate("File.prototype.arrayBuffer=async()=>{throw Error('injected')}")
+        self.page.evaluate("()=>{File.prototype.arrayBuffer=async()=>{throw Error('injected')}}")
         self.select(count_ui.fixture())
         self.assertTrue(self.page.is_visible("#restore-error"))
         self.assertIsNone(self.state())
@@ -118,7 +118,7 @@ class Recovery(BrowserCase):
         original = count_ui.fixture()
         self.load(original)
         self.select(count_ui.fixture(8))
-        self.page.evaluate("URL.createObjectURL=()=>{throw Error('injected')}")
+        self.page.evaluate("()=>{URL.createObjectURL=()=>{throw Error('injected')}}")
         self.page.click("[data-action=protect]")
         expect(self.page.locator("#restore-error")).to_be_visible()
         self.assertFalse(self.page.is_enabled("#saved-copy"))
@@ -237,6 +237,67 @@ class Recovery(BrowserCase):
         self.assertEqual(self.page.locator("#restore-file").count(), 0)
         self.assertEqual(self.field("itemName").input_value(), "未保存")
 
+    def test_undefined_record_is_not_an_empty_store(self):
+        self.page.evaluate("""async()=>{
+          const db=await new Promise(resolve=>{
+            const req=indexedDB.open('fortress-core');req.onsuccess=()=>resolve(req.result);
+          });
+          const tx=db.transaction('workspace','readwrite');
+          tx.objectStore('workspace').put(undefined,'state');
+          await new Promise(resolve=>tx.oncomplete=resolve);
+          db.close();
+        }""")
+        self.page.reload()
+        self.page.wait_for_selector('#status[data-state=error], #status[data-state=saved]')
+        self.assertTrue(self.page.is_disabled("#settings"))
+
+    def test_preview_same_totals_changed_contents_and_literal_name(self):
+        original = count_ui.fixture()
+        self.load(original)
+        other = count_ui.fixture(8)
+        for p in [other["projects"][0]["current"], other["projects"][0]["history"][0]["data"]]:
+            p["project"]["name"] = "<b>確認</b>"
+        self.select(other)
+        self.assertIn("内容が変わる現場 1 件", self.page.inner_text("#restore-preview"))
+        self.assertIn("<b>確認</b>", self.page.inner_text("#restore-preview"))
+        self.assertEqual(self.state(), original)
+
+    def test_edited_output_requires_consent_before_settings(self):
+        import quote_ui
+        self.load(quote_ui.fixture())
+        self.click("#nav [data-view=output]")
+        self.field("out-tax").select_option("exempt")
+        self.accept = False
+        self.click("#settings")
+        self.assertEqual(self.page.locator("#restore-file").count(), 0)
+        self.assertEqual(self.field("out-tax").input_value(), "exempt")
+
+    def test_ordinary_backup_failure_no_change(self):
+        original = count_ui.fixture()
+        self.load(original)
+        self.page.evaluate("()=>{URL.createObjectURL=()=>{throw Error('injected')}}")
+        self.page.click("[data-action=backup]")
+        expect(self.page.locator("#error")).to_be_visible()
+        self.assertEqual(self.state(), original)
+
+    def test_preview_abandoned_while_reading(self):
+        self.load()
+        self.page.evaluate("""()=>{
+          const read=File.prototype.arrayBuffer;
+          File.prototype.arrayBuffer=function(){
+            return new Promise(resolve=>window.finishRead=()=>resolve(read.call(this)));
+          }
+        }""")
+        self.page.set_input_files("#restore-file", file(count_ui.fixture()))
+        self.nav_home_and_reopen()
+        self.page.evaluate("()=>window.finishRead()")
+        self.assertEqual(self.page.locator("#restore-preview").count(), 0)
+        self.assertIsNone(self.state())
+
+    def nav_home_and_reopen(self):
+        self.click("#nav [data-view=home]")
+        self.click("#settings")
+
     def test_no_trial_import(self):
         self.page.route(URL+"?demo", lambda r: r.fulfill(body=HTML, content_type="text/html; charset=utf-8"))
         self.page.goto(URL+"?demo")
@@ -274,11 +335,14 @@ class OwnerBackup(field_e2e.FieldE2E):
         self.nav("output")
         self.field("out-tax").select_option("standard10")
         self.assertTrue(self.page.is_disabled("[data-out=html]"))
-        for rev in (77, 79):
+        for rev in (77, 78, 79):
             self.click("#settings")
             self.click("[data-action=history]")
             self.page.select_option("#revision", str(rev))
             self.click("[data-action=revision]")
+            if rev == 78:
+                self.assertEqual(self.page.inner_text("#profit"), "¥131,600")
+                continue
             self.code = "QA-02"
             self.check_home(field_e2e.SITES[1])
             self.quote(field_e2e.SITES[1], False)
@@ -287,9 +351,9 @@ class OwnerBackup(field_e2e.FieldE2E):
         after = self.state()["projects"]
         self.assertEqual([after[0], after[2]], [projects[0], projects[2]])
         self.assertEqual(after[1]["history"][:78], projects[1]["history"])
-        self.assertEqual([h["restoredFrom"] for h in after[1]["history"][78:]], [76, 77, 79])
+        self.assertEqual([h["restoredFrom"] for h in after[1]["history"][78:]], [76, 77, 78, 79])
         expected = projects[1]["current"]
-        expected["project"]["revision"] = 80
+        expected["project"]["revision"] = 81
         self.assertEqual(after[1]["current"], expected)
 
 

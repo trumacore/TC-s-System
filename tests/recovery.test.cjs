@@ -93,3 +93,41 @@ test('異常な現在版・復元元・重複ID・欠番は拒否し、保存済
     assert.deepEqual(await store.read(), valid);
   }
 });
+
+test('単独と数量連携の売上・材料・見積参照、マスター、削除済み履歴を往復', async () => {
+  const store = new api.FortressStore(new api.MemoryAdapter());
+  const p = api.newProject('両モード', 'p');
+  const material = {id:'m', name:'材料', capacityMl:4000, color:null, packageUnit:'缶',
+    purchasePrice:1000, priceBasis:'exclusive', taxCategory:'standard10', lossPercent:0};
+  p.calc.defaults = {depthMm:10, material, primer:null};
+  p.calc.manualDefaults = {depthMm:5, material:{...material, purchasePrice:2000}, primer:null};
+  p.counters.push({id:'a', projectId:'p', groupId:null, itemId:'i', itemName:'目地',
+    widthMm:10, mode:'linear', lengthMm:10000, count:2});
+  p.calc.manualLines.push({id:'b', itemName:'単独', widthMm:10, unit:'m', quantity:40});
+  for (const [mode, price] of [['linked',650], ['manual',500]]) {
+    api.switchSalesMode(p,mode);
+    p.sales = api.createSalesDraft(api.resolveSources(p).value, price, 'exclusive');
+    p.sales.lines[0].taxCategory = 'standard10';
+  }
+  const w = await store.create(p,0);
+  const draft = w.projects[0].current;
+  draft.calc.manualLines[0].quantity = 1;
+  await store.save(draft,1);
+  await store.create(api.newProject('削除', 'q'),2);
+  await store.deleteProject('q',3);
+  const saved = await store.upsertMaster({kind:'item', id:'m1', name:'品目', archived:false,
+    defaultMode:'linear'},4);
+  const other = new api.FortressStore(new api.MemoryAdapter());
+  await other.importBackup(await store.exportBackup(),0);
+  const restored = await other.restoreRevision('p',0,1);
+  assert.deepEqual(restored.deletedProjects,saved.deletedProjects);
+  assert.deepEqual(restored.masters,saved.masters);
+  const current = restored.projects[0].current;
+  for (const [mode,cost,net] of [['manual',2000,20000], ['linked',1000,13000]]) {
+    api.switchSalesMode(current,mode);
+    assert.equal(api.evaluateProject(current).value.materialCost.amount.value,cost);
+    const q = api.createQuote(current,{documentId:'test',createdAt:'2026-01-01T00:00:00Z',
+      lineRounding:'floor',taxRounding:'floor'});
+    assert.equal(q.value.net,net);
+  }
+});

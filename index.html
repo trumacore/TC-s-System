@@ -45,6 +45,10 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 #out-preview .detail-row>*{min-width:0;overflow-wrap:anywhere}
 .out-options{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0}.out-options summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:16px;font-weight:600}.out-options label{margin-bottom:10px}.out-lines .detail-row strong{text-align:left}.out-lines .detail-row>strong{text-align:right}.out-lines small{line-height:1.6}.out-lines .detail-row{font-size:16px}
 .status[data-state=pending]{position:sticky;top:0;z-index:3;background:var(--bg);color:var(--warn)}
+#restore-preview,#revision-preview{margin-top:16px;overflow-wrap:anywhere}
+#restore-preview h3,#revision-preview p{margin-bottom:8px}
+#restore-preview .ca-switch{margin-top:12px}
+#restore-file,#revision{min-width:0;max-width:100%}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
 <div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer>F-004 / QA <span>CORE 0.7.8 · APP 0.9.8</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
@@ -798,7 +802,27 @@ const storage_validation_js_1 = require("./storage-validation.js");
 class IndexedDbAdapter {
     db;
     constructor(name = 'fortress-core', factory = globalThis.indexedDB) { this.db = new Promise((resolve, reject) => { const req = factory.open(name, 1); req.onupgradeneeded = () => { req.result.createObjectStore('workspace'); }; req.onsuccess = () => { const db = req.result; db.onversionchange = () => db.close(); resolve(db); }; req.onerror = () => reject(req.error); req.onblocked = () => reject(new Error('Database upgrade blocked')); }); }
-    async read() { const db = await this.db; return new Promise((resolve, reject) => { const tx = db.transaction('workspace', 'readonly'); const req = tx.objectStore('workspace').get('state'); let value = null; req.onsuccess = () => { value = req.result === undefined ? null : req.result; }; tx.oncomplete = () => resolve(value); tx.onabort = () => reject(tx.error ?? new Error('Read aborted')); tx.onerror = () => reject(tx.error ?? req.error); }); }
+    async read() {
+        const db = await this.db;
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction('workspace', 'readonly');
+            const records = tx.objectStore('workspace');
+            const req = records.get('state');
+            let value = null;
+            req.onsuccess = () => {
+                if (req.result != null) { value = req.result; return; }
+                // get() alone cannot distinguish a missing key from stored undefined.
+                const key = records.getKey('state');
+                key.onsuccess = () => {
+                    if (key.result !== undefined)
+                        reject(new storage_validation_js_1.DataError('workspace', 'empty record'));
+                };
+            };
+            tx.oncomplete = () => resolve(value);
+            tx.onabort = () => reject(tx.error ?? new Error('Read aborted'));
+            tx.onerror = e => reject(tx.error ?? e.target.error);
+        });
+    }
     async compareAndSwap(expected, next) {
         (0, storage_validation_js_1.validateWorkspace)(next);
         const db = await this.db;
@@ -816,7 +840,9 @@ class IndexedDbAdapter {
                     if ((old === undefined ? null : old.generation) !== expected)
                         return;
                     matched = true;
-                    store.put(next, 'state');
+                    // A first write must never replace an unreadable existing key.
+                    if (expected === null) store.add(next, 'state');
+                    else store.put(next, 'state');
                 }
                 catch (e) {
                     failure = e;
@@ -825,7 +851,7 @@ class IndexedDbAdapter {
             };
             tx.oncomplete = () => resolve(matched);
             tx.onabort = () => reject(failure ?? tx.error ?? new Error('Write aborted'));
-            tx.onerror = () => reject(failure ?? tx.error ?? req.error);
+            tx.onerror = e => reject(failure ?? tx.error ?? e.target.error);
         });
     }
     async close() { (await this.db).close(); }
@@ -1344,6 +1370,7 @@ exports.encodeBackup = encodeBackup;
 exports.decodeBackup = decodeBackup;
 const storage_model_js_1 = require("./storage-model.js");
 const storage_validation_js_1 = require("./storage-validation.js");
+const { IndexedDbAdapter } = require('./indexeddb.js');
 class ConflictError extends Error {
     constructor() { super('Data changed; reload before saving'); this.name = 'ConflictError'; }
 }
@@ -1372,7 +1399,9 @@ class FortressStore {
         if (raw === null)
             return null;
         (0, storage_validation_js_1.validateWorkspace)(raw);
-        return structuredClone(raw);
+        // IDB get returns a private structured copy. Keep defensive copying
+        // for custom adapters that may return a reference to their own state.
+        return Object.getPrototypeOf(this.adapter) === IndexedDbAdapter.prototype ? raw : structuredClone(raw);
     }
     async read() { return (await this.readRaw()) ?? (0, storage_model_js_1.emptyWorkspace)(); }
     async mutate(expected, fn) {
@@ -1478,9 +1507,11 @@ class FortressStore {
         const previousBackup = raw === null ? null : encodeBackup(old);
         imported.generation = expected + 1;
         (0, storage_validation_js_1.validateWorkspace)(imported);
+        // As in mutate(), finish all fallible snapshot work before committing.
+        const result = { workspace: structuredClone(imported), previousBackup };
         if (!await this.adapter.compareAndSwap(raw === null ? null : expected, imported))
             throw new ConflictError();
-        return { workspace: structuredClone(imported), previousBackup };
+        return result;
     }
 }
 exports.FortressStore = FortressStore;
@@ -1500,7 +1531,7 @@ function decodeBackup(json) {
         throw new storage_validation_js_1.DataError('backup', 'unsupported format/version');
     const w = o.workspace;
     (0, storage_validation_js_1.validateWorkspace)(w);
-    return structuredClone(w);
+    return w; // JSON.parse already created an isolated graph.
 }
 
 },
@@ -1642,7 +1673,7 @@ function setStatus() {
  if(status.dataset.state!==state)status.dataset.state=state;
  if(status.textContent!==message)status.textContent=message;
 }
-function showError(e) { failed = true; error.hidden = false; error.textContent = e?.name === 'ConflictError' ? '別の画面でデータが更新されました。再読み込み後に操作してください。' : `処理できませんでした：${e?.message || e}`; const b = document.createElement('button'); b.textContent = '保存データを再読み込み'; b.dataset.action = 'reload'; error.append(b); setStatus(); }
+function showError(e) { failed = true; error.hidden = false; error.textContent = e?.name === 'ConflictError' ? '別の画面でデータが更新されました。再読み込み後に操作してください。' : e?.name==='QuotaExceededError'?'保存容量が不足しています。保存先を確認してください。' : `処理できませんでした：${e?.message || e}`; const b = document.createElement('button'); b.textContent = '保存データを再読み込み'; b.dataset.action = 'reload'; error.append(b); setStatus(); }
 function clearError() { failed = false; error.hidden = true; error.textContent = ''; }
 function selection() { if (!workspace.projects.some(r => r.current.project.id === activeId))
     activeId = workspace.projects[0]?.current.project.id ?? null; }
@@ -1665,12 +1696,173 @@ function projectList(w,selected){
  const deleted=trash.length?'<details class="panel project-trash"><summary>削除済みの現場（'+trash.length+'件）</summary>'+[...trash].reverse().map(x=>'<div class="project-trash-row"><strong>'+escape(x.current.project.name)+'</strong><button data-action="restore-project" data-id="'+escape(x.current.project.id)+'">復元</button></div>').join('')+'</details>':'';
  return '<div class="section-head"><h2>現場一覧</h2><button class="primary" data-action="create">＋ 新規現場</button></div><div class="list">'+items+'</div>'+deleted+'<div class="actions project-list-back"><button data-view="home">ホームに戻る</button></div>';
 }
+// Recovery state belongs to a single settings render. Never persist a file,
+// a confirmation, or an uncommitted operation in the workspace.
+let pendingRestore=null;
+function settingsScreen(record){
+ const backup='<section class="panel"><h3>保存とバックアップ</h3><p class="note">'+
+  (trial?'試用データはメモリ内のみ。再読み込みで消えます。復元は通常の保存環境で行ってください。':'このブラウザの端末内に保存しています。端末故障やデータ消去に備えて別の場所にも保管してください。')+
+  '</p><p id="storage-size" class="muted" hidden></p><div class="actions"><button data-action="backup">JSONバックアップを出力</button></div>'+
+  '<p class="note">内部原価・履歴も含む復旧用ファイルです。社外への共有は避け、保存先でファイルを確認してください。</p>'+
+  '<div class="actions"><button data-action="reload">保存データを再読み込み</button></div></section>';
+ const history=record?'<section class="panel"><h3>現場の編集履歴</h3><p>'+escape(record.current.project.name)+'</p><button data-action="history">履歴から復元</button></section>':'';
+ const restore='<section class="panel"><h3>バックアップから復元</h3>'+
+  '<p class="note">全現場・削除済み現場・全履歴・マスターをまとめて復元します。選択時は検証だけを行い、外部に送信しません。</p>'+
+  '<label>JSONファイルを選択<input id="restore-file" type="file" accept=".json,application/json"></label>'+
+  '<div id="file-result" aria-live="polite"></div></section>';
+ return '<div class="section-head"><h2>設定・データ</h2></div>'+backup+(trial?'':history+restore)+
+  '<section class="panel"><h3>今後の拡張</h3><p class="note">事業者・取引先管理、ユーザー認証、Input、クラウド同期は未実装。</p></section>'+
+  '<div class="actions"><button data-view="home">ホームに戻る</button></div>';
+}
+async function storageHint(el){
+ try{
+  if(!navigator.storage?.estimate)return;
+  const {usage,quota}=await navigator.storage.estimate();
+  if(!el.isConnected||!Number.isFinite(usage)||!Number.isFinite(quota))return;
+  el.textContent='サイト全体の使用量（参考） '+fmt(usage/1048576,1)+' MiB / '+fmt(quota/1048576,1)+' MiB。保存可能量の保証はありません。';
+  el.hidden=false;
+ }catch{} // No dependency on quota reporting.
+}
+function workspaceStats(w){
+ const trash=w.deletedProjects??[], all=[...w.projects,...trash];
+ return [w.projects.length,trash.length,all.reduce((sum,r)=>sum+r.history.length,0),w.masters.length];
+}
+function restorePreview(before,after,replace){
+ const a=workspaceStats(before),b=workspaceStats(after);
+ const comparison=['現場','削除済み','全履歴','マスター'].map((name,i)=>{
+  const unit=[' 件',' 件',' 版',' 件'][i];
+  return [name,fmt(a[i])+unit+' → '+fmt(b[i])+unit];
+ });
+ const incoming=new Map(after.projects.map(r=>[r.current.project.id,r]));
+ const missing=before.projects.filter(r=>!incoming.has(r.current.project.id));
+ const changed=before.projects.filter(r=>{
+  const next=incoming.get(r.current.project.id);
+  return next&&(r.history.length!==next.history.length||r.history.some((h,i)=>
+   index_js_1.canonical(h)!==index_js_1.canonical(next.history[i])));
+ });
+ const names=after.projects.slice(0,5).map(r=>escape(r.current.project.name)).join('、');
+ const guard=replace?'<p class="note warning">全置換の警告：端末内の全データを置き換えます。部分的な追加はできません。<br>内容が変わる現場 '+changed.length+' 件（履歴を含む）<br>一覧から消える現場 '+missing.length+' 件</p>'+
+  '<button data-action="protect">1. 現在の全データをバックアップ</button><p id="copy-status" class="note"></p>'+
+  '<label class="ca-switch">2. 保存先でバックアップを確認しました<input type="checkbox" id="saved-copy" disabled></label>':
+  '<p class="note">この端末の空の保存領域に復元します。</p>';
+ return '<div id="restore-preview"><h3>復元前の確認</h3><p>fortress-core-backup · 版 1</p><p class="muted">端末内 → ファイル</p>'+
+  rows(comparison)+'<p>復元する現場：'+(names||'なし')+(b[0]>5?' ほか':'')+'</p>'+guard+
+  '<div class="actions"><button data-action="cancel-import">キャンセル</button><button data-action="import" '+(replace?'disabled':'')+'>'+
+  (replace?'3. 全置換する':'復元する')+'</button></div></div>';
+}
+function resetRestore(){
+ pendingRestore=null;
+ $('file-result')?.replaceChildren();
+}
+function fileError(message){
+ const el=document.createElement('p');
+ el.id='restore-error';el.className='note warning';el.textContent=message;
+ $('file-result').append(el);
+}
+async function previewFile(input){
+ resetRestore();
+ const file=input.files[0];if(!file||trial||busy||counts)return;
+ input.disabled=true;
+ $('file-result').textContent='ファイルと保存データを確認中…';
+ try{
+  const json=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+  if(!input.isConnected)return;
+  const incoming=index_js_1.decodeBackup(json);
+  const raw=await store.readRaw();
+  if(!input.isConnected)return;
+  const before=raw??index_js_1.emptyWorkspace();
+  if(before.generation!==workspace.generation)throw new index_js_1.ConflictError();
+  $('file-result').innerHTML=restorePreview(before,incoming,raw!==null);
+  pendingRestore={json,before,replace:raw!==null,requested:false};
+ }catch(e){
+  if(!input.isConnected)return;
+  resetRestore();
+  fileError(e.name==='ConflictError'?'別の画面で更新されました。保存データを再読み込みしてください。':
+   'ファイルまたは保存データを読み取れません。形式・版・履歴を確認してください。復元は行っていません。');
+ }finally{input.disabled=false;}
+}
+main.addEventListener('click',e=>{
+ if(e.target.id==='restore-file'){resetRestore();e.target.value='';}
+});
+main.addEventListener('cancel',e=>{if(e.target.id==='restore-file')resetRestore();},true);
+main.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='restore-file')previewFile(t);
+ if(t.id==='saved-copy'&&pendingRestore)
+  main.querySelector('[data-action=import]').disabled=!pendingRestore.requested||!t.checked;
+ if(t.id==='revision')revisionPreview(current(),Number(t.value));
+});
+function historyScreen(record){
+ const reason={create:'作成',edit:'編集',restore:'復元'};
+ const entries=[...record.history].reverse().map(h=>{
+  const from=h.reason==='restore'?'（版 '+h.restoredFrom+' から）':'';
+  const label='版 '+h.revision+' · '+reason[h.reason]+from+' · '+new Date(h.savedAt).toLocaleString('ja-JP')+' · '+h.data.counters.length+' 項目';
+  return '<option value="'+h.revision+'">'+escape(label)+'</option>';
+ }).join('');
+ return '<div class="section-head"><h2>編集履歴</h2></div><section class="panel"><h3>'+escape(record.current.project.name)+'</h3>'+
+  '<label>確認する版（新しい順）<select id="revision">'+entries+'</select></label><div id="revision-preview"></div>'+
+  '<p class="note">この現場の数量・材料・単価・両計算モードの設定を選択した版に戻し、新しい履歴を追加します。過去の履歴は残ります。</p>'+
+  '<div class="actions"><button data-view="settings">戻る</button><button data-action="revision" disabled>この版を復元</button></div></section>';
+}
+function revisionPreview(record,rev){
+ const h=record.history[rev],p=h.data,e=summary({current:p}).e;
+ const same=rev===record.current.project.revision;
+ $('revision-preview').innerHTML='<p>'+escape(p.project.name)+' · 版 '+rev+(same?'（現在）':'')+'</p>'+
+  (e?caLength(e)+rows([['カウンター',p.counters.length+' 項目'],['単独明細',p.calc.manualLines.length+' 項目'],
+   ['売上（算出分）',caYen(e.estimate.revenue.amount)],[caProfitLabel(e),caYen(e.estimate.profit)]])+caScope(e):'<p>数量を確認できません。</p>');
+ main.querySelector('[data-action=revision]').disabled=busy||same||!e;
+}
+function restored(next){
+ workspace=next;
+ selection();remember();
+ tkDraft=tkGroup=tkJoint=caEditor=null;
+ caDirty=caCommonOpen=caGroupsOpen=false;
+ caExpanded.clear();formName='';view='home';
+}
+function recoveryClick(action){
+ if(trial||counts)return;
+ if(action==='history'&&view==='settings'&&current()){
+  view='history';render();return;
+ }
+ if(action==='revision'&&view==='history'){
+  const r=current(),rev=Number($('revision').value);
+  if(!r.history[rev]||rev===r.current.project.revision)return;
+  if(!confirm('「'+r.current.project.name+'」の版 '+rev+' を新しい履歴として復元しますか？'))return;
+  operation(async()=>restored(await store.restoreRevision(activeId,rev,workspace.generation)));
+  return;
+ }
+ const plan=pendingRestore;
+ if(!plan||view!=='settings')return;
+ if(action==='cancel-import'){resetRestore();$('restore-file').value='';return;}
+ if(action==='protect'&&plan.replace){
+  const check=$('saved-copy');
+  check.checked=false;check.disabled=true;plan.requested=false;
+  main.querySelector('[data-action=import]').disabled=true;
+  $('restore-error')?.remove();$('copy-status').textContent='';
+  try{
+   download(index_js_1.encodeBackup(plan.before));
+   plan.requested=true;check.disabled=false;
+   $('copy-status').textContent='ダウンロードを要求しました。保存できたことを端末の保存先で確認してください。';
+  }catch{fileError('バックアップ出力に失敗しました。全置換を停止しました。');}
+ }
+ if(action==='import'){
+  if(plan.replace&&(!plan.requested||!$('saved-copy').checked))return;
+  if(!confirm(plan.replace?'全置換の最終確認です。現在の全現場・削除済み現場・履歴・マスターをファイルの内容で置き換えますか？':'空の保存領域にファイルの全データを復元しますか？'))return;
+  pendingRestore=null;
+  operation(async()=>{
+   const result=await store.importBackup(plan.json,plan.before.generation,plan.replace);
+   activeId=null;restored(result.workspace);
+  });
+ }
+}
+
 function render() {
+    pendingRestore=null;
     setStatus();
     $('settings').disabled = busy || !workspace;
     $('nav').innerHTML = [['home', 'ホーム'], ['takeoff', '数量拾い'], ['calc', '材料・費用'], ['output', '出力']].map(([k, n]) => `<button data-view="${k}" ${busy || !workspace ? 'disabled' : ''} ${view === k ? 'aria-current="page"' : ''}>${icon(k)}${n}</button>`).join('');
     if (!workspace) {
-        main.innerHTML = '<div class="panel empty"><h2>現場データを読み込んでいます</h2><p class="muted">エラー時は上の再読み込みをお試しください。</p></div>';
+        main.innerHTML = failed?'<section class="panel"><h2>読み込みを停止しました</h2><p>通常のバックアップは作成できません。サイトデータを消去せず、他の画面での操作を止めてください。保存領域を読み取れる場合のみ、調査用の原データを退避できます。内部原価を含み、復元には使用できません。</p><button data-action="raw-copy">原データの退避を試す</button><p id="raw-status" role="status"></p></section>':'<div class="panel empty"><h2>現場データを読み込んでいます</h2><p class="muted">エラー時は上の再読み込みをお試しください。</p></div>';
         return;
     }
     const r = current(), p = r?.current;
@@ -1689,7 +1881,12 @@ function render() {
         main.innerHTML = `<div class="section-head"><h2>${view === 'create' ? '新規現場' : '現場名を編集'}</h2></div><section class="panel"><form class="form" id="project-form"><label>現場名<input id="project-name" name="name" required maxlength="120" autocomplete="off" placeholder="例：外壁改修工事" value="${escape(formName)}"></label><p class="muted">${view === 'create' ? '現場ごとに数量・材料・費用を管理します。' : '現場名のみ変更します。'}</p><div class="actions"><button type="button" data-view="home">キャンセル</button><button type="submit" class="primary">${view === 'create' ? '作成して保存' : '変更を保存'}</button></div></form></section>`;
     }
     else if (view === 'settings') {
-        main.innerHTML = `<div class="section-head"><h2>設定・データ</h2></div><section class="panel"><h3>保存方式</h3><p class="note">${trial ? '試用データはメモリ内のみ。再読み込みで消えます。' : 'IndexedDB（このブラウザ・このサイトの端末内領域）。端末故障やサイトデータ消去に備えてバックアップしてください。'}</p><div class="actions"><button data-action="backup">JSONバックアップを出力</button></div><p class="note">内部原価・履歴も含む復旧用ファイル。社外向けではありません。</p><div class="actions"><button data-action="reload">保存データを再読み込み</button></div></section><section class="panel"><h3>今後の拡張</h3><p class="note">事業者・取引先管理、ユーザー認証、Input、クラウド同期、バックアップ復元UIは未実装。</p></section><div class="actions"><button data-view="home">ホームに戻る</button></div>`;
+        main.innerHTML=settingsScreen(r);
+        if(!trial)storageHint($('storage-size'));
+    }
+    else if (view === 'history' && r) {
+        main.innerHTML=historyScreen(r);
+        revisionPreview(r,r.current.project.revision);
     }
     else {
         const m = modules.find(x => x[0] === view);
@@ -1767,10 +1964,12 @@ async function read() { if (busy)
     if (!store)
         store = new index_js_1.FortressStore(trial ? new index_js_1.MemoryAdapter() : new index_js_1.IndexedDbAdapter());
     workspace = await store.read();
+    if(view==='history')view='settings';
     selection();
     remember();
 }
 catch (e) {
+    workspace=null;
     showError(e);
 }
 finally {
@@ -1890,6 +2089,7 @@ function outRefresh(p,f,documentId='preview'){
 function outInput(e){
  const f=e.target.form,p=current()?.current;
  if(f?.id!=='out-form'||!p)return;
+ f.dataset.edited='true';
  if(e.target.name==='out-tax'){
   const individual=e.target.value==='keep';
   for(const label of f.querySelectorAll('[data-out-detail]'))label.hidden=!individual;
@@ -1899,7 +2099,40 @@ function outInput(e){
 }
 main.addEventListener('input',outInput);main.addEventListener('change',outInput);
 main.addEventListener('submit',e=>{if(e.target.id==='out-form')e.preventDefault();});
-function download(text) { const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = `tc-system-backup-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+function download(text, prefix='tc-system-backup', type='application/json', ext='json'){
+ const url=URL.createObjectURL(new Blob([text],{type}));
+ const a=document.createElement('a');
+ try{
+  a.href=url;a.download=prefix+'-'+new Date().toISOString().replaceAll(':','-')+'.'+ext;
+  document.body.append(a);a.click();
+ }finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+}
+async function rawCopy(button){
+ const label=$('raw-status');button.disabled=true;
+ try{
+  const raw=await store.adapter.read();
+  if(raw===null)throw Error();
+  const text=JSON.stringify({format:'tc-diagnostic-only',raw},(_,v)=>{
+   if(v===undefined||typeof v==='number'&&!Number.isFinite(v)||
+     v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)!==Object.prototype)throw Error();
+   return v;
+  });
+  download(text,'tc-diagnostic-only');
+  label.textContent='調査用JSONの保存を要求しました。保存先を確認してください。';
+ }catch{label.textContent='安全に退避できません。サイトデータを消去しないでください。';}
+ finally{button.disabled=false;}
+}
+function countNote(){
+ const p=counts.draft;
+ const lines=['未保存の操作メモ（復元用ではありません）','再試行後の再適用は二重計上になります。最新の保存内容と照合してください。',
+  p.project.name+' / 版 '+p.project.revision];
+ for(const op of counts.pending){
+  const c=p.counters.find(x=>x.id===op.id);
+  lines.push((c?.itemName??'不明')+' ['+op.id+'] '+(op.delta>0?'＋1':'−1'));
+ }
+ try{download(lines.join('\n'),'tc-unsaved','text/plain;charset=utf-8','txt');}
+ catch{error.append('メモを保存できません。画面の内容を控えてください。');}
+}
 
 let tkDraft=null, tkGroup=null, tkJoint=null;
 const tkModes=[['linear','直線'],['perimeter','開口周長'],['quantity','個数・数量'],['direct','延長を直接入力']];
@@ -2111,7 +2344,7 @@ function countFailure(e){
   error.append(line);
  }
  for(const button of main.querySelectorAll('.tk-step'))button.disabled=true;
- for(const [action,label] of [['count-retry','再試行'],['count-discard','未保存分を破棄して再読み込み']]){
+ for(const [action,label] of [['count-note','未保存の操作メモを退避'],['count-retry','再試行'],['count-discard','未保存分を破棄して再読み込み']]){
   const button=document.createElement('button');
   button.dataset.action=action;
   button.textContent=label;
@@ -2658,7 +2891,8 @@ document.addEventListener('click', e => {
  if(counts){
   if(counts.recovering)return;
   if(failed){
-   if(d.action==='count-retry'||d.action==='count-discard')recoverCounts(d.action==='count-discard');
+   if(d.action==='count-note')countNote();
+   else if(d.action==='count-retry'||d.action==='count-discard')recoverCounts(d.action==='count-discard');
    else error.scrollIntoView({block:'center'});
   }else if(d.tk==='plus'||d.tk==='minus'){
    tkCount(d.id,d.tk==='plus'?1:-1);
@@ -2670,11 +2904,19 @@ document.addEventListener('click', e => {
   return;
  }
  if(busy)return;
+ if(d.action==='raw-copy'&&!workspace&&!trial){rawCopy(b);return;}
+ if(d.view==='settings'&&$('out-form')?.dataset.edited&&!confirm('今回の出力用の入力内容を破棄して設定を開きますか？'))return;
+ if(d.view==='settings'&&(tkDraft||tkGroup!==null||tkJoint||caDirty||caEditor||view==='create'||view==='rename')){
+  window.alert('編集中の内容を保存またはキャンセルしてから設定を開いてください。');return;
+ }
  if(d.action==='app-update'){appUpdate();return;} if (d.action === 'reload') {
     if(!tkDiscard())return; read();
     return;
 } if (!workspace)
     return;
+if(['history','revision','protect','cancel-import','import'].includes(d.action)){
+ recoveryClick(d.action);return;
+}
 if(d.action==='delete-project'||d.action==='restore-project'){
  const deleting=d.action==='delete-project', list=deleting?workspace.projects:(workspace.deletedProjects??[]);
  const record=list.find(x=>x.current.project.id===d.id);if(!record)return;
