@@ -262,6 +262,48 @@ class Recovery(BrowserCase):
         self.assertIn("<b>確認</b>", self.page.inner_text("#restore-preview"))
         self.assertEqual(self.state(), original)
 
+    def master_fixture(self):
+        data = count_ui.fixture()
+        defaults = copy.deepcopy(data["projects"][0]["current"]["calc"]["defaults"]["material"])
+        self.assertEqual(defaults["purchasePrice"], 900)
+        data["masters"] = [dict(id="m1", name="検証用材料", kind="material",
+                                archived=False, defaults=defaults)]
+        return data
+
+    def check_master_preview(self, original, incoming, expected, name):
+        self.load(original)
+        self.select(incoming)
+        text = self.page.inner_text("#restore-preview")
+        self.assertIn("マスター差分", text)
+        self.assertIn(expected, text)
+        self.assertIn("内容が変わる現場 0 件", text)
+        self.assertTrue(self.page.is_disabled("[data-action=import]"))
+        self.assertEqual(self.state(), original)
+        shot(self.page, name)
+        self.click("[data-action=cancel-import]")
+        self.assertEqual(self.state(), original)
+
+    def test_master_price_only(self):
+        original = self.master_fixture()
+        incoming = copy.deepcopy(original)
+        incoming["masters"][0]["defaults"]["purchasePrice"] = 1200
+        self.check_master_preview(original, incoming, "追加0件 / 変更1件 / 削除0件", "master-price")
+
+    def test_master_identical(self):
+        original = self.master_fixture()
+        self.check_master_preview(original, original, "追加0件 / 変更0件 / 削除0件", "master-same")
+
+    def test_master_mixed_ids_and_reordering(self):
+        original = self.master_fixture()
+        item = dict(kind="item", name="同名品目", defaultMode="linear", archived=False)
+        original["masters"].extend(dict(item, id=k) for k in ("a", "b", "c"))
+        incoming = copy.deepcopy(original)
+        material, a = incoming["masters"][:2]
+        material["defaults"] = dict(reversed(list(material["defaults"].items())))
+        a["archived"] = True
+        incoming["masters"] = [dict(item, id="new"), a, material]
+        self.check_master_preview(original, incoming, "追加1件 / 変更1件 / 削除2件", "master-mixed")
+
     def test_edited_output_requires_consent_before_settings(self):
         import quote_ui
         self.load(quote_ui.fixture())
