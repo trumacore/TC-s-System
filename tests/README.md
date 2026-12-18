@@ -229,3 +229,57 @@ CHROMIUM_PATH=/usr/bin/chromium python -B tests/cost_ui.py
 個数明細は従来の除外状態をスイッチの初期値に反映する。除外を解除して空欄で保存した場合は未算出のまま保持する。0 mlを指定した場合とは区別する。QA-02では明示的に除外を選択してから500 mlを同時入力し、保存エラーを確認した後に空欄へ戻す。
 
 画面証拠は390×844のタッチ対応Chromiumで取得する。縦長の全画面キャプチャでは固定ナビが明細を覆わないよう、撮影時のみナビを文末に置く。矛盾入力のダイアログは通常の表示で撮影する。操作時はアプリの標準スタイルを使用する。
+
+## F-005　データ保護・履歴復元と保存性能
+
+APP 0.9.8 / CORE 0.7.8、バックアップ形式 `fortress-core-backup` version 1。F-004当時のテスト専用復元ページは既存回帰用に残す。F-005では設定画面の新しい復元操作を独立に検証する。全試験は合成データ、独立したChromiumのブラウザーコンテキスト、390×844で実行。検証用URLにはローカルのHTMLを応答し、それ以外の通信は遮断する。業務データや本番のブラウザーを使わない。
+
+### 実行手順
+
+既存のPython / Playwright環境を使用。成果物ブランチをマージせず、F-004の固定コミットからテスト用JSONだけを読み出す。取得済みの場合は最初のfetchを省略できる。作業ディレクトリ名は未使用のものを指定する。
+
+```sh
+git fetch origin codex/f-004-evidence
+mkdir ../f5-run
+git show c3607295ab7b554e518f4b02eacdf18c19f07e1b:qa/f004/backup.json > ../f5-run/backup.json
+export F004_BACKUP=../f5-run/backup.json
+sha256sum "$F004_BACKUP"
+export CHROMIUM_PATH=/usr/bin/chromium
+node tests/core.test.cjs
+node tests/recovery.test.cjs
+python -B tests/quantity_ui.py
+python -B tests/count_ui.py
+python -B tests/quote_ui.py
+python -B tests/cost_ui.py
+QA_DIR=../f5-run/qa python -B tests/field_e2e.py
+PROOF=../f5-run/shots python -B tests/recovery_ui.py
+python -B tests/storage_bench.py ../f5-run/timing.csv
+git diff --check origin/main...HEAD
+```
+
+固定JSONのSHA-256は `bf399478a1aea64ffd3f3fd9c1bf768bb33b0cb9068a52312f0babcbfcac3611`。履歴は23＋78＋11の112版。新規作成のE2Eは別に実行する。通常UI試験では固定JSONを空の保存先に復元し、再起動後に3現場を逆順に開き、数量・費用・見積のHTML/明細CSV・非公開項目の除外を従来の判定で照合する。QA-02の版76→77→78→79を順に復元し、新規版78〜81を追加。除外範囲・差額131,600円と見積停止、確定後の差額135,600円（参考プライマーを含む概算）と見積178,860円を検証する。他現場と復元前の全履歴は一致する必要がある。
+
+### 修正前の再現
+
+```sh
+git worktree add --detach ../tc-before-f005 efb4a7dec1c3d20193a7a54042e4d5b2dff262f6
+cd ../tc-before-f005
+node tests/recovery.test.cjs
+python -B tests/recovery_ui.py Recovery.test_empty_preview_cancel_confirm_double_click Recovery.test_invalid_history_freezes_and_allows_raw_copy Recovery.test_read_failure_stops_stale_screen Recovery.test_history_cancel_conflict_and_deleted Recovery.test_no_trial_import
+python -B tests/recovery_ui.py Recovery.test_indexeddb_read_avoids_extra_workspace_copy Recovery.test_unsaved_edit_cannot_open_import
+python -B tests/storage_bench.py ../f5-run/before.csv
+```
+
+先行版では復元結果の複製失敗を注入するとエラー後も置換が確定していた。再読込失敗で古い画面を操作できた。通常の復元・履歴UIはなく、設定を開くと編集中の項目が消え、読込済みの全履歴をもう一度複製していた。復元前後で各スイートの失敗件数や測定条件を混同しない。障害試験は意図的な例外やトランザクションのabortで行い、実端末の容量を使い切らない。
+
+### 復元と失敗時の扱い
+
+- 設定でJSONを選ぶと形式・版・現場・削除済み・履歴・マスターを検証して比較する。選択だけで保存しない。復元は全置換。空の環境でも確認が必要。既存データがあれば事前出力後に保存先を自分で確認し、チェックを入れ、全置換を確認する。ブラウザーからは実際の保存完了を判定できない。
+- 競合時は復元を自動再試行しない。最新データを読み直して対象と差分を再確認する。履歴からの復元は選択中の現場に新しい版を追加する。削除済み現場は現場一覧から戻してから履歴を開く。
+- 読込異常時は書込を停止する。サイトデータを消さない。JSONで表現できる読取可能な原データは調査用に退避できる場合がある。これは通常バックアップではなく復元できない。破損・読取不能・容量不足などでは退避も失敗し得る。原価や履歴を含むため取扱いに注意する。
+- 未保存のカウントはタブ内にしかない。操作メモは未保存分の順番を確認するためのテキストで、再取込機能はない。再試行済みの操作を二重に入力しない。OSによるタブ破棄や強制終了時の完全な復旧は保証できない。
+- 検証環境の配信にはオーナーの別途承認が必要。承認後に本番と別のHTTPS origin、空の保存領域、通常モードでのみ検証する。別パスやファイルの直接表示は代用にならない。実機iPhone/Safari、オフライン再起動、OS強制終了、実容量は未検証。
+
+### 性能の読み方
+
+`storage_bench.py` は1現場×2明細×1/201/1001版と10現場×各50明細×各1/11/51版を各3回、新しいブラウザーコンテキストで測る。起動は再読み込みの開始から保存済み表示の検知まで。保存は先頭のカウンターを1増やした後のStore.save、バックアップはJSON生成完了、復元は接続済みの別の空DBへのimportBackup完了まで。保存値1001、履歴の1版増加、復元した全現場の一致を毎回検査する。ファイル選択・人の確認時間・OSのファイル保存時間は含まない。全件検証と複製は入力時のワークスペースで個別に測定し、保存時間に加算しない。bytesは入力ワークスペースの空白なしJSON、backup_bytesは保存後の整形済みバックアップのUTF-8バイト数。いずれもIndexedDBの物理使用量ではない。試験用データの名前・ID等は連続カウント試験と異なる。実クリック間隔と保存件数は従来のcount_ui.pyでも検証する。
