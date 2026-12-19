@@ -82,6 +82,37 @@ class QuoteUI(BrowserCase):
         self.click("[data-ca=cancel]")
         return names
 
+    def test_tax_warning_finds_unset_detail_without_losing_recipient(self):
+        seed = fixture(taxes=("standard10", "unspecified"))
+        self.load(seed)
+        self.click("#out-form details:not([data-out-lines]) summary")
+        self.field("out-recipient").fill("試験用宛先")
+        self.click("#out-preview [data-check=quote-tax]")
+        self.assertEqual(self.page.evaluate("document.activeElement.name"), "out-tax")
+        self.field("out-tax").select_option("keep")
+        self.click("[data-out-lines] summary")
+        self.click("#out-preview [data-check=quote-tax]")
+        self.assertEqual(self.page.evaluate("document.activeElement.name"), "out-tax-1")
+        self.assertEqual(self.field("out-recipient").input_value(), "試験用宛先")
+        self.assertEqual(self.dialogs, [])
+        self.blocked()
+        self.assertEqual(self.state(), seed)
+
+    def test_price_warning_requires_consent_to_leave_quote(self):
+        seed = fixture()
+        seed["projects"][0]["current"]["sales"]["lines"][1]["unitPrice"] = None
+        self.load(seed)
+        self.click("[data-out-lines] summary")
+        self.field("out-name-1").fill("編集中の名前")
+        self.accept = False
+        self.click("#out-preview [data-check=sales]")
+        self.assertIn("破棄", self.dialogs[-1])
+        self.assertEqual(self.field("out-name-1").input_value(), "編集中の名前")
+        self.accept = True
+        self.click("#out-preview [data-check=sales]")
+        self.assertEqual(self.page.evaluate("document.activeElement.name"), "ca-sale-1")
+        self.assertEqual(self.state(), seed)
+
     def test_manual_rename(self):
         self.load(fixture("manual"), "calc")
         self.click(".ca-line summary")

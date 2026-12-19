@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | F-006A</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.10</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -44,14 +44,22 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 .out-line{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
 #out-preview .detail-row>*{min-width:0;overflow-wrap:anywhere}
 .out-options{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0}.out-options summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:16px;font-weight:600}.out-options label{margin-bottom:10px}.out-lines .detail-row strong{text-align:left}.out-lines .detail-row>strong{text-align:right}.out-lines small{line-height:1.6}.out-lines .detail-row{font-size:16px}
-.status[data-state=pending]{position:sticky;top:0;z-index:3;background:var(--bg);color:var(--warn)}
+.status[data-counting]:before{background:var(--muted)}
+.status[data-state=pending]:not([data-counting]):before{background:var(--warn)}
+.status[data-state=pending][data-waiting]{position:sticky;top:0;z-index:3;background:var(--bg);color:var(--warn)}
+.ca-checks{display:grid;gap:6px;margin:10px 0 2px;grid-template-columns:minmax(0,1fr)}
+.ca-check,.ca-why{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--warn);font-size:14px;line-height:1.45;overflow-wrap:anywhere;min-height:44px;width:100%;text-align:left}
+.ca-check{background:#e9bc7e0c;border:1px solid #806c52;padding:10px 12px}
+.ca-check:after,.ca-why:after{content:"";width:7px;height:7px;border-right:2px solid;border-top:2px solid;transform:rotate(45deg);flex:none;margin-right:3px}
+.ca-why{background:none;border:0;justify-content:center;font-weight:500;padding:4px 8px}
+.ca-target,#ca-stale:focus{outline:2px solid var(--warn);outline-offset:3px}
 #restore-preview,#revision-preview{margin-top:16px;overflow-wrap:anywhere}
 #restore-preview h3,#revision-preview p{margin-bottom:8px}
 #restore-preview .ca-switch{margin-top:12px}
 #restore-file,#revision{min-width:0;max-width:100%}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer>F-006A <span>CORE 0.7.8 · APP 0.9.9</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.10</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
 </script><script>(()=>{'use strict';const modules={"dist/calc.js":function(require,module,exports){
 "use strict";
@@ -1661,11 +1669,30 @@ const paths = { home: '<path d="m3 11 9-8 9 8M5 9v12h14V9M9 21v-8h6v8"/>', takeo
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[k]}</svg>`;
 const modules = [['takeoff', '数量拾い', 'TAKEOFF', '長さ・個数を数える'], ['calc', '材料・費用', 'CALC', '必要な材料と費用を確認'], ['output', '出力', 'OUTPUT', '共通売上・出力データの確認']];
 function current() { return workspace?.projects.find(r => r.current.project.id === activeId); }
+function counterStatus(){
+ return trial?'試用モード｜再読み込みでリセット（端末保存なし）':'端末内保存 · '+(navigator.onLine?'オンライン':'オフライン');
+}
 function setStatus() {
+ // Never report "saved" for an in-flight write. Only promote a slow queue to a banner.
+ status.toggleAttribute('data-counting',view==='takeoff'&&!failed&&!trial);
+ status.toggleAttribute('data-waiting',!!counts?.waiting);
+ status.setAttribute('aria-busy',String(!!counts&&!counts.waiting));
  if(counts){
   status.dataset.state=failed?'error':'pending';
   const action=failed?'保存できません':counts.recovering?'確認中':counts.after?'保存後に操作します':'保存中';
-  status.textContent=(trial?'試用モード · ':'')+'未保存 '+counts.pending.length+' 件 · '+action;
+  const pending=(trial?'試用モード · ':'')+'未保存 '+counts.pending.length+' 件 · '+action;
+  if(failed||counts.waiting)status.textContent=pending;
+  else{
+   const progress=document.createElement('span');
+   progress.hidden=true;
+   progress.textContent=pending;
+   status.replaceChildren(counterStatus(),progress);
+  }
+  return;
+ }
+ if(view==='takeoff'&&!busy&&!failed&&workspace){
+  status.dataset.state=trial?'demo':'saved';
+  status.textContent=counterStatus();
   return;
  }
  const state=failed?'error':trial?'demo':busy?'busy':workspace?'saved':'busy';
@@ -1823,7 +1850,7 @@ function revisionPreview(record,rev){
  const same=rev===record.current.project.revision;
  $('revision-preview').innerHTML='<p>'+escape(p.project.name)+' · 版 '+rev+(same?'（現在）':'')+'</p>'+
   (e?caLength(e)+rows([['カウンター',p.counters.length+' 項目'],['単独明細',p.calc.manualLines.length+' 項目'],
-   ['売上（算出分）',caYen(e.estimate.revenue.amount)],[caProfitLabel(e),caYen(e.estimate.profit)]])+caScope(e):'<p>数量を確認できません。</p>');
+   ['売上（算出分）',caYen(e.estimate.revenue.amount)],[caProfitLabel(e),caYen(e.estimate.profit)]])+caScope(caReview(p,e)):'<p>数量を確認できません。</p>');
  main.querySelector('[data-action=revision]').disabled=busy||same||!e;
 }
 function restored(next){
@@ -1882,7 +1909,7 @@ function render() {
     const r = current(), p = r?.current;
     const s = r ? summary(r) : null;
     if (view === 'home') {
-        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p>${caHome(s.e)}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場を作成してください</h2><p class="muted">現場ごとに数量・材料・費用を管理します。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}</div><p class="note"></p>`;
+        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p>${caHome(p,s.e)}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場を作成してください</h2><p class="muted">現場ごとに数量・材料・費用を管理します。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}</div><p class="note"></p>`;
     }
     else if (view === 'takeoff') { main.innerHTML = tkScreen(p,s?.a); }
     else if (view === 'calc') { main.innerHTML = caScreen(p,s?.e); }
@@ -2036,8 +2063,20 @@ function outMessage(r){
  if(r.status==='invalid')return '金額・数量または端数処理を確認してください。';
  return '施工単価・数量を設定すると見積書を作成できます。';
 }
-function outPreview(r){
- if(r.status!=='ok')return '<p class="note warning">'+escape(outMessage(r))+'</p>';
+function outPreview(r,p){
+ if(r.status!=='ok'){
+  const text=outMessage(r);
+  if(r.fields?.includes('taxCategory'))return caCheckButton({text,target:'quote-tax'});
+  const e=index_js_1.evaluateProject(p).value;
+  if(e){
+   const quantity=caQuantityChecks(p,e)[0];
+   if(quantity)return caCheckButton(quantity);
+   const i=e.sales.lines.findIndex(l=>l.unitPrice==null);
+   const field=r.fields?.includes('commonPriceBasis')?'ca-sales-basis':i>=0?'ca-sale-'+i:null;
+   if(field||r.fields?.includes('salesCoverage'))return caCheckButton({text,target:'sales',field});
+  }
+  return '<p class="note warning">'+escape(text)+'</p>';
+ }
  const q=r.value,taxes=index_js_1.quoteTaxLabels;
  const yen=n=>'¥'+fmt(n,0);
  const lines=q.lines.map(l=>{
@@ -2107,7 +2146,10 @@ function outClick(d){
 // Preview and download use one validated snapshot, including at midnight in Japan.
 function outRefresh(p,f,documentId='preview'){
  const r=outMake(p,f,{documentId,createdAt:new Date().toISOString()});
- $('out-preview').innerHTML=outPreview(r);
+ // Blurring an input can fire change between pointerdown and click.
+ // Keep an unchanged warning button mounted so the first tap reaches it.
+ const preview=$('out-preview'),html=outPreview(r,p);
+ if(preview.innerHTML!==html)preview.innerHTML=html;
  for(const b of f.querySelectorAll('[data-out]'))b.disabled=r.status!=='ok';
  $('out-status').hidden=true;
  return r;
@@ -2281,7 +2323,7 @@ function tkScreen(p,a){
  const top='<div class="section-head"><h2>数量拾い</h2><span class="mono">TAKEOFF</span></div>';
  if(!p)return top+'<section class="panel empty"><p>先に現場を作成してください。</p><button class="primary" data-action="create">＋ 新規現場</button></section>';
  const totals='<div class="value result"><span data-tk-total-length>'+ (a?escape(fmt(a.totalLengthM)):'未算出')+'</span> <span class="unit" data-tk-total-unit '+(a?'':'hidden')+'>m</span></div><div data-tk-other-totals>'+tkOtherTotals(a)+'</div>';
- const head='<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted" data-tk-total-label>総施工延長'+(a&&!a.complete?'（暫定）':'')+'</p>'+totals+'<p class="warning note" data-tk-incomplete '+(a&&!a.complete?'':'hidden')+'>未確定の項目があります。</p>'+'<p class="muted">'+p.counters.length+' 項目</p><div class="actions"><button class="primary" data-tk="new">＋ 項目追加</button><button data-tk="group">＋ グループ追加</button></div></section>';
+ const head='<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted" data-tk-total-label>総施工延長'+(a&&!a.complete?'（暫定）':'')+'</p>'+totals+'<div data-tk-incomplete '+(a&&!a.complete?'':'hidden')+'>'+caCheckList(tkQuantityChecks(p,a))+'</div>'+'<p class="muted">'+p.counters.length+' 項目</p><div class="actions"><button class="primary" data-tk="new">＋ 項目追加</button><button data-tk="group">＋ グループ追加</button></div></section>';
  const gf=tkGroup!==null?'<section class="panel tk-editor"><h3>施工グループ追加</h3><form class="form" id="tk-group">'+tkInput('グループ名','groupName',tkGroup,'required maxlength="120" placeholder="例：2階 北面"')+'<div class="actions"><button type="button" data-tk="cancel">キャンセル</button><button class="primary" type="submit">作成</button></div></form></section>':'';
  return top+head+(tkDraft&&tkDraft.bottomGroup===undefined?tkForm(p,tkDraft):'')+gf+[{id:null,name:'未分類'},...p.groups].map(g=>{
  const cs=p.counters.filter(c=>c.groupId===g.id);if(g.id===null&&!cs.length&&p.groups.length)return '';
@@ -2325,7 +2367,9 @@ function tkCount(id,delta){
  catch(e){window.alert(e.message);return;}
  const first=!counts;
  if(first){
-  counts={draft,pending:[],after:null,recovering:false};
+  counts={draft,pending:[],after:null,recovering:false,waiting:false};
+  const queue=counts;
+  queue.timer=setTimeout(()=>{if(counts===queue){queue.waiting=true;setStatus();}},800);
   busy=true;
   clearError();
   window.addEventListener('beforeunload',warnPendingCounts);
@@ -2340,6 +2384,7 @@ function tkCount(id,delta){
 }
 function finishCounts(refresh){
  const after=counts.after;
+ clearTimeout(counts.timer);
  counts=null;
  busy=false;
  window.removeEventListener('beforeunload',warnPendingCounts);
@@ -2361,6 +2406,8 @@ async function saveCounts(){
  finishCounts(false);
 }
 function countFailure(e){
+ clearTimeout(counts.timer);
+ counts.waiting=true;
  counts.after=null;
  counts.recovering=false;
  failed=true;
@@ -2512,9 +2559,10 @@ function caPriceBasis(f,prev){
  if(!['exclusive','inclusive','unspecified'].includes(basis))throw Error('税区分を確認してください。');
  return {priceBasis:basis,taxCategory:prev?.taxCategory??'standard10'};
 }
+const caBasisHelp='<small>区分を変えても金額は自動換算されません。</small>';
 function caBasisField(basis){
  const selected=basis??'exclusive';
- return '<label>金額<select name="ca-basis">'+[['exclusive','税抜'],['inclusive','税込'],['unspecified','未指定']].map(([v,n])=>'<option value="'+v+'" '+(selected===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+ return '<label>金額の区分（合計に必要）<select name="ca-basis">'+[['exclusive','税抜'],['inclusive','税込'],['unspecified','未指定']].map(([v,n])=>'<option value="'+v+'" '+(selected===v?'selected':'')+'>'+n+'</option>').join('')+'</select>'+caBasisHelp+'</label>';
 }
 function caPoolPrice(p,id,f){
  const r=index_js_1.evaluateProject(p);const pool=r.status==='ok'?r.value.materialPools.find(x=>x.poolId===id):null;
@@ -2558,7 +2606,7 @@ function caExpense(p,category,id,f,newId){
  p.calc[key]=id?list.map(x=>x.id===id?cost:x):[...list,cost];return p;
 }
 function caYen(r){return r?.status==='ok'?'¥'+fmt(r.value,2):result(r);}
-function caPriceLabel(n,b){return n==null?'単価未設定':'¥'+fmt(n,2)+(b==='inclusive'?'（税込）':b==='exclusive'?'（税抜）':'');}
+function caPriceLabel(n,b){return n==null?'単価未設定':'¥'+fmt(n,2)+'（'+caBasisName(b)+'）';}
 function caExpenseSection(p,e,k,label){
  const enabled=e.features[k],costs=index_js_1.calcCostLines(p).filter(x=>x.category===k);
  let h='<section class="panel ca-expenses"><label class="ca-switch">'+label+'<input type="checkbox" role="switch" data-ca-feature="'+k+'" '+(enabled?'checked':'')+'></label>';
@@ -2578,56 +2626,157 @@ function caLength(e,home=false){
 function caProfitLabel(e){
  return e.estimate.partial||e.estimate.reference||!e.features.primer||e.primerCost.amount.status!=='ok'?'概算利益':'予定利益';
 }
-function caScope(e){
- const notes=[],v=e.estimate,i=e.issues;
- const names=keys=>e.rows.filter(l=>keys.includes(l.key)).map(l=>l.name).join('、');
- if(!e.source.complete)notes.push('未確定の数量があります。');
- if(v.revenue.partial){
-  const missing=e.sales.lines.filter(l=>l.amount.status!=='ok').map(l=>l.name);
-  notes.push('未設定の施工金額は含みません。'+(missing.length?'対象：'+missing.join('、'):''));
+// Only annotate evaluated results. No tax conversion, new prices or implicit edits.
+function caBasisName(b){return b==='inclusive'?'税込':b==='exclusive'?'税抜':'区分未指定';}
+function caCheckButton(check,label=check.text,inline=false){
+ const {target,field,id,category}=check;
+ return '<button type="button" class="'+(inline?'ca-why':'ca-check')+'" data-check="'+target+'" data-field="'+escape(field??'')+'"'+
+  (id!=null?' data-id="'+escape(id)+'"':'')+(category?' data-category="'+escape(category)+'"':'')+
+  (inline?' aria-label="'+escape(label+'、'+check.text)+'"':'')+'>'+escape(label)+'</button>';
+}
+function caCheckList(list){
+ if(!list.length)return '';
+ const buttons=items=>'<div class="ca-checks">'+items.map(x=>caCheckButton(x)).join('')+'</div>';
+ return list.length<=3?buttons(list):buttons(list.slice(0,2))+
+  '<details class="out-options"><summary>ほかの確認項目（'+(list.length-2)+'件）</summary>'+buttons(list.slice(2))+'</details>';
+}
+function caQuantityChecks(p,e){
+ if(e.source.mode==='manual')return e.rows.filter(l=>l.quantity==null).map(l=>({
+  text:l.name+'の施工数量が未設定です',target:'manual',field:'ca-quantity',id:l.sourceIds[0]
+ }));
+ return tkQuantityChecks(p,e.source.takeoff);
+}
+function tkQuantityChecks(p,a){
+ return (a?.issues??[]).map(x=>{
+  const c=p.counters.find(c=>c.id===x.counterId);
+  return {text:(c?.itemName??'項目')+'の寸法・数量を確認してください',target:'takeoff',field:x.fields[0],id:x.counterId};
+ });
+}
+function caReview(p,e){
+ const cost=[],sales=[],notes=[],priced=[],issues=e.issues,v=e.estimate;
+ const manual=e.source.mode==='manual';
+ function add(text,target,field,id,category){
+  cost.push({text,target,field,id,category});
  }
- if(i.conflictingQuantity.length)notes.push('使用量と除外が同時に指定されています。材料条件を確認してください：'+names(i.conflictingQuantity));
- if(i.excludedQuantity.length)notes.push('個数の材料費は対象外：'+names(i.excludedQuantity));
- if(i.omittedQuantity.length)notes.push('個別使用量未設定：'+names(i.omittedQuantity));
- if(i.missingSeal.length)notes.push('材料未設定：'+names(i.missingSeal));
- const fields={widthMm:'幅',depthMm:'深さ',lengthM:'延長',quantity:'数量',mlPerUnit:'個別使用量'};
- for(const pool of e.materialPools){
-  for(const row of pool.omitted??[])notes.push(names([row.key])+'：'+row.fields.map(k=>fields[k]??'材料条件').join('・')+'未確定分は含みません。');
-  if(pool.purchasePrice==null)notes.push(pool.cost.status==='invalid'?'材料の仕入条件を確認してください。':'材料の仕入単価未設定。');
-  if(pool.capacityMl==null)notes.push('材料容量未設定。');
+ function price(label,basis,amount,target,id,category){
+  if(amount.status!=='ok')return;
+  const check={target,id,category,field:'ca-basis'};
+  if(basis==='unspecified')cost.push({...check,text:label+'の税込・税抜が未指定です'});
+  else priced.push({...check,label,basis});
  }
+ if(issues.relevantStale.length)add('変更・削除した項目の個別設定が残っています','stale');
+ cost.push(...caQuantityChecks(p,e));
+ for(const l of e.rows){
+  const {key,name,settings,sourceIds}=l,over=p.calc.overrides.find(o=>o.aggregateKey===key)?.settings;
+  if(issues.conflictingQuantity.includes(key))add(name+'の使用量と除外が同時に指定されています','row','ca-ml-unit',key);
+  if(issues.omittedQuantity.includes(key))add(name+'：個別使用量未設定','row','ca-ml-unit',key);
+  if(issues.missingSeal.includes(key)||(settings.material?.capacityMl===null&&!issues.excludedQuantity.includes(key)&&!issues.omittedQuantity.includes(key)&&!issues.conflictingQuantity.includes(key))){
+   const individual=over?.material!==undefined||l.materialSpec?.type!=null;
+   add(individual?name+'の材料容量が未設定です':'共通材料の容量が未設定です',individual?'row':'common','ca-cap',individual?key:null);
+  }
+  if(l.unit!=='m')continue;
+  if(l.widthMm==null){
+   const text=name+'：幅未確定分は含みません。';
+   if(manual)add(text,'manual','ca-width',sourceIds[0]);
+   else for(const id of sourceIds){
+    const c=p.counters.find(x=>x.id===id),group=p.groups.find(g=>g.id===c?.groupId);
+    add((group?group.name+' / ':'')+text,'takeoff','widthMm',id);
+   }
+  }
+  if(settings.depthMm==null){
+   if(manual)add(name+'の目地深さが未設定です','manual','ca-depth',sourceIds[0]);
+   else if(over?.depthMm!==undefined)add(name+'の目地深さが未設定です','row','ca-depth',key);
+   else add('共通の目地深さが未設定です','common','ca-depth');
+  }
+ }
+ for(const x of e.materialPools){
+  const label=e.materialPools.length===1?'シーリング材':caPoolName(e,x);
+  const amount=x.known?.cost??x.cost;
+  if(x.cost.fields?.includes('priceConflict'))add(label+'の仕入条件が一致しません','price','ca-price',x.poolId);
+  else if(x.purchasePrice==null)add(label+'の仕入単価が未設定です','price','ca-price',x.poolId);
+  else if(amount.status==='invalid')add(label+'の仕入単価を確認してください','price','ca-price',x.poolId);
+  price(label,x.basis,amount,'price',x.poolId);
+ }
+ for(const x of e.primerPools){
+  const label=e.primerPools.length===1?'プライマー':x.name;
+  if(x.cost.status!=='ok'){
+   const field=x.cost.fields?.[0];
+   if(field==='unitPrice')add('プライマー費用未算出。仕入単価が未設定です','primer','ca-pr-price');
+   else if(field==='capacityMl')add('プライマー費用未算出。容量が未設定です','primer','ca-pr-cap');
+   else if(field!=='depthMm'&&field!=='lengthM')add('プライマー費用未算出。設定を確認してください','primer','ca-pr-price');
+  }
+  price(label,x.basis,x.cost,'primer');
+ }
+ for(const l of e.rows)if(issues.missingPrimer.includes(l.key))add(l.name+'の個別設定でプライマーが未設定です','legacy-primer',null,l.key);
+ const extras=index_js_1.calcCostLines(p);
+ for(const [k,label] of [['site','副資材・現場経費'],['subcontract','外注費'],['construction','旧版の費用']]){
+  if(!e.features[k])continue;
+  const lines=extras.filter(x=>x.category===k);
+  if(!lines.length)add(label+'の項目がありません','expense','ca-cost-name',null,k);
+  for(const x of lines){
+   const name=label+' / '+x.name,amount=index_js_1.costLineAmount(x).amount;
+   if(x.quantity==null)add(name+'の数量が未設定です','expense','ca-cost-qty',x.id,k);
+   else if(x.unitPrice==null||amount.status!=='ok')add(name+'の単価を確認してください','expense','ca-cost-price',x.id,k);
+   price(name,x.priceBasis,amount,'expense',x.id,k);
+  }
+ }
+ const mixed=new Set(priced.map(x=>x.basis)).size>1;
+ const mismatch=v.revenue.amount.status==='ok'&&v.costs.amount.status==='ok'&&v.revenue.basis!==v.costs.basis;
+ if(mixed||mismatch){
+  const list=mixed?cost:sales;
+  for(const x of priced)list.push({...x,text:x.label+'（'+caBasisName(x.basis)+'）'});
+  if(mismatch)sales.unshift({text:'施工単価（'+caBasisName(v.revenue.basis)+'）',target:'sales',field:'ca-sales-basis'});
+ }
+ const coverage=e.sales.issues.some(x=>/^(stale|unassigned|mixed|duplicate)/.test(x));
+ if(coverage)sales.push({text:'数量が変更されています。施工単価を確認してください。',target:'sales'});
+ else{
+  if(v.revenue.amount.fields?.includes('commonPriceBasis'))sales.push({text:'施工単価の税込・税抜を確認してください',target:'sales',field:'ca-sales-basis'});
+  e.sales.lines.forEach((l,i)=>{
+   if(l.unitPrice==null)sales.push({text:l.name+'の施工単価が未設定です',target:'sales',field:'ca-sale-'+i});
+  });
+ }
+ const pricing=!e.sales.lines.length&&e.source.lines.length?{text:'施工単価を設定すると売上を計算できます。',target:'sales',field:'ca-sale-0'}:null;
+ if(pricing)notes.push(pricing.text);
+ if(v.revenue.partial)notes.push('未設定の施工金額は含みません。');
+ if(issues.excludedQuantity.length)notes.push('個数の材料費は対象外：'+e.rows.filter(l=>issues.excludedQuantity.includes(l.key)).map(l=>l.name).join('、'));
  if(!e.features.primer)notes.push('プライマーは計算対象外（任意）。');
- else if(e.primerCost.amount.status!=='ok')notes.push('プライマー費用未算出。');
- else if(!e.primerPools.length)notes.push('プライマーは延長対象なし。');
+ else if(!e.primerPools.length&&!issues.missingPrimer.length)notes.push('プライマーは延長対象なし。');
  if(v.reference)notes.push('プライマー費用は参考値による概算です。');
  else if(e.primerPools.some(x=>x.reference))notes.push('プライマーの必要缶数は参考値に基づきます。');
- if(v.costs.amount.fields?.includes('commonPriceBasis')||
-    (v.revenue.amount.status==='ok'&&v.costs.amount.status==='ok'&&v.revenue.basis!==v.costs.basis))
-  notes.push('売上と費用の税込・税抜を揃えてください。');
  if(v.costs.partial)notes.push('未算出の費用は含みません。');
- return notes.length?'<p class="note">'+notes.map(escape).join('<br>')+'</p>':'';
+ const unique=list=>[...new Map(list.map(x=>[JSON.stringify(x),x])).values()];
+ return {cost:unique(cost),sales:unique(sales),notes,mixed,mismatch,pricing};
 }
-function caHome(e){
+function caScope(review,where){
+ const {notes,cost,sales,mixed,mismatch}=review;
+ const hints=[...notes];
+ if(mismatch)hints.push('売上と費用の税込・税抜が異なります。');
+ if(mixed&&where!=='sales')hints.push('費用に税込と税抜が混在しています。');
+ const checks=where==='sales'?sales:[...cost,...sales];
+ if(!where)hints.push(...checks.map(x=>x.text));
+ const info=hints.length?'<p class="note">'+hints.map(escape).join('<br>')+'</p>':'';
+ return info+(where?caCheckList(checks):'');
+}
+function caGuidedResult(r,check,reason=''){
+ return r.status!=='ok'&&check?caCheckButton(check,caYen(r)+reason,true):uiResultText(caYen(r));
+}
+function caHome(p,e){
  if(!e)return '<p class="warning">計算条件を確認してください。</p>';
+ const review=caReview(p,e);
  return '<div class="stats"><div>'+caLength(e,true)+'</div><div><div class="muted">現場'+caProfitLabel(e)+'</div>'+
-  '<div class="value result" id="profit">'+uiResultText(caYen(e.estimate.profit))+'</div></div></div>'+caScope(e);
+  '<div class="value result" id="profit">'+caGuidedResult(e.estimate.profit,review.cost[0]??review.sales[0]??review.pricing)+'</div></div></div>'+caScope(review,'home');
 }
-function caProfitRows(e){
+function caProfitRows(e,review,where){
  const v=e.estimate,rev=v.revenue,base=v.costs;
  const basis=rev.basis==='exclusive'?'（税抜）':rev.basis==='inclusive'?'（税込）':'';
  const label=caProfitLabel(e);
  return rows([[(rev.partial?'入力済み売上':'売上')+basis,caYen(rev.amount)],[base.partial?'入力済み費用':v.reference?'概算費用':'予定費用',caYen(base.amount)]])+
- '<div class="tk-card-result"><span class="muted">'+label+'</span><strong class="tk-amount">'+uiResultText(caYen(v.profit))+'</strong></div>'+
- rows([[label==='概算利益'?'概算利益率':'利益率',v.margin.status==='ok'?fmt(v.margin.value,1)+'%':result(v.margin)]])+caScope(e);
+ '<div class="tk-card-result"><span class="muted">'+label+'</span><strong class="tk-amount">'+caGuidedResult(v.profit,where&&(review.sales[0]??review.cost[0]??review.pricing))+'</strong></div>'+
+ rows([[label==='概算利益'?'概算利益率':'利益率',v.margin.status==='ok'?fmt(v.margin.value,1)+'%':result(v.margin)]])+caScope(review,where);
 }
-function caSalesSummary(p,e){
- const r=e.sales,v=e.estimate,has=e.source.lines.length||r.lines.length;
- const coverage=r.issues.some(x=>x.startsWith('stale')||x.startsWith('unassigned')||x.startsWith('mixed')||x.startsWith('duplicate'));
- const missing=r.lines.filter(l=>l.unitPrice==null).map(l=>l.name);
- return '<section id="ca-sales-summary" class="panel ca-material-summary"><h2>売上・利益</h2>'+caProfitRows(e)+
- (!r.lines.length?'<p class="note">施工単価を設定すると売上を計算できます。</p>':'')+
- (missing.length?'<p class="note">単価未設定：'+escape([...new Set(missing)].join('、'))+'</p>':'')+
- (coverage?'<p class="note warning">数量が変更されています。施工単価を確認してください。</p>':'')+
+function caSalesSummary(e,review){
+ const v=e.estimate,has=e.source.lines.length||e.sales.lines.length;
+ return '<section id="ca-sales-summary" class="panel ca-material-summary"><h2>売上・利益</h2>'+caProfitRows(e,review,'sales')+
  (v.revenue.amount.status==='ok'&&v.costs.amount.status!=='ok'?'<p class="note">算出可能な費用を設定すると利益を表示します。</p>':'')+
  '<p class="muted">利益は入力した費用を差し引いた概算です。</p><div class="actions"><button class="primary" data-ca="sales-edit" '+(has?'':'disabled')+'>施工単価を設定</button></div></section>';
 }
@@ -2635,7 +2784,7 @@ function caSalesEditor(p,err,save,cancel){
  const draft=index_js_1.prepareSalesPlan(p),plan=draft.plan,calc=index_js_1.evaluateSales(draft.source,plan);
  const same=plan.lines.length&&plan.lines.every(x=>x.priceBasis===plan.lines[0].priceBasis),basis=same?plan.lines[0].priceBasis:'keep';
  const opts=[['keep','変更しない'],['exclusive','税抜'],['inclusive','税込'],['unspecified','未指定']];
- let fields='<label>金額<select name="ca-sales-basis">'+opts.map(([v,n])=>'<option value="'+v+'" '+(v===basis?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+ let fields='<label>金額<select name="ca-sales-basis">'+opts.map(([v,n])=>'<option value="'+v+'" '+(v===basis?'selected':'')+'>'+n+'</option>').join('')+'</select>'+caBasisHelp+'</label>';
  if(calc.lines.some(x=>x.unit==='m'))fields+='<div class="ca-sales-batch">'+tkInput('m単価を一括設定（円/m）','ca-sales-batch','',caNum)+'<button type="button" data-ca="sales-batch">適用</button></div>';
  if(draft.changed)fields+='<p class="note warning">数量の変更を反映します。追加・参照先が変わった明細の単価は再設定してください。</p>';
  if(!draft.source.complete)fields+='<p class="note warning">未確定の数量があります。</p>';
@@ -2645,7 +2794,8 @@ function caSalesEditor(p,err,save,cancel){
   const joint=spec?.unit==='m'&&spec.widthMm!=null?fmt(spec.widthMm,6)+(spec.depthMm!=null?' × '+fmt(spec.depthMm,6):'')+' mm / ':'';
   fields+='<div class="ca-sales-line"><div class="tk-head"><strong>'+escape(l.name)+'</strong><strong>'+escape(caResult(l.quantity,' '+unit))+'</strong></div><p class="muted">'+escape(joint+caPriceLabel(raw.unitPrice,raw.priceBasis))+'</p>'+tkInput('施工単価（円/'+escape(unit)+'）','ca-sale-'+i,raw.unitPrice,caNum+(unit==='m'?' data-sales-meter="true"':''))+'</div>';
  }
- return '<section class="panel"><h3>施工単価を設定</h3><form class="form ca-form" id="ca-sales-form">'+fields+'<div data-sales-preview class="ca-sales-preview">'+caProfitRows(index_js_1.evaluateProject(index_js_1.setSalesPlan(p,plan)).value)+'</div>'+err+'<div class="actions">'+cancel+save+'</div></form></section>';
+ const preview=index_js_1.setSalesPlan(p,plan),e=index_js_1.evaluateProject(preview).value;
+ return '<section class="panel"><h3>施工単価を設定</h3><form class="form ca-form" id="ca-sales-form">'+fields+'<div data-sales-preview class="ca-sales-preview">'+caProfitRows(e,caReview(preview,e))+'</div>'+err+'<div class="actions">'+cancel+save+'</div></form></section>';
 }
 function caSalesSave(p,f){
  const draft=index_js_1.prepareSalesPlan(p),basis=caV(f,'ca-sales-basis');
@@ -2659,7 +2809,7 @@ function caPrimerPreview(e){
  if(!pools.length)return '<p class="muted">施工延長または必要缶数を設定してください。</p>';
  return pools.map(x=>rows([[x.reference?'必要缶数（概算）':'必要缶数',caResult(x.packages,' 缶')],['プライマー費用',caYen(x.cost)]])).join('')+(pools.some(x=>x.reference)?'<p class="muted">メーカー参考値による概算</p>':'');
 }
-function caCosts(p,e){
+function caCosts(p,e,review){
  const pr=index_js_1.calcDefaults(p).primer,enabled=e.features.primer;
  let h='<section class="panel"><label class="ca-switch">プライマー<input type="checkbox" role="switch" data-ca-feature="primer" '+(enabled?'checked':'')+'></label>';
  if(enabled){
@@ -2668,8 +2818,31 @@ function caCosts(p,e){
  }else if(pr)h+='<p class="muted">計算対象外</p>';
  h+='</section>'+caExpenseSection(p,e,'site','副資材・現場経費')+caExpenseSection(p,e,'subcontract','外注費');
  if(e.features.construction||index_js_1.calcCostLines(p).some(x=>x.category==='construction'))h+=caExpenseSection(p,e,'construction','旧版の費用');
- const {costs:cost,material}=e.estimate,basis=cost.basis==='inclusive'?'税込':cost.basis==='exclusive'?'税抜':'';
- h+='<section class="panel ca-material-summary"><h2>予定費用</h2>'+rows([[material.partial?'シーリング材（算出分）':'シーリング材',caYen(material.amount)],...(enabled?[[e.estimate.reference?'プライマー（概算）':'プライマー',caYen(e.primerCost.amount)]]:[]),...(e.features.site?[['副資材・現場経費',caYen(e.siteCost.amount)]]:[]),...(e.features.subcontract?[['外注費',caYen(e.subcontractCost.amount)]]:[]),...(e.features.construction?[['旧版の費用',caYen(e.legacyCost.amount)]]:[])])+'<div class="tk-card-result"><span class="muted">'+(cost.partial?'入力済み費用':e.estimate.reference?'合計（概算）':'合計')+(basis?'（'+basis+'）':'')+'</span><strong class="tk-amount">'+uiResultText(caYen(cost.amount))+'</strong></div>'+(cost.partial||cost.amount.status!=='ok'?'<p class="note warning">'+(cost.partial?'未算出の費用は含みません。':'未設定・要確認の費用があります。')+'</p>':'')+'</section>';
+ const {costs:cost,material}=e.estimate;
+ const basis=cost.basis==='inclusive'?'税込':cost.basis==='exclusive'?'税抜':'';
+ const items=[];
+ function item(label,total,lines){
+  // A missing price basis may block even one item's subtotal. Keep its known price visible.
+  if(total.amount.status!=='ok'&&lines.length&&lines.some(l=>l.amount.status==='ok')){
+   for(const line of lines)items.push([line.label+'（'+caBasisName(line.basis)+'）',caYen(line.amount)]);
+  }else items.push([label,caYen(total.amount)]);
+ }
+ const seal=material.partial?'シーリング材（算出分）':'シーリング材';
+ item(seal,material,e.materialPools.map(x=>({label:e.materialPools.length===1?seal:caPoolName(e,x),amount:x.known?.cost??x.cost,basis:x.basis})));
+ if(enabled){
+  const label=e.estimate.reference?'プライマー（概算）':'プライマー';
+  item(label,e.primerCost,e.primerPools.map(x=>({label:e.primerPools.length===1?label:x.name,amount:x.cost,basis:x.basis})));
+ }
+ for(const [k,label,total] of [['site','副資材・現場経費',e.siteCost],['subcontract','外注費',e.subcontractCost],['construction','旧版の費用',e.legacyCost]]){
+  if(e.features[k])item(label,total,index_js_1.calcCostLines(p).filter(x=>x.category===k).map(x=>({label:x.name,...index_js_1.costLineAmount(x)})));
+ }
+ const caption=cost.partial?'入力済み費用':e.estimate.reference?'概算合計':'合計';
+ const reason=review.mixed?review.cost.find(x=>x.basis):review.cost[0];
+ const total=caGuidedResult(cost.amount,reason,review.mixed?'（税込と税抜が混在）':'');
+ h+='<section id="ca-cost-summary" class="panel ca-material-summary"><h2>予定費用</h2>'+rows(items)+
+  '<div class="tk-card-result"><span class="muted">'+caption+(basis?'（'+basis+'）':'')+'</span><strong class="tk-amount">'+total+'</strong></div>'+
+  (cost.partial?'<p class="note">未算出の費用は含みません。</p>':'')+
+  caCheckList(review.cost)+'</section>';
  return h;
 }
 function caCostEditor(p,e,err,save,cancel){
@@ -2705,28 +2878,32 @@ main.addEventListener('change',e=>{
  operation(async()=>tkSave(p=>{caCostSet(p,k,val);}));
 });
 
+function caPoolName(e,x){
+ const m=e.rows.find(l=>l.settings.material?.id===x.productId&&l.settings.material?.color===x.color&&l.settings.material?.capacityMl===x.capacityMl)?.settings.material;
+ return caMaterialLabel(m??{capacityMl:x.capacityMl,color:x.color,name:'材料未指定'});
+}
 function caResults(p,e){
  if(!e)return '<section class="panel"><p class="warning">計算結果を取得できません。</p></section>';
- const src=e.source,ls=e.rows,manual=src.mode==='manual';
+ const src=e.source,ls=e.rows,manual=src.mode==='manual',review=caReview(p,e);
  let h='<div class="ca-list-title"><h3>施工一覧</h3><span class="muted">'+ls.length+' 項目</span></div>';
  if(ls.length)h+='<div class="ca-list">';
  else h+='<section class="panel empty"><p>施工一覧がありません。</p></section>';
  for(const l of ls){
   const m=l.settings.material,z=l.sealant,joint=l.unit==='m'?(l.widthMm==null?'—':fmt(l.widthMm,6))+' × '+(l.settings.depthMm==null?'—':fmt(l.settings.depthMm,6))+' mm':'数量方式';
-  h+='<details class="ca-line" data-ca-card="'+escape(l.key)+'" data-ca-expand="'+escape(caExpandKey(p,l.key))+'" '+(caExpanded.has(caExpandKey(p,l.key))?'open':'')+'><summary><span class="ca-line-name"><strong>'+escape(l.name)+'</strong><small>'+escape(joint)+'</small><small>'+escape(caMaterialLabel(m))+'</small></span><strong class="ca-line-qty">'+escape(l.quantity==null?'未入力':fmt(l.quantity,6)+' '+l.unit)+'</strong><span class="ca-chevron" aria-hidden="true">⌄</span></summary><div class="ca-line-body"><p class="muted">'+escape(m?'ロス率 '+fmt(m.lossPercent??0)+'%':'材料未設定')+'</p>'+(z?rows([['施工可能延長',caResult(z.metersPerPackageWithLoss,' m / '+caUnit(m))],['項目の必要数量（参考）',caResult(z.packages,' '+caUnit(m))]]):'')+'<div class="actions tk-small">'+(manual?'<button data-ca="manual-edit" data-id="'+escape(l.sourceIds[0])+'">寸法・数量</button><button data-ca="manual-delete" data-id="'+escape(l.sourceIds[0])+'">削除</button>':'')+'<button data-ca="row-edit" data-id="'+escape(l.key)+'">材料条件</button></div></div></details>';
+  h+='<details class="ca-line" data-ca-card="'+escape(l.key)+'" data-ca-expand="'+escape(caExpandKey(p,l.key))+'" '+(caExpanded.has(caExpandKey(p,l.key))?'open':'')+'><summary><span class="ca-line-name"><strong>'+escape(l.name)+'</strong><small>'+escape(joint)+'</small><small>'+escape(caMaterialLabel(m))+'</small></span><strong class="ca-line-qty">'+escape(l.quantity==null?'未入力':fmt(l.quantity,6)+' '+l.unit)+'</strong><span class="ca-chevron" aria-hidden="true">⌄</span></summary><div class="ca-line-body">'+(e.issues.missingPrimer.includes(l.key)?'<p class="note warning">旧データの個別設定でプライマーが未設定です。共通設定は適用されません。</p>':'')+'<p class="muted">'+escape(m?'ロス率 '+fmt(m.lossPercent??0)+'%':'材料未設定')+'</p>'+(z?rows([['施工可能延長',caResult(z.metersPerPackageWithLoss,' m / '+caUnit(m))],['項目の必要数量（参考）',caResult(z.packages,' '+caUnit(m))]]):'')+'<div class="actions tk-small">'+(manual?'<button data-ca="manual-edit" data-id="'+escape(l.sourceIds[0])+'">寸法・数量</button><button data-ca="manual-delete" data-id="'+escape(l.sourceIds[0])+'">削除</button>':'')+'<button data-ca="row-edit" data-id="'+escape(l.key)+'">材料条件</button></div></div></details>';
  }
  if(ls.length)h+='</div>';
  h+='<section class="panel ca-material-summary"><h2>必要材料数量</h2>';
  for(const x of e.materialPools){
-  const m=ls.find(l=>l.settings.material?.id===x.productId&&l.settings.material?.color===x.color&&l.settings.material?.capacityMl===x.capacityMl)?.settings.material;
-  const label=caMaterialLabel(m??{capacityMl:x.capacityMl,color:x.color,name:'材料未指定'});
+  const label=caPoolName(e,x);
   const part=x.known??x;
   h+='<div class="ca-pool">'+(x.known?'<p class="note warning">算出可能な明細のみ（概算）</p>':'')+'<div class="tk-head"><strong>'+escape(label)+'</strong><strong class="tk-amount">'+uiResultText(caResult(part.packages,' '+x.packageUnit))+'</strong></div>'+rows([['必要量',caResult(part.volumeMl,' ml')]])+(x.packages.status!=='ok'&&x.capacityMl==null?'<p class="muted">容量未設定</p>':'')+'<p class="muted">'+escape(caPriceLabel(x.purchasePrice,x.basis))+'</p><div class="tk-head"><strong>'+uiResultText(caYen(part.cost))+'</strong><button data-ca="price-edit" data-id="'+escape(x.poolId)+'">仕入単価</button></div></div>';
  }
  if(!e.materialPools.length)h+='<p class="muted">'+(ls.length&&ls.every(l=>e.issues.excludedQuantity.includes(l.key))?'計算対象外':'材料未設定')+'</p>';
- if(e.issues.missingSeal.length||e.issues.omittedQuantity.length||!src.complete||e.materialPools.some(x=>x.packages.status!=='ok'))h+='<p class="note warning">未算出の項目があります。</p>';
- if(e.issues.relevantStale.length)h+='<div class="ca-pool"><p class="note warning">削除・変更された項目の個別設定が '+e.issues.relevantStale.length+' 件残っています。</p><div class="actions"><button data-ca="discard-stale">不要な個別設定を解除</button></div></div>';
- return h+'</section>'+caCosts(p,e)+caSalesSummary(p,e);
+ const missing=review.cost.find(x=>['common','row','manual','takeoff'].includes(x.target));
+ if(missing)h+=caCheckButton(missing);
+ if(e.issues.relevantStale.length)h+='<div class="ca-pool" id="ca-stale" tabindex="-1"><p class="note warning">削除・変更された項目の個別設定が '+e.issues.relevantStale.length+' 件残っています。</p><div class="actions"><button data-ca="discard-stale">不要な個別設定を解除</button></div></div>';
+ return h+'</section>'+caCosts(p,e,review)+caSalesSummary(e,review);
 }
 function caSummary(p,e){
  if(!e)return '';
@@ -2739,7 +2916,7 @@ function caSummary(p,e){
    return rows([[g.name,a.status==='ok'?fmt(a.value.totalLengthM,6)+' m'+(!a.value.complete?'（暫定）':''):'未算出']]);
   }).join('')+'</div>';
  }
- return html+(!src.complete?'<p class="note warning">未確定の項目があります。</p>':'')+'</section>';
+ return html+(!src.complete?caCheckList(caQuantityChecks(p,e)):'')+'</section>';
 }
 main.addEventListener('change',e=>{
  const t=e.target;
@@ -2747,7 +2924,12 @@ main.addEventListener('change',e=>{
  if(t.name==='ca-groups'){caGroupsOpen=t.checked;const x=main.querySelector('[data-ca-groups]');if(x)x.hidden=!t.checked;}
 });
 function caScrollEditor(){main.querySelector('.ca-sheet')?.focus({preventScroll:true});}
-function caReturnCard(editor){if(!editor)return;if(editor.kind==='sales'){const el=$('ca-sales-summary');el?.scrollIntoView({block:'nearest',behavior:'auto'});el?.querySelector('button')?.focus({preventScroll:true});return;}const key=editor.kind==='row'?editor.id:editor.id?index_js_1.manualKey(editor.id):null;if(key){const el=[...main.querySelectorAll('[data-ca-card]')].find(x=>x.dataset.caCard===key);if(el){const r=el.getBoundingClientRect();if(r.top<0||r.top>window.innerHeight-80)el.scrollIntoView({block:'start',behavior:'auto'});el.querySelector('summary')?.focus({preventScroll:true});}}}
+function caReturnCard(editor){if(!editor)return;
+ if(editor.review&&['price','primer','expense'].includes(editor.kind)){
+  $('ca-cost-summary')?.scrollIntoView({block:'center'});
+  return;
+ }
+ if(editor.kind==='sales'){const el=$('ca-sales-summary');el?.scrollIntoView({block:'nearest',behavior:'auto'});el?.querySelector('button')?.focus({preventScroll:true});return;}const key=editor.kind==='row'?editor.id:editor.id?index_js_1.manualKey(editor.id):null;if(key){const el=[...main.querySelectorAll('[data-ca-card]')].find(x=>x.dataset.caCard===key);if(el){const r=el.getBoundingClientRect();if(r.top<0||r.top>window.innerHeight-80)el.scrollIntoView({block:'start',behavior:'auto'});el.querySelector('summary')?.focus({preventScroll:true});}}}
 main.addEventListener('toggle',e=>{
  const el=e.target;if(!el.matches?.('details[data-ca-expand]')||!el.isConnected)return;
  if(el.open)caExpanded.add(el.dataset.caExpand);else caExpanded.delete(el.dataset.caExpand);
@@ -2793,7 +2975,7 @@ function caDraft(f,preview=true){
  throw Error('編集状態が不正です。');
 }
 function caPreview(f){
- try{const p=caDraft(f),r=index_js_1.evaluateProject(p);if(r.status!=='ok')throw Error('計算条件を確認してください。');const el=$('ca-results');$('ca-summary').innerHTML=caSummary(p,r.value);el.innerHTML='<p class="note warning">未保存のプレビュー</p>'+caResults(p,r.value);el.querySelectorAll('button,input,select').forEach(b=>b.disabled=true);f.querySelector('[data-ca-error]').hidden=true;const live=f.querySelector('[data-sales-preview]');if(live)live.innerHTML=caProfitRows(r.value);const primer=f.querySelector('[data-pr-preview]');if(primer)primer.innerHTML=caPrimerPreview(r.value);}
+ try{const p=caDraft(f),r=index_js_1.evaluateProject(p);if(r.status!=='ok')throw Error('計算条件を確認してください。');const el=$('ca-results');$('ca-summary').innerHTML=caSummary(p,r.value);$('ca-summary').querySelectorAll('button[data-check]').forEach(b=>b.disabled=true);el.innerHTML='<p class="note warning">未保存のプレビュー</p>'+caResults(p,r.value);el.querySelectorAll('button,input,select').forEach(b=>b.disabled=true);f.querySelector('[data-ca-error]').hidden=true;const live=f.querySelector('[data-sales-preview]');if(live)live.innerHTML=caProfitRows(r.value,caReview(p,r.value));const primer=f.querySelector('[data-pr-preview]');if(primer)primer.innerHTML=caPrimerPreview(r.value);}
  catch(e){const primer=f.querySelector('[data-pr-preview]');if(primer)primer.innerHTML='<p class="warning">入力を確認してください。</p>';const live=f.querySelector('[data-sales-preview]');if(live)live.innerHTML='<p class="warning">入力を確認してください。</p>';caError(f,e);$('ca-summary').innerHTML='<section class="panel"><p class="muted">総施工延長</p><div class="value">'+uiResultText('確認が必要')+'</div></section>';$('ca-results').innerHTML='<section class="panel"><p class="warning">入力を確認してください。</p></section>';}
 }
 async function caSave(f){
@@ -2806,6 +2988,63 @@ async function caSave(f){
  busy=true;clearError();setStatus();const controls=[...f.querySelectorAll('button,input,select')].filter(x=>!x.disabled);controls.forEach(x=>x.disabled=true);
  try{const editor=caEditor;workspace=await store.save(p,workspace.generation);caDirty=false;caEditor=null;busy=false;render();caReturnCard(editor);}
  catch(e){busy=false;controls.forEach(x=>x.disabled=false);showError(e);caError(f,e);}
+}
+function caOpenCheck(d){
+ if(!current()||!['calc','home','takeoff','output'].includes(view)||caEditor)return;
+ if(d.check==='quote-tax'){
+  const f=$('out-form');
+  if(!f)return;
+  const individual=caV(f,'out-tax')==='keep';
+  const line=individual&&[...f.querySelectorAll('[data-out-id] select')].find(x=>x.value==='unspecified');
+  if(line)line.closest('details').open=true;
+  caPointTo(line||f.elements.namedItem('out-tax'));
+  return;
+ }
+ if(view==='output'&&!outCanLeave('入力欄に移動'))return;
+ if(!tkDiscard())return;
+ const p=current().current,kind=d.check;
+ let form;
+ if(kind==='takeoff'){
+  const c=p.counters.find(x=>x.id===d.id);
+  if(!c)return;
+  view='takeoff';
+  tkJoint=tkEditDraft(c,['widthMm','depthMm'].includes(d.field)?'joint':'geometry');
+  render();
+  form=$('tk-joint-form');
+ }else{
+  view='calc';
+  if(kind==='legacy-primer'){
+   caExpanded.add(caExpandKey(p,d.id));
+   render();
+   const card=[...main.querySelectorAll('[data-ca-card]')].find(x=>x.dataset.caCard===d.id);
+   card?.querySelector('summary')?.focus({preventScroll:true});
+   card?.scrollIntoView({block:'center'});
+   return;
+  }
+  if(kind==='stale'){
+   render();
+   const el=$('ca-stale');
+   el?.focus({preventScroll:true});
+   el?.scrollIntoView({block:'center'});
+   return;
+  }
+  if(kind==='common')caCommonOpen=true;
+  else caEditor={kind,id:d.id??null,category:d.category,review:true};
+  render();
+  form=caEditor?main.querySelector('.ca-sheet form'):$('ca-common');
+ }
+ // Scope by form, never construct selectors from project names or IDs.
+ const el=[...form?.elements??[]].find(x=>x.name===d.field&&!x.disabled);
+ if(el)caPointTo(el);
+ else caScrollEditor();
+}
+function caPointTo(el){
+ const target=el.closest('.ca-seg')??el;
+ main.querySelectorAll('.ca-target').forEach(x=>x.classList.remove('ca-target'));
+ target.classList.add('ca-target');
+ el.focus({preventScroll:true});
+ target.scrollIntoView({block:'center'});
+ el.addEventListener('blur',()=>target.classList.remove('ca-target'),{once:true});
 }
 function caClick(d){
  if(!d.ca)return false;if(view!=='calc'||!current())return true;const p=current().current;
@@ -2967,7 +3206,8 @@ if(d.action==='delete-project'||d.action==='restore-project'){
    selection();remember();view='projects';
  });
  return;
-} if(outClick(d))return; if(caClick(d))return; if(tkClick(d))return; if (d.project) { if(!tkDiscard())return;
+} if(d.check){caOpenCheck(d);return;}
+ if(outClick(d))return; if(caClick(d))return; if(tkClick(d))return; if (d.project) { if(!tkDiscard())return;
     activeId = d.project;
     caCommonOpen=false;caGroupsOpen=false;
     remember();

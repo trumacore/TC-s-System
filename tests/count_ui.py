@@ -68,6 +68,47 @@ class Counts(BrowserCase):
     def unsaved(self, count):
         expect(self.page.locator("#error")).to_contain_text(f"未保存 {count} 件", timeout=2500)
 
+    def test_quiet_plus_minus_and_delayed_pending(self):
+        self.load()
+        status = self.page.locator("#status")
+        before = status.inner_text()
+        # Read styles and text in the tap task, before IndexedDB can complete.
+        observed = self.page.evaluate("""() => {
+          const s=document.querySelector('#status'), b=document.querySelector('[data-tk=plus]');
+          const read=()=>[s.innerText,getComputedStyle(s).color,getComputedStyle(s).position,
+                          b.getBoundingClientRect().top];
+          const results=[read()];
+          for (const op of ['plus','minus','plus']){
+            document.querySelector('[data-tk='+op+']').click();
+            results.push(read());
+          }
+          return results;
+        }""")
+        self.assertEqual(observed, [observed[0]] * 4)
+        self.persisted([3, 0])
+        self.assertEqual(status.inner_text(), before)
+        # Delay one real write without altering the saved record.
+        self.page.evaluate("""async () => {
+          const db=await new Promise(resolve=>{
+            const req=indexedDB.open('fortress-core');
+            req.onsuccess=()=>resolve(req.result);
+          });
+          const tx=db.transaction('workspace','readwrite'), store=tx.objectStore('workspace');
+          const end=performance.now()+5000;
+          function hold(){if(!window.release && performance.now()<end)store.get('unused').onsuccess=hold;}
+          hold();
+          tx.oncomplete=()=>db.close();
+        }""")
+        try:
+            self.burst("a-")
+            self.assertEqual(status.inner_text(), before)
+            expect(status).to_have_css("position", "sticky", timeout=3000)
+            self.assertIn("未保存 1 件", status.inner_text())
+        finally:
+            self.page.evaluate("window.release=true")
+        self.persisted([2, 0])
+        self.assertEqual(status.inner_text(), before)
+
     def test_two_clicks_persist(self):
         self.load()
         self.burst("a+ a+")
