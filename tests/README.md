@@ -2,6 +2,25 @@
 
 F-001 の合成データと検証手順から、F-002A の受入条件と周辺の互換性検査を常設化した。リポジトリのルートで実行する。公開版への接続、実データ、ビルドは不要。
 
+## F-006B　PR ごとの自動回帰テスト
+
+`main` 宛ての PR を作成・更新・再オープンすると、GitHub Actions の `TCS regression` がドラフトでも動く。同じ PR に追加の変更が届くと、前の実行をキャンセルする。PR の Checks で最新の `Core and Chromium` を開き、実行概要で件数、失敗時は該当ステップのログを確認する。権限は `contents: read` のみ。アプリの配信、マージ、ブランチ保護の設定、バックアップや画像のアップロードは行わない。
+
+ローカルでは全ブランチの履歴を含む通常の clone を使う。Node.js 24.24.0、Python 3.12.16 を用意し、リポジトリのルートで実行する。CI は Ubuntu 24.04 で、Playwright の版に対応する Chromium を使う。
+
+```sh
+python3 -m venv ../tcs-ci-env
+. ../tcs-ci-env/bin/activate
+python -m pip install playwright==1.62.0
+python -m playwright install --with-deps --only-shell chromium
+python -uB tests/run_ci.py
+```
+
+- Core 24 件、復元 6 件。画面は数量 16 件、カウント 15 件、見積 15 件、原価 6 件、3 現場 1 件、復元 23 件、更新・出力保護 11 件。合計 117 件を基準に、各ファイルで件数不足、スキップ、失敗があれば停止する。テスト追加時は `tests/run_ci.py` の対象と最低件数も更新する。
+- 3 現場は上記の 1 件の中で 13＋24＋11 項目を照合する。重複、欠落、期待値との不一致を検出し、新規バックアップの現場別履歴が 23＋78＋11 版か確認する。検証ファイルは一時ディレクトリで作り、終了時に削除する。
+- 復元には `codex/f-004-evidence` の固定コミットにある合成 JSON、更新には F-004 と F-005 の旧 HTML が必要。JSON の SHA-256、HTML の Git blob を照合する。履歴がない場合は、下記 F-005 の `F004_BACKUP` と F-006A の `F006_BASELINES` を指定できる。実データは使わない。
+- 保存性能の測定、実機 Safari、印刷とオフライン再起動は別途確認する。
+
 ## CORE
 
 Node.js 24 で確認。追加パッケージは不要。
