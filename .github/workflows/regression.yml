@@ -26,6 +26,17 @@ jobs:
         with:
           node-version: '24.24.0'
           package-manager-cache: false
+      - name: Rebuild from source and compare every byte with the committed app
+        env:
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mv index.html "$RUNNER_TEMP/committed.html"
+          node tools/build.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          cmp "$RUNNER_TEMP/committed.html" index.html
+          git diff --exit-code -- index.html
+          echo "PR $PR_SHA / tested $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12.16'

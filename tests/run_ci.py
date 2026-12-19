@@ -13,8 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BACKUP = "c3607295ab7b554e518f4b02eacdf18c19f07e1b:qa/f004/backup.json"
 BACKUP_SHA256 = "bf399478a1aea64ffd3f3fd9c1bf768bb33b0cb9068a52312f0babcbfcac3611"
+BUILD = {"build.test.mjs": 6}
 NODE = {"core.test.cjs": 24, "recovery.test.cjs": 6}
-BROWSER = {"quantity_ui": 16, "count_ui": 15, "quote_ui": 15, "cost_ui": 6,
+BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
            "field_e2e": 1, "recovery_ui": 23, "output_update_ui": 11}
 
 
@@ -90,6 +91,8 @@ def check_field_results(folder):
 
 def main():
     report("## TC's System 回帰テスト")
+    subprocess.run(["node", "tools/build.mjs", "--check"], cwd=ROOT, check=True)
+    build = run_suites(BUILD, run_node)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         stage_backup(folder)
@@ -98,7 +101,8 @@ def main():
         core = run_suites(NODE, run_node)
         browser = run_suites(BROWSER, run_browser)
         check_field_results(folder / "field")
-    report(f"\n**合計 {core + browser} 件合格**（Core {core} 件、Chromium {browser} 件）")
+    report(f"\n**合計 {build + core + browser} 件合格**"
+           f"（ビルド {build} 件、Core {core} 件、Chromium {browser} 件）")
 
 
 if __name__ == "__main__":
