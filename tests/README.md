@@ -23,6 +23,17 @@ python -uB tests/run_ci.py
 - 復元には `codex/f-004-evidence` の固定コミットにある合成 JSON、更新には F-004 と F-005 の旧 HTML が必要。JSON の SHA-256、HTML の Git blob を照合する。履歴がない場合は、下記 F-005 の `F004_BACKUP` と F-006A の `F006_BASELINES` を指定できる。実データは使わない。
 - 保存性能の測定、実機 Safari、印刷とオフライン再起動は別途確認する。
 
+## WebKit での追加検証
+
+Playwright を入れた同じ仮想環境で、次のコマンドを実行する。PR の CI は従来通り Chromium が標準。WebKit でも同じ配布物、合成データ、項目、最低件数を使う。起動したエンジン名と版はログに出る。実機 Safari の操作、端末の保存容量、バックグラウンドからの復帰、印刷は別に記録する。
+
+```sh
+python -m playwright install --with-deps webkit
+python -uB tests/run_ci.py --browser webkit
+```
+
+インストール済みの Playwright 用ブラウザを明示する場合は `WEBKIT_PATH` か `CHROMIUM_PATH` に該当する実行ファイルのパスを指定する。一方の指定は他方に影響しない。
+
 ## CORE
 
 Node.js 24 で確認。追加パッケージは不要。

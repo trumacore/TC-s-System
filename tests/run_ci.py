@@ -1,4 +1,5 @@
 """Run the same regression checks locally and on pull requests."""
+import argparse
 import csv
 import hashlib
 import json
@@ -90,8 +91,14 @@ def check_field_results(folder):
 
 
 def main():
-    report("## TC's System 回帰テスト")
+    engines = {"chromium": "Chromium", "webkit": "WebKit"}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser", choices=engines, default="chromium")
+    args = parser.parse_args()
+    report(f"## TC's System 回帰テスト（{engines[args.browser]}）")
     subprocess.run(["node", "tools/build.mjs", "--check"], cwd=ROOT, check=True)
+    from quantity_ui import BrowserCase
+    BrowserCase.browser_name = args.browser
     build = run_suites(BUILD, run_node)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -102,7 +109,7 @@ def main():
         browser = run_suites(BROWSER, run_browser)
         check_field_results(folder / "field")
     report(f"\n**合計 {build + core + browser} 件合格**"
-           f"（ビルド {build} 件、Core {core} 件、Chromium {browser} 件）")
+           f"（ビルド {build} 件、Core {core} 件、{engines[args.browser]} {browser} 件）")
 
 
 if __name__ == "__main__":
