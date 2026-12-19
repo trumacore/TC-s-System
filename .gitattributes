@@ -1,0 +1,4 @@
+/index.html text eol=lf
+/_src/** text eol=lf
+/tools/build.mjs text eol=lf
+/tests/build.test.mjs text eol=lf

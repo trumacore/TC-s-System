@@ -1,0 +1,19 @@
+{
+  "app": "0.9.10",
+  "core": "0.7.8",
+  "modules": [
+    "dist/calc.js",
+    "dist/connection.js",
+    "dist/decimal.js",
+    "dist/index.js",
+    "dist/indexeddb.js",
+    "dist/model.js",
+    "dist/output.js",
+    "dist/sales-model.js",
+    "dist/storage-model.js",
+    "dist/storage-validation.js",
+    "dist/store.js",
+    "dist/takeoff.js",
+    "web/app.js"
+  ]
+}

@@ -27,11 +27,15 @@ def workspace(**geometry):
 
 
 class BrowserCase(unittest.TestCase):
+    browser_name = "chromium"
+
     @classmethod
     def setUpClass(cls):
         pw = sync_playwright().start()
         cls.addClassCleanup(pw.stop)
-        cls.browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        engine = getattr(pw, cls.browser_name)
+        cls.browser = engine.launch(executable_path=os.getenv(cls.browser_name.upper() + "_PATH"))
+        print(f"{engine.name} {cls.browser.version}", flush=True)
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self):
