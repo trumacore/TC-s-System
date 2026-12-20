@@ -1,0 +1,138 @@
+:root{--accent:#93e1ce;--panel:#192329;--bg:#0d151a;--edge:#36484f}
+body{overflow-wrap:anywhere;overflow-anchor:none}html{scrollbar-gutter:stable}
+input,textarea,select{font-size:16px}input[type=checkbox]{width:21px;min-height:21px}
+.tick{display:flex;align-items:center;margin:12px 0}
+nav,.toolbar{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;background:var(--panel);border-radius:8px}
+#month{flex:1;text-align:center;font-weight:700}
+#calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;touch-action:pan-y pinch-zoom;margin:10px 0}
+#calendar button{padding:2px;min-height:58px;font-size:13px;line-height:1.3;overflow:hidden;border-radius:6px;display:flex;flex-direction:column;align-items:center}
+#calendar span{text-align:center;font-size:12px;color:var(--dim)}
+#calendar small{width:100%;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#95e9c6}
+#calendar .plan{color:#f7cc90}#calendar .selected{background:#265561;border-color:#adf1df}
+#calendar .today{box-shadow:inset 0 0 0 2px #ffbb86}
+#cal{padding:12px}#cal button{padding-inline:5px}
+#toast{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:min(94%,640px);background:#fff1c9;color:#141d22;z-index:10;padding:12px;border-radius:10px;pointer-events:none}
+#calc{color:var(--accent);margin:10px 0}
+.paper{color:#152832;background:white;margin-top:12px;padding:16px;font:14px/1.45 "Noto Sans CJK JP",sans-serif}
+.paper h1{text-align:center;font-size:24px;letter-spacing:.22em}
+.paper .parties{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.paper img{max-width:70px;max-height:70px}
+.paper table{width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0}
+.paper td,.paper th{padding:5px;border-bottom:1px solid #ccd4d8;text-align:right}
+.paper th{border-block:1px solid #263945}
+.paper td:nth-child(-n+2),.paper th:nth-child(-n+2){text-align:left}
+.paper .total{font-weight:bold;border-block:2px solid #263945;font-size:1.25em;padding:8px 0}
+.paper tr,.paper .end,.paper .parties{break-inside:avoid}
+@media screen and (max-width:560px){.paper{font-size:12px;padding:8px}.paper .parties{display:block}.paper tr{display:grid;grid-template-columns:repeat(3,1fr)}.paper td:nth-child(2),.paper th:nth-child(2){grid-column:span 2}.paper td,.paper th{padding:3px}.paper colgroup{display:none}}
+@page{size:A4;margin:15mm}
+@media print{
+ body,main,#output{margin:0;padding:0;width:100%;border:0;background:white;display:block}
+ body>*:not(main),main>*:not(#output),#output>*:not(#sheet){display:none!important}
+ .paper{font-size:10pt;padding:0;margin:0}.paper thead{display:table-header-group}
+}
+@media screen and (min-width:1120px){
+ main{width:min(1180px,96vw)}
+ #workspace{display:grid;grid-template-columns:minmax(420px,4fr) minmax(0,5fr);gap:20px}
+ #cal{position:sticky;top:10px;align-self:start}
+ #calendar button{min-height:72px}
+}
+@media screen and (max-width:1119px) and (min-height:640px){
+ #cal{position:relative}
+ #calendar button{min-height:34px;line-height:1.05}
+ #calendar{margin:4px 0}
+ #selected{font-size:12px}
+ #workspace :is(input,select,button),#entry{scroll-margin-top:10px}
+}
+#lines legend{max-width:100%;font-size:13px;overflow-wrap:anywhere}
+#lines .actions button{min-width:44px}
+#inv>p,#masters p,#output>p{font-size:14px;color:var(--dim);margin-block:8px}
+#inv h3{margin-top:20px}
+#inv>label,#masters label{margin-top:8px}
+#lines fieldset{margin:16px 0}
+@media screen and (max-width:1119px) and (min-height:640px){
+ #cal .toolbar button{min-height:36px;font-size:14px;padding:4px 9px}
+ #cal{padding:6px}
+ #calendar{gap:2px}
+ #calendar button{min-height:32px}
+}
+
+/* TCS trial. Keep the invoice on screen legible even when printing is unavailable. */
+@media screen {
+ :root{--bg:#121619;--panel:#1d2327;--edge:#394248;--text:#f0f3f4;--dim:#b1bcc2;--accent:#b6ddcb;--warn:#efc38d}
+ main{max-width:880px;padding-top:max(18px,env(safe-area-inset-top))}
+ body{line-height:1.5;-webkit-text-size-adjust:100%}
+ header p{color:var(--dim);font-size:14px}
+ .brand,.demo-top,.balance,.links,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .brand{justify-content:start;font-size:15px;letter-spacing:.02em}
+ .monogram{display:grid;place-content:center;width:32px;height:32px;letter-spacing:-.07em;background:var(--accent);color:#15271f;border-radius:8px;font-weight:820}
+ .trial{font-size:12px;color:var(--accent);border:1px solid #628173;padding:2px 7px;border-radius:5px;margin-left:auto}
+ header h1{font-size:27px;letter-spacing:.02em;margin:19px 0 6px}
+ #storage-note{min-height:0;margin-top:2px;font-size:13px;color:var(--dim)}
+ #storage-note.error,#quote-note{color:var(--warn)}
+ a{color:var(--accent);text-decoration:none}
+ nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--panel);border-block:1px solid var(--edge);margin:18px 0 14px}
+ nav a{display:grid;place-items:center;min-height:44px;font-size:14px;color:var(--text);padding:5px 0}
+ nav a+a{border-left:1px solid var(--edge);border-radius:0}
+ nav a:active,.destinations>*:active,button:active{filter:brightness(1.18)}
+ section{border-radius:12px}
+ section, article,h3{scroll-margin-top:10px}
+ .wide{width:100%;margin-top:12px;min-height:49px}
+ #quote{background:#1e2a29;border-color:#405851;padding:18px}
+ .demo-top{font-size:14px;color:var(--accent);font-weight:600}
+ .sample-id{font-size:12px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+ #quote h2{margin:15px 0 4px;font-size:20px;line-height:1.4}
+ .balance{margin-top:14px;border-top:1px solid #3a4a48;padding-top:10px;font-size:14px;color:var(--dim)}
+ .balance strong{font-size:27px;font-weight:680;letter-spacing:.01em;color:var(--text)}
+ #quote-form{margin-top:7px}
+ #quote-form summary{font-size:15px;padding:10px 0 0}
+ #quote-form p,#quote-result p.muted{font-size:14px;color:var(--dim)}
+ #quote-form p,#quote-form label,#quote-note,#quote-result p.muted{margin-top:10px}
+ #quote-form .grid{gap:2px 12px}
+ #quote-form textarea{width:100%;max-width:100%;resize:vertical;font:16px/1.4 system-ui,sans-serif}
+ #quote-form label{min-width:0}
+ #quote-form #quote-file{font-size:14px}
+ .destinations{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+ .destinations>*{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:14px 11px;text-align:left;line-height:1.5;font-weight:400}
+ .destinations strong,.destinations span{display:block}
+ .destinations strong{font-size:16px;color:var(--text)}
+ .destinations span{font-size:12px;color:var(--dim);margin-top:4px}
+ .links{padding:4px;font-size:14px}
+ .links a,footer a{padding-block:12px}
+ #proof-title{font-size:19px;margin:0}
+ #match{font-weight:650;font-size:18px;margin:12px 0}
+ #quote-result .demo-top button{font-size:14px;min-width:64px}
+ #quote-result .actions button{flex-grow:1}
+ .paper{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans CJK JP",sans-serif;border-radius:6px;padding:16px 12px}
+ .paper h2{font-size:1.14em}
+ .paper .total{background:#edf4f0}
+ .paper .end{font-size:1em}
+ footer{margin-top:24px;color:var(--dim);font-size:11px;flex-wrap:wrap}
+ #cal{position:static}
+ #calendar button{min-height:44px}
+ #calendar button.selected{border-color:#b6ddcb;background:#264639}
+ #entry p,#billing p,#closing>p{font-size:14px}
+ #workspace{display:block}
+ #closing .actions button,#inv .actions button{flex-grow:1}
+}
+@media screen and (max-width:560px){
+ .paper table{font-size:13px}
+ .paper thead{display:none}
+ .paper tr{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);padding:7px 0;border-bottom:1px solid #c3cece}
+ .paper td{border:none;text-align:left;min-width:0}
+ .paper td:nth-child(1){font-size:11px;grid-column:1/-1}
+ .paper td:nth-child(2){grid-column:1/-1;font-weight:700;font-size:14px}
+ .paper td:nth-child(3){text-align:left}
+ .paper td:nth-child(4)::before{content:"× ¥"}
+ .paper td:nth-child(5){text-align:right}
+ .paper td:nth-child(6){grid-column:1/-1;text-align:right;font-weight:700}
+ .paper td:nth-child(6)::before{content:"¥"}
+}
+@media print{
+ body.print-quote main>#output{display:none!important}
+ body.print-quote main>#quote-result:not([hidden]){display:block!important;border:0;margin:0;padding:0;background:white}
+ body.print-quote #quote-result>*:not(#proof){display:none!important}
+ .paper .end{margin-top:10px}
+ .paper table{font-variant-numeric:tabular-nums}
+ .paper th:nth-child(2){width:27%}
+}

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow">
+<title>日報と請求書｜TC’s System 試用版</title>
+<style>
+:root{color-scheme:dark;--bg:#121416;--panel:#1b1e21;--edge:#343a41;--text:#f2f4f5;--dim:#adb5bf;--accent:#bdf478;--warn:#ffd18d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+[hidden]{display:none!important}main{width:min(100% - 28px,760px);margin:auto;padding:24px 0 56px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,6vw,36px);line-height:1.2;margin:4px 0 10px}h2{font-size:21px;margin-bottom:10px}h3{font-size:16px}
+small,.muted{color:var(--dim)}.eyebrow{color:var(--accent);letter-spacing:.13em;font-size:12px;font-weight:750}
+section{background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:16px;margin-top:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.full{grid-column:1/-1}
+label{display:grid;align-content:start;gap:4px;font-size:14px;color:var(--dim)}
+input,select,textarea,button{font:inherit;min-height:44px;border:1px solid var(--edge);border-radius:9px;color:var(--text);background:#111315;padding:8px 10px;max-width:100%}
+input,select,textarea{width:100%;min-width:0}input[type=date]{min-width:0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+select:focus,input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button{cursor:pointer;font-weight:650}
+button.primary{background:var(--accent);color:#142016;border-color:var(--accent)}button:disabled{opacity:.55;cursor:not-allowed}
+.note{color:var(--warn);font-size:14px;margin-top:8px;min-height:1.25rem;overflow-wrap:anywhere}
+fieldset{border:1px solid var(--edge);border-radius:10px;padding:10px;min-width:0;margin:6px 0}legend{padding:0 5px;color:var(--dim)}
+.list{display:grid;gap:8px;margin-top:9px;padding:0;list-style:none}.row{border:1px solid var(--edge);border-radius:10px;padding:9px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
+.row p{font-size:14px}.row small{display:block}.row .sum{white-space:nowrap;font-weight:700}.tag{font-size:12px;color:var(--accent)}details{margin-top:10px}
+@media(max-width:350px){.grid{grid-template-columns:minmax(0,1fr)}}
+summary{cursor:pointer;font-weight:bold;padding:14px 0;color:var(--accent)}
+#billing-result{overflow-wrap:anywhere}#billing-result h3{margin-top:18px}
+.row{flex-wrap:wrap}.row>div{min-width:0}small{display:block}#counts{padding:10px 0}
+@media(max-width:440px){.grid{grid-template-columns:minmax(0,1fr)}.row>div{width:100%}}
+/* @style */
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><span class="monogram" aria-hidden="true">TC</span><strong>TC’s System</strong><span class="trial">試用版</span></div>
+<h1>日報と請求書</h1>
+<p>架空データ専用です。実際の社名・印影・日報は入力しないでください。</p>
+<p id="storage-note" class="note" role="status"></p>
+</header>
+<nav aria-label="業務メニュー"><a href="#quote">見積</a><a href="#cal">日報</a><a href="#closing">締め</a><a href="#inv">請求書</a><a href="#masters">登録</a></nav>
+<!-- @quote -->
+<div class="destinations">
+<a href="#cal"><strong>日報から作る</strong><span>人工・ガソリン代・ETC</span></a>
+<button id="start-blank"><strong>白紙から作る</strong><span>明細を自由に入力</span></button>
+</div>
+<div class="links"><a href="#masters">自社・取引先の登録</a><a href="#ledger-title">発行履歴</a></div>
+<div id="workspace"><section id="cal">
+<div class="toolbar"><button id="prev" aria-label="前月">‹</button><div id="month"></div><button id="next" aria-label="翌月">›</button><button id="today">今日</button></div>
+<div id="calendar"></div>
+<div class="toolbar"><button id="multi">複数日を選択</button><button id="newDay">選択日に追加</button></div>
+<p id="selected"></p><div id="dayRows" class="actions"></div></section>
+<section>
+<h2>応援日報</h2><p>作業日・取引先・応援単価を入力。人工は初期値 1 です。</p>
+<form id="entry">
+<div class="grid">
+<label>作業日<input name="workDate" type="date"></label>
+<label>取引先<input name="client" maxlength="80" placeholder="例：架空A工業" list="known-clients" autocomplete="off"><datalist id="known-clients"></datalist></label>
+<label>応援単価（円）<input name="unitRateYen" inputmode="numeric" maxlength="12" placeholder="空欄と0円は別"></label>
+<label>人工<input name="quantity" inputmode="decimal" maxlength="10" value="1"></label>
+<label class="full">現場名（任意）<input name="siteLabel" maxlength="120" placeholder="例：サンプル南棟" autocomplete="off"></label>
+<label class="full">住所（任意・端末内）<input name="address" maxlength="160" autocomplete="off"></label>
+<label>作業内容（任意）<input name="activity" maxlength="200"></label>
+<label>使用材料・数量（任意）<input name="materials" maxlength="200"></label>
+<label class="full">メモ（請求明細には出しません）<input name="memo" maxlength="500"></label>
+</div>
+<label class="tick"><input name="overtime" type="checkbox">残業あり（記録のみ）</label><fieldset id="dayTravel"><legend>遠方交通費（任意）</legend>
+<p>請求分のみ。会計経費の記録とは別です。複数日登録では交通費と残業を後から日別に設定します。</p>
+<div class="grid">
+<label>ガソリン<select name="fuel"><option value="no">なし</option><option value="yes">請求する</option></select></label>
+<label>ETC<select name="toll"><option value="none">なし</option><option value="one">片道</option><option value="both">往復・行き帰り別額</option><option value="total">往復合計</option></select></label></div>
+<div id="travel-fields" hidden><label>当日の取引先ルール<input name="rule" maxlength="120" placeholder="例：休日・往復の実費"></label>
+<div class="grid" id="gas">
+<label>出発地点<input name="origin" maxlength="120" autocomplete="off"></label>
+<label>請求距離の区分<select name="route"><option value="">選択してください</option><option>片道</option><option>往復</option><option>その他</option></select></label>
+<label>請求対象の総走行距離（km）<input name="km" inputmode="decimal"></label>
+<label>平均燃費（km/L）<input name="kmPerL" inputmode="decimal"></label>
+<label>ガソリン単価（円/L）<input name="yenPerL" inputmode="decimal"></label>
+<label>日別の燃料費端数<select name="fuelRound"><option value="">未定</option><option value="floor">切捨て</option><option value="nearest">四捨五入</option><option value="ceil">切上げ</option></select></label></div>
+<label id="tollField"><span id="toll-label">片道ETC（円）</span><input name="tollYen" inputmode="numeric"></label>
+<div id="return-field" hidden><label>復路ETC（円）<input name="returnYen" inputmode="numeric"></label></div>
+<label class="tick"><input name="verified" type="checkbox">この日のルールと実績を確認した</label></div>
+<p id="travel-note" role="status"></p>
+</fieldset>
+<fieldset id="dayExpenses"><legend>経費・立替（任意）</legend><div id="expenses"></div><button type="button" id="add-expense">＋ 経費を追加</button></fieldset>
+<div class="actions"><button type="button" id="plan">予定を保存</button><button type="button" id="confirm" class="primary">実績を確定</button><button type="button" id="save-draft">下書き保存</button><button type="button" id="cancel" hidden>編集をやめる</button></div>
+<p id="entry-note" class="note" role="status" aria-live="polite"></p>
+</form>
+</section>
+</div><section>
+<h2>日報の記録</h2>
+<p class="muted">サンプルを追加すると、締めの確認を試せます。</p>
+<div class="actions"><button type="button" id="sample">サンプルを追加</button></div>
+<ul class="list" id="entry-list"></ul>
+</section>
+<section id="closing">
+<h2>締めの確認</h2>
+<p class="muted">保存した日報から取引先と締め期間を指定。開始日・終了日の両日を含みます。税は未計算。</p>
+<form id="billing">
+<div class="grid">
+<label class="full">明細の取引先<select name="client" id="billing-client"></select></label>
+<label>開始日<input name="start" type="date"></label>
+<label>終了日<input name="end" type="date"></label>
+</div>
+<div class="actions"><button type="submit" class="primary">締め対象を確認</button><button type="button" id="export" disabled>明細CSVを保存</button></div>
+</form>
+<p id="billing-note" class="note" role="status" aria-live="polite"></p>
+<div id="billing-result" hidden><h3 id="subtotal"></h3><p id="counts"></p>
+<h3>要確認</h3><ul id="pending-list" class="list"></ul>
+<details open><summary>確認済み・明細プレビュー</summary><ul class="list" id="ready"></ul><ul id="line-list" class="list"></ul></details>
+<details open><summary>対象外</summary><ul class="list" id="outside"></ul></details>
+<button class="primary" id="convert">請求書に取り込む</button><details><summary>請求書を作らずに締める</summary>
+<p>税区分は未確認。Misoca の設定・画面反映は未検証です。通信・発行・送信は行いません。</p>
+<div class="grid"><label>試算用請求日<input id="issue" type="date"></label><label>架空の送り先 ID<input id="contact" inputmode="numeric" value="1"></label></div>
+<div class="actions"><button id="json" type="button">検証用 JSON を保存</button><button id="close-period" type="button" class="primary">締め済みにする</button></div>
+<p>先に必要なファイルを保存してください。締め済みの日報は次回から対象外です。対象外一覧から戻せます。</p><small>CSVは汎用の明細案です。Misoca専用取込形式ではありません。ダウンロードしても請求済みにはなりません。</small></details></div>
+</section>
+<!-- @invoice -->
+<footer><a href="#quote">見積に戻る ↑</a><span>FORTRESS WORKLOG 0.4 ／ TCS LAB 1</span></footer>
+</main><div hidden id="toast" role="status"></div>
+<script>/* @engine */</script>
+<script>/* @demo */</script>
+</body>
+</html>

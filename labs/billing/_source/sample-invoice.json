@@ -1,0 +1,12 @@
+{
+  "schema":"fortress.invoice.v1",
+  "draftId":"trial-001","issued":"2026-12-31","due":"2027-01-31","number":"SIM-001",
+  "to":"架空事業所 御中","toAddress":"","basis":"out","rounding":"floor","checked":false,
+  "issuer":{"name":"架空工務店","reg":"T0000000000000","seal":""},
+  "lines":[
+    {"id":"row1","sourceType":"manual","date":"2026-12-14","name":"現場調整","qty":"1","unit":"件","price":"500","rate":"10","category":"normal"},
+    {"id":"w2:labor","sourceType":"worklog","sourceId":"w2","sourceRevision":1,"date":"2026-12-15","name":"応援人工","qty":"1","unit":"人工","price":"18000","rate":"10","category":"normal"},
+    {"id":"q1:01","sourceType":"estimate","sourceId":"q1","sourceRevision":2,"date":"2026-12-16","name":"仮設工事","qty":"1","unit":"式","price":"12000","rate":"10","category":"normal"},
+    {"id":"c1:01","sourceType":"contract","sourceId":"c1","sourceRevision":1,"date":"2026-12-17","name":"取付作業","qty":"2","unit":"箇所","price":"3000","rate":"10","category":"normal"}
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "format": "fortress-quote",
+  "version": 1,
+  "documentId": "QA-02",
+  "createdAt": "2026-12-01T00:00:00Z",
+  "sourceRevision": 77,
+  "projectName": "北面と南面のシーリング工事",
+  "priceBasis": "exclusive",
+  "taxRounding": "floor",
+  "lineRounding": "floor",
+  "lines": [
+    {
+      "name": "北面目地",
+      "specification": "10×10mm",
+      "quantity": 100,
+      "unit": "m",
+      "unitPrice": 650,
+      "amount": 65000,
+      "taxCategory": "standard10"
+    },
+    {
+      "name": "南面開口",
+      "specification": "10×10mm",
+      "quantity": 144,
+      "unit": "m",
+      "unitPrice": 650,
+      "amount": 93600,
+      "taxCategory": "standard10"
+    },
+    {
+      "name": "換気フード",
+      "specification": "",
+      "quantity": 20,
+      "unit": "個",
+      "unitPrice": 200,
+      "amount": 4000,
+      "taxCategory": "standard10"
+    }
+  ],
+  "taxBreakdown": [
+    {
+      "category": "standard10",
+      "net": 162600,
+      "tax": 16260,
+      "gross": 178860
+    }
+  ],
+  "net": 162600,
+  "tax": 16260,
+  "gross": 178860
+}
