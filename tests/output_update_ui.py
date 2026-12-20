@@ -309,6 +309,158 @@ class OutputProtection(BrowserCase):
         self.assertEqual(len(self.dialogs), 1)
         self.assert_preserved()
 
+    def test_capture_listener_cannot_hide_a_real_download(self):
+        self.open_output()
+        self.edit()
+        # The host can consume the click before the link listener runs,
+        # while still permitting the browser's default file action.
+        self.page.evaluate("""() => document.addEventListener("click", e => {
+            if (e.target.matches("a[download]")) e.stopPropagation();
+        }, true)""")
+        self.assertIn("試験用宛先", self.download("html"))
+        self.accept = False
+        self.click("#nav [data-view=home]")
+        self.assertEqual(self.dialogs, [])
+        self.assertEqual(self.page.locator("#out-form").count(), 0)
+
+    def test_manual_confirmation_is_optional_and_only_for_current_export(self):
+        self.open_output()
+        self.edit()
+        panel = self.page.locator("#out-file")
+        self.assertFalse(panel.is_visible())
+        self.download("html")
+        self.assertTrue(panel.is_visible())
+        self.assertIn("見積書 HTML", panel.inner_text())
+        self.assertNotIn("保存を確認済み", panel.inner_text())
+        self.page.get_by_role("button", name="端末に保存できた").tap()
+        self.assertIn("保存を確認済み", panel.inner_text())
+        self.assert_preserved()
+        self.download("quote")
+        self.assertIn("見積明細 CSV", panel.inner_text())
+        self.assertNotIn("保存を確認済み", panel.inner_text())
+        self.click("#nav [data-view=home]")
+        self.assertEqual(self.dialogs, [])
+        self.click("#nav [data-view=output]")
+        self.reuse()
+        self.assert_preserved()
+
+    def test_intercepted_handoff_can_be_confirmed_then_reedited(self):
+        self.open_output("manual")
+        self.edit()
+        self.accept = False
+        self.page.evaluate("""() => document.addEventListener("click", e => {
+            if (e.target.matches("a[download]")) e.preventDefault();
+        })""")
+        self.click("[data-out=html]")
+        self.assertTrue(self.page.locator("#out-status").is_visible())
+        self.click("#nav [data-view=home]")
+        self.assertEqual(len(self.dialogs), 1)
+        self.assertTrue(self.page.locator("[data-file=confirm]").is_visible())
+        self.click("[data-file=confirm]")
+        self.click("#nav [data-view=home]")
+        self.assertEqual(len(self.dialogs), 1)
+        self.click("#nav [data-view=output]")
+        self.assertIn("見積書 HTML は保存を確認済み", self.page.inner_text("#out-previous"))
+        self.reuse()
+        self.assert_preserved()
+        self.click("#out-form details:not([data-out-lines]) summary")
+        self.field("out-recipient").fill("変更後")
+        self.assertFalse(self.page.locator("#out-file").is_visible())
+        self.click("#nav [data-view=calc]")
+        self.assertEqual(len(self.dialogs), 2)
+        self.assertEqual(self.field("out-recipient").input_value(), "変更後")
+        self.assertEqual(self.state(), self.seed)
+
+    def test_silent_host_shows_safe_local_html_and_csv(self):
+        self.open_output()
+        self.edit()
+        self.field("out-recipient").fill('<b>テスト</b>')
+        self.page.evaluate("""() => {
+            Object.defineProperty(navigator, 'canShare', {value: undefined});
+            document.addEventListener('click', e => {
+                if (e.target.matches("a[download]")) e.target.removeAttribute('href');
+            });
+        }""")
+        self.click("[data-out=html]")
+        self.assertTrue(self.page.locator("#out-file").is_visible())
+        self.assertFalse(self.page.locator("[data-file=share]").is_visible())
+        self.assertNotIn("保存を確認済み", self.page.inner_text("#out-file"))
+        self.click("[data-file=show]")
+        frame = self.page.locator("#out-file iframe")
+        self.assertEqual(frame.get_attribute("sandbox"), "")
+        content = frame.get_attribute("srcdoc")
+        self.assertIn("&lt;b&gt;テスト&lt;/b&gt;", content)
+        self.assertNotIn("private-material", content)
+        self.assertNotIn("123456", content)
+        self.assertNotIn("123,456", content)
+        self.assertIn("53,080", content)
+        self.click("[data-out=quote]")
+        self.assertFalse(frame.is_visible())
+        self.click("[data-file=show]")
+        csv = self.page.locator("#out-file textarea")
+        self.assertTrue(csv.is_visible())
+        self.assertTrue(csv.evaluate("el => el.readOnly"))
+        self.assertIn("試験明細", csv.input_value())
+        self.assertNotIn("テスト", csv.input_value())
+        self.assertNotIn("123456", csv.input_value())
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.click("#nav [data-view=home]")
+        self.assertEqual(self.dialogs, [])
+        self.assertEqual(self.state(), self.seed)
+
+    def test_share_reuses_identical_file_only_on_explicit_tap(self):
+        self.open_output()
+        self.edit()
+        self.page.evaluate("""() => {
+            window.filesSent = [];
+            Object.defineProperty(navigator, 'canShare', {value: o => o.files.length===1});
+            Object.defineProperty(navigator, 'share', {value: async o => {
+              const file = o.files[0];
+              if (window.failShare) throw new Error('sharing blocked');
+              window.filesSent.push([file.name, Array.from(new Uint8Array(await file.arrayBuffer()))]);
+            }});
+        }""")
+        for n, kind, ext in [(0, "html", "html"), (1, "quote", "csv")]:
+            with self.page.expect_download() as download:
+                self.page.locator(f"[data-out={kind}]").tap()
+            self.assertIsNone(download.value.failure())
+            contents = list(download.value.path().read_bytes())
+            self.assertEqual(self.page.evaluate("window.filesSent.length"), n)
+            self.assertTrue(self.page.locator("[data-file=share]").is_visible())
+            self.click("[data-file=share]")
+            self.page.wait_for_function("n => window.filesSent.length===n", arg=n+1)
+            self.assertEqual(self.page.evaluate("window.filesSent.at(-1)"),
+                             ["tc-quote."+ext, contents])
+            self.assertNotIn("保存を確認済み", self.page.inner_text("#out-file"))
+        self.page.evaluate("window.failShare = true")
+        self.click("[data-file=share]")
+        expect(self.page.locator("#out-status")).to_contain_text("共有できません")
+        self.assertNotIn("保存を確認済み", self.page.inner_text("#out-file"))
+        self.assert_preserved()
+
+    def test_stale_receipt_cannot_confirm_other_inputs_or_project(self):
+        self.open_output()
+        self.edit()
+        self.download("html")
+        self.assertTrue(self.page.locator("[data-file=confirm]").is_visible())
+        self.field("out-recipient").evaluate("el => el.value='別の宛先'")
+        self.click("[data-file=confirm]")
+        self.accept = False
+        self.click("#nav [data-view=home]")
+        self.assertEqual(len(self.dialogs), 1)
+        self.assertEqual(self.field("out-recipient").input_value(), "別の宛先")
+        self.accept = True
+        self.click("#nav [data-view=home]")
+        self.click("#nav [data-view=output]")
+        self.assertFalse(self.page.locator("#out-file").is_visible())
+        self.reuse()
+        self.assertEqual(self.field("out-recipient").input_value(), "試験用宛先")
+        self.page.reload()
+        self.ready()
+        self.click("#nav [data-view=output]")
+        self.assertFalse(self.page.locator("#out-file").is_visible())
+        self.assertEqual(self.state(), self.seed)
+
     def test_recipient_alone(self):
         self.open_output()
         self.click("#out-form details:not([data-out-lines]) summary")

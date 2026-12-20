@@ -475,29 +475,113 @@ function outScreen(p,e){
  const scopes=[['original','元の税区分を使用'],['keep','明細ごとに指定'],...outTax.map(([v,n])=>[v,'全明細を'+n+'にする'])];
  const settings='<details class="out-options"><summary>見積設定</summary>'+tkInput('宛先（任意）','out-recipient','','maxlength="120"')+tkInput('発行者（任意）','out-issuer','','maxlength="120"')+tkInput('有効期限（任意）','out-validity','','maxlength="120"')+'<label>明細金額の端数処理'+outSelect('out-line-round',outRound,'floor')+'</label><label>消費税の端数処理'+outSelect('out-tax-round',outRound,'floor')+'</label></details>';
  const fields='<label>消費税区分'+outSelect('out-tax',scopes,'original')+'</label>'+outLineFields(plan,e);
- const reuse=lastQuote?'<button type="button" data-out="reuse">前回の見積設定を使う</button>':'';
- return html+'<section class="panel"><h2>見積書</h2><form class="form" id="out-form">'+reuse+fields+settings+'<div id="out-preview"></div><div class="actions"><button type="button" class="primary" data-out="html" disabled>見積書 HTML</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div><p id="out-status" class="note" role="status" hidden></p>'+
-  '<p class="note">HTMLを開いて印刷・PDF保存できます。現場の切り替えや編集、再読み込みまでは、前回出力した見積の設定を呼び出せます。元の施工単価や原価は変わりません。</p></form></section>';
+ const previous=lastQuote?.confirmed?'<p id="out-previous" class="note">前回の'+lastQuote.confirmed+' は保存を確認済みです。</p>':'';
+ const reuse=lastQuote?.values?'<button type="button" data-out="reuse">前回の見積設定を使う</button>':'';
+ return html+'<section class="panel"><h2>見積書</h2><form class="form" id="out-form">'+previous+reuse+fields+settings+'<div id="out-preview"></div><div class="actions"><button type="button" class="primary" data-out="html" disabled>見積書 HTML</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div><p id="out-status" class="note" role="status" hidden></p><div id="out-file" hidden></div>'+
+  '<p class="note">保存画面が開かない場合は「内容を見る」を使うか、Safariでお試しください。HTMLを開いて印刷・PDF保存できます。現場の切り替えや編集、再読み込みまでは、前回出力した見積の設定を呼び出せます。元の施工単価や原価は変わりません。</p></form></section>';
 }
 function outDownload(data,extension,mime){
  const url=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a');
+ // A host can stop propagation before the link, even when the download proceeds.
+ // Observe the request early and inspect explicit cancellation after dispatch.
  let click;
+ const observe=e=>{if(e.target===a)click=e;};
  try{
   a.href=url;a.download='tc-'+extension;
-  a.addEventListener('click',event=>{click=event;},{once:true});
+  window.addEventListener('click',observe,true);
   document.body.append(a);a.click();
-  if(!click||click.defaultPrevented)throw Error('出力を開始できませんでした。ブラウザで開いて再度お試しください。');
- }finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  if(!click||click.defaultPrevented)throw Error('保存画面を確認できませんでした。');
+ }finally{
+  window.removeEventListener('click',observe,true);
+  a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
 }
+// Keep the exact bytes only for this form. Confirmation is a user action,
+// independent of the OS file picker and of the stored project.
+const outFiles=new WeakMap();
+function outClearFile(f){
+ outFiles.delete(f);
+ const box=$('out-file');
+ box.hidden=true;box.replaceChildren();
+}
+function outRemember(f,file,confirmed=false){
+ lastQuote={source:file.source,values:file.changed?file.values:null,confirmed:confirmed?file.label:''};
+ f.dataset.quoteApplied='true';
+ $('out-previous')?.remove();
+ f.querySelector('[data-out=reuse]')?.remove();
+}
+function outOfferFile(f,file){
+ outFiles.set(f,file);
+ const box=$('out-file');
+ box.innerHTML='<strong role="status"></strong>'+
+  '<button type="button" data-file="confirm">端末に保存できた</button>'+
+  '<div class="actions"><button type="button" data-file="show" aria-controls="out-document" aria-expanded="false">内容を見る</button>'+
+  '<button type="button" data-file="share" hidden>ファイルを共有</button></div>'+
+  '<p class="note">保存先で確認できたときだけ押してください。確認はこのタブ内だけに残ります。</p>'+
+  '<div id="out-document" hidden></div>';
+ box.querySelector('strong').textContent=file.label+' を作成しました';
+ try{
+  if(navigator.share&&navigator.canShare){
+   const item=new File([file.data],'tc-'+file.extension,{type:file.mime.split(';')[0]});
+   if(navigator.canShare({files:[item]})){
+    file.item=item;
+    box.querySelector('[data-file=share]').hidden=false;
+   }
+  }
+ }catch{ /* File sharing is optional. The in-page preview remains available. */ }
+ box.hidden=false;
+}
+function outFileAction(f,p,action){
+ const file=outFiles.get(f),box=$('out-file'),status=$('out-status');
+ if(!file||file.source!==p||outChanged(f,file.values)){
+  outClearFile(f);
+  status.hidden=false;status.textContent='内容が変わりました。見積をもう一度出力してください。';
+  return;
+ }
+ if(action==='confirm'){
+  outRemember(f,file,true);
+  status.hidden=true;
+  box.querySelector('strong').textContent=file.label+' の保存を確認済み';
+  box.querySelector('[data-file=confirm]').hidden=true;
+  box.querySelector('.note').textContent='このまま画面を移動できます。再編集した内容は保護されます。';
+ }else if(action==='show'){
+  const doc=$('out-document'),show=box.querySelector('[data-file=show]');
+  if(!doc.hasChildNodes()){
+   if(file.extension==='quote.html'){
+    const frame=document.createElement('iframe');
+    frame.title='作成した見積書';frame.setAttribute('sandbox','');frame.srcdoc=file.data;
+    doc.append(frame);
+   }else{
+    const text=document.createElement('textarea');
+    text.readOnly=true;text.setAttribute('aria-label','見積明細 CSV の内容');
+    text.value=file.data;text.addEventListener('focus',()=>text.select());
+    doc.append(text);
+   }
+  }
+  doc.hidden=!doc.hidden;
+  show.textContent=doc.hidden?'内容を見る':'内容を閉じる';
+  show.setAttribute('aria-expanded',String(!doc.hidden));
+  if(!doc.hidden)doc.scrollIntoView({block:'nearest'});
+ }else if(action==='share'&&file.item){
+  const failed=e=>{
+   if(!f.isConnected||outFiles.get(f)!==file||e.name==='AbortError')return;
+   status.hidden=false;status.textContent='共有できませんでした。「内容を見る」で確認できます。';
+  };
+  try{navigator.share({files:[file.item]}).catch(failed);}catch(e){failed(e);}
+ }
+}
+
 function outClick(d){
- if(!d.out)return false;
+ if(!d.out&&!d.file)return false;
  const p=current()?.current;if(view!=='output'||!p)return true;
  if(d.out==='sales'){view='calc';caEditor={kind:'sales',id:null};render();caScrollEditor();return true;}
  try{
   if(d.out==='quantity'||d.out==='takeoff'){const r=d.out==='quantity'?index_js_1.quantityCSV(p):index_js_1.takeoffCSV(p);if(r.status==='ok')outDownload(r.value,'quantity.csv','text/csv;charset=utf-8');return true;}
   const f=$('out-form');if(!f)return true;
+  if(d.file){outFileAction(f,p,d.file);return true;}
   if(d.out==='reuse'){
-   if(lastQuote?.source!==p||outChanged(f))return true;
+   if(!lastQuote?.values||lastQuote.source!==p||outChanged(f))return true;
+   outClearFile(f);
    for(const field of f.querySelectorAll('input,select')){
     const value=lastQuote.values.get(outFieldKey(field));
     if(value!==undefined)field.value=value;
@@ -508,21 +592,37 @@ function outClick(d){
    outRefresh(p,f);
    return true;
   }
+  if(d.out!=='html'&&d.out!=='quote')return true;
+  outClearFile(f);
   const r=outRefresh(p,f,makeId());
   if(r.status!=='ok')throw Error(outMessage(r));
-  const values=outChanged(f)?new Map(Array.from(f.querySelectorAll('input,select'),field=>[outFieldKey(field),field.value])):null;
-  if(d.out==='html')outDownload(index_js_1.quoteHTML(r.value,{recipient:caV(f,'out-recipient'),issuer:caV(f,'out-issuer'),validity:caV(f,'out-validity')}),'quote.html','text/html;charset=utf-8');
-  else if(d.out==='quote')outDownload(index_js_1.quoteCSV(r.value),'quote.csv','text/csv;charset=utf-8');
-  else return true;
-  // The browser can still cancel the file save. Keep the inputs available for a retry.
-  lastQuote=values?{source:p,values}:null;
-  f.dataset.quoteApplied='true';
-  f.querySelector('[data-out=reuse]')?.remove();
+  const html=d.out==='html';
+  const file={
+   source:p,changed:outChanged(f),
+   values:new Map(Array.from(f.querySelectorAll('input,select'),field=>[outFieldKey(field),field.value])),
+   label:html?'見積書 HTML':'見積明細 CSV',
+   extension:html?'quote.html':'quote.csv',
+   mime:html?'text/html;charset=utf-8':'text/csv;charset=utf-8',
+   data:html?index_js_1.quoteHTML(r.value,{recipient:caV(f,'out-recipient'),issuer:caV(f,'out-issuer'),validity:caV(f,'out-validity')}):index_js_1.quoteCSV(r.value)
+  };
+  // Offer a local copy before the browser takes control, even in an embedded viewer.
+  outOfferFile(f,file);
+  try{
+   outDownload(file.data,file.extension,file.mime);
+   outRemember(f,file);
+  }catch{
+   const status=$('out-status');
+   status.hidden=false;
+   status.textContent='保存画面を確認できませんでした。「内容を見る」で確認できます。';
+  }
+  $('out-file').scrollIntoView({block:'nearest'});
  }catch(e){const el=$('out-status');if(el){el.hidden=false;el.textContent=e.message;}else showError(e);}
  return true;
 }
 // Preview and download use one validated snapshot, including at midnight in Japan.
 function outRefresh(p,f,documentId='preview'){
+ const saved=outFiles.get(f);
+ if(saved&&outChanged(f,saved.values))outClearFile(f);
  const r=outMake(p,f,{documentId,createdAt:new Date().toISOString()});
  // Blurring an input can fire change between pointerdown and click.
  // Keep an unchanged warning button mounted so the first tap reaches it.

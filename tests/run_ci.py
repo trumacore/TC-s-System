@@ -17,7 +17,7 @@ BACKUP_SHA256 = "bf399478a1aea64ffd3f3fd9c1bf768bb33b0cb9068a52312f0babcbfcac361
 BUILD = {"build.test.mjs": 6}
 NODE = {"core.test.cjs": 24, "recovery.test.cjs": 6}
 BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
-           "field_e2e": 1, "recovery_ui": 23, "output_update_ui": 20}
+           "field_e2e": 1, "recovery_ui": 23, "output_update_ui": 26}
 
 
 def report(line):
