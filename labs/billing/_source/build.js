@@ -6,7 +6,7 @@ const read = file => fs.readFileSync(path.join(__dirname,file),"utf8");
 const safe = s => s.replace(/<\/script/gi, match => "<\\/" + match.slice(2));
 const sample = readQuote(read("sample-quote.json"));
 const ui = read("ui.js") + "\n" + read("quote-ui.js").replace("null /* @example */",()=>JSON.stringify(sample));
-const scripts = ["invoice.js","adapter.js","quote.js","demo.js"].map(read).join("\n").replace("/* @ui */",()=>ui);
+const scripts = ["invoice.js","adapter.js","records.js","quote.js","demo.js"].map(read).join("\n").replace("/* @ui */",()=>ui);
 const html = read("demo.template.html")
   .replace("/* @style */",()=>read("style.css"))
   .replace("<!-- @invoice -->",()=>read("invoice.html"))

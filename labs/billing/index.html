@@ -176,6 +176,7 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 <h1>日報と請求書</h1>
 <p>架空データ専用です。実際の社名・印影・日報は入力しないでください。</p>
 <p id="storage-note" class="note" role="status"></p>
+<button type="button" id="preserve" hidden>未検証の保存内容をそのまま保全する</button>
 </header>
 <nav aria-label="業務メニュー"><a href="#quote">見積</a><a href="#cal">日報</a><a href="#closing">締め</a><a href="#inv">請求書</a><a href="#masters">登録</a></nav>
 <section id="quote" aria-labelledby="quote-title">
@@ -649,10 +650,103 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
  function verify(d,review){
    const linked=d.lines.filter(x=>x.sourceType==="worklog");
    const expected=rows(review);
-   if(expected.length!==linked.length||expected.some(x=>!linked.some(y=>x.id===y.id&&x.sourceId===y.sourceId&&x.sourceRevision===y.sourceRevision&&x.date===y.date)))
-     throw Error("日報の変更・除外・明細の欠落があります。締めレビューから作り直してください。");
+   const byId=new Map(linked.map(l=>[l.id,l]));
+   if(expected.length!==linked.length||expected.some(x=>{
+     const y=byId.get(x.id);
+     return !y||["sourceId","sourceRevision","date","qty","unit","price"].some(k=>x[k]!==y[k]);
+   }))throw Error("日報の変更、数量・単価の不一致、明細の欠落があります。締めから作り直してください。");
  }
  return {rows,verify};
+});
+
+// The same checks guard startup, changes and backup restoration. No writes or DOM.
+(function(root, factory) {
+  if (typeof module === "object" && module.exports)
+    module.exports = factory(require("./worklog"), require("./adapter"), require("./invoice"));
+  else root.BillingRecords = factory(root.FortressWorklog, root.WorklogAdapter, root.InvoiceEngine);
+})(globalThis, (E, A, I) => {
+  "use strict";
+  const object = v => v !== null && typeof v === "object" && !Array.isArray(v);
+  const text = v => typeof v === "string" && !!v.trim();
+  function check(ok, message) { if (!ok) throw Error(message); }
+
+  // Field order in JSON is immaterial. Do not silently replace an inconsistent
+  // line, subtotal, tax group or public field with a recomputed value.
+  function same(a, b) {
+    if (a === b) return true;
+    if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length &&
+      a.every((value,i) => same(value,b[i]));
+    return object(a) && object(b) && Object.keys(a).length === Object.keys(b).length &&
+      Object.keys(a).every(k => Object.hasOwn(b,k) && same(a[k],b[k]));
+  }
+
+  function checkSource(invoice, entries) {
+    const linked = invoice.lines.filter(l => l.sourceType === "worklog");
+    const sources = entries.get(invoice.number) || [];
+    check(sources.length || !linked.length, "発行履歴と元の日報が一致しません。");
+    if (!sources.length) return;
+    const clientId = sources[0].clientId;
+    check(sources.every(e => e.clientId === clientId && e.closed === true &&
+      e.status === "confirmed" && !e.omit && !e.planned), "請求済みの日報の状態が不正です。");
+    const days = sources.map(e => e.workDate).sort();
+    // Rebuild only the entries billed on this invoice. Later work in the same
+    // period must not change the original. Includes fuel, tolls and expenses.
+    const review = E.createInvoiceDraft(sources, {clientId,start:days[0],end:days.at(-1)});
+    A.verify(invoice, review);
+  }
+
+  function validate(m) {
+    check(object(m) && Array.isArray(m.entries) && Array.isArray(m.clients) &&
+      (m.ledger === undefined || Array.isArray(m.ledger)), "保存形式を確認してください。");
+    const clients = new Set(), ids = new Set(), byNumber = new Map();
+    for (const c of m.clients) {
+      check(object(c) && text(c.id) && text(c.label) && !clients.has(c.id), "取引先の形式が不正です。");
+      clients.add(c.id);
+    }
+    for (const e of m.entries) {
+      check(object(e) && text(e.id) && !ids.has(e.id) && clients.has(e.clientId) &&
+        e.schema === E.INPUT && Number.isSafeInteger(e.revision) && e.revision > 0 &&
+        E.isDate(e.workDate) && ["confirmed","draft"].includes(e.status) &&
+        Array.isArray(e.expenses) && e.expenses.every(object) &&
+        [e.closed,e.omit,e.planned].every(v => v === undefined || typeof v === "boolean"),
+        "日報の形式または参照先が不正です。");
+      ids.add(e.id);
+      if (e.status === "confirmed") check(!E.entryIssues(e).length, "確定した日報を検算できません。");
+      if (e.invoiceNo === undefined) continue;
+      check(text(e.invoiceNo), "日報の請求番号が不正です。");
+      if (!byNumber.has(e.invoiceNo)) byNumber.set(e.invoiceNo, []);
+      byNumber.get(e.invoiceNo).push(e);
+    }
+    if (m.company !== undefined) {
+      check(object(m.company) && Object.values(m.company).every(v => typeof v === "string") &&
+        (!m.company.seal || /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(m.company.seal)),
+        "自社情報の形式が不正です。");
+    }
+    // A draft may be incomplete or stale. checkScope rechecks it at use time.
+    if (m.draft !== undefined) {
+      check(m.draft?.schema === I.schema && Array.isArray(m.draft.lines) &&
+        m.draft.lines.every(l => object(l) && text(l.id) && ["worklog","manual"].includes(l.sourceType)),
+        "下書きの形式が不正です。");
+    }
+    const prior = [];
+    for (const s of m.ledger || []) {
+      check(object(s) && (s.cancelled === undefined || typeof s.cancelled === "boolean"),
+        "取消状態を確認してください。");
+      const {cancelled = false, ...original} = s;
+      const rebuilt = I.issue({...original,schema:I.schema,checked:true},prior);
+      check(same(original,rebuilt), "発行履歴の明細・税額・合計に不一致があります。");
+      check(s.lines.every(l => l.sourceType === "worklog" ||
+        (l.sourceType === "manual" && l.sourceId === "" && l.sourceRevision === "")),
+        "発行履歴の参照元が不正です。");
+      if (!cancelled) {
+        checkSource(s,byNumber);
+        byNumber.delete(s.number);
+      }
+      prior.push(s);
+    }
+    check(!byNumber.size, "日報の請求番号に対応する有効な発行履歴がありません。");
+  }
+  return Object.freeze({validate});
 });
 
 // Public quote fields only. This creates an ephemeral preview, never an issued record.
@@ -740,7 +834,7 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 
 (function(){
 "use strict";
-const E=globalThis.FortressWorklog;
+const E=globalThis.FortressWorklog, records=globalThis.BillingRecords;
 const key="tcs-billing-lab-v1";
 const $=id=>document.getElementById(id);
 const entry=$("entry"), bill=$("billing"), exp=$("expenses"), message=$("entry-note");
@@ -754,25 +848,21 @@ try {
   raw=localStorage.getItem(key);
   if(raw!==null){
     const loaded=JSON.parse(raw);
-    if(!loaded || !Array.isArray(loaded.clients) || !Array.isArray(loaded.entries)) throw Error("保存形式が不正");
-    if(loaded.clients.some(c=>!c || typeof c.id!=="string" || typeof c.label!=="string") ||
-       new Set(loaded.clients.map(c=>c.id)).size!==loaded.clients.length ||
-       loaded.entries.some(e=>!e || typeof e.id!=="string" || !e.id || !Array.isArray(e.expenses) ||
-         e.expenses.some(x=>!x) || !loaded.clients.some(c=>c.id===e.clientId) ||
-         [e.closed,e.omit].some(v=>v!==undefined && typeof v!=="boolean")))
-      throw Error("保存形式が不正");
+    records.validate(loaded);
     model=loaded;
   }
 } catch(err){
   persistent=false; $("storage-note").className="note error";
   storageLocked=raw!==null;
-  $("storage-note").textContent=storageLocked ? "保存済みデータを読めなかったため上書きしません。" :
+  $("preserve").hidden=!storageLocked;
+  $("storage-note").textContent=storageLocked ? "保存データの整合性を確認できません。上書き・原本表示・発行を停止しました。先に保全用コピーを保存してください。" :
     "端末保存を利用できません。保存・締めは利用できません。";
 }
 if(persistent) $("storage-note").textContent="日報・登録情報はこのブラウザ内に保存されます。";
 function write(next){
   if(!persistent&&!storageLocked)throw Error("端末保存が利用できません。");
   if(storageLocked) throw Error("保存済みデータを保護するため変更できません。");
+  records.validate(next);
   if(persistent){
     const previous=localStorage.getItem(key);
     if(previous!==raw) throw Error("別の画面でデータが変わりました。この画面を開き直してから操作してください。");
@@ -1144,7 +1234,11 @@ function renderLines(){
    const row=make("fieldset");row.append(make("legend","明細 "+(i+1)+" ｜ "+(x.sourceId?("日報 "+x.sourceId+" 版 "+x.sourceRevision):"手入力")));
    const g=make("div",null,"grid");row.append(g);
    const map=fields(g,[["date","作業日","date"],["name","取引内容"],["qty","数量"],["unit","単位"],["price","単価（円）"],["rate","適用税率（%）"],["category","区分",[["","選択"],["normal","標準"],["reduced","軽減 ※"]]]]);
-   map.date.disabled=x.sourceType==="worklog";map.name.maxLength=160;
+   if(x.sourceType==="worklog"){
+     for(const k of ["date","qty","unit","price"])map[k].readOnly=true;
+     row.append(make("p","作業日・数量・単位・単価は日報と連動します。訂正は日報を編集し、締めから取り込み直してください。","muted"));
+   }
+   map.name.maxLength=160;
    map.qty.inputMode="decimal";map.rate.inputMode=map.price.inputMode="numeric";
    populate(map,x);
    for(const [k,v] of Object.entries(map))v.oninput=()=>{x[k]=v.value.trim();dirty()};
@@ -1244,7 +1338,9 @@ on("finalInv",()=>{
 on("printInv",async()=>{
  if(!shown)return;current();
  document.body.classList.remove("print-quote");
- await Promise.all([...$("sheet").querySelectorAll("img")].map(im=>im.decode()));window.print();
+ const target=shown;
+ await Promise.all([...$("sheet").querySelectorAll("img")].map(im=>im.decode()));
+ current();if(shown===target)window.print();
 });
 function showHistory(){
  const el=$("history");el.replaceChildren();if(!ledger().length)el.append(make("p","まだ試用発行した請求書はありません。","muted"));
@@ -1252,7 +1348,7 @@ function showHistory(){
    const row=make("div",null,"actions");el.append(row);
    row.append(make("p",(s.cancelled?"取消済み ":"発行済み ")+s.number+" ｜ "+s.to+" ｜ "+yfmt(s.total)+" 円"));
    if(s.cancelled)continue;
-   btn(row,"原本を表示",()=>preview(s));
+   btn(row,"原本を表示",()=>{current();preview(s)});
    btn(row,"取消",()=>{
      if(!window.confirm(s.number+" を取消し、対象日報を戻します。番号は再利用できません。"))return;
      current();
@@ -1262,30 +1358,31 @@ function showHistory(){
    });
  }
 }
+function saveJson(text,name){
+ const a=make("a"),url=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+ a.href=url;a.download=name+"-"+today+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
 on("backup",()=>{
- current();const a=make("a"),url=URL.createObjectURL(new Blob([JSON.stringify({schema:"tcs.billing.lab.v1",model})],{type:"application/json"}));
- a.href=url;a.download="TCS-billing-trial-"+today+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ current();saveJson(JSON.stringify({schema:"tcs.billing.lab.v1",model}),"TCS-billing-trial");
+});
+on("preserve",()=>{
+ if(!storageLocked||raw===null)return;
+ saveJson(raw,"TCS-billing-unverified");
+ notifyUser("保全用コピーの保存先を確認してください。通常の復元用ファイルとは形式が異なります。");
+});
+window.addEventListener("storage",e=>{
+ if(e.key!==key&&e.key!==null)return;
+ dirty();hideProof();invalidate();
+ $("storage-note").textContent="別の画面で保存状態が変わりました。再読み込みして内容を確認してください。";
 });
 $("restore").onchange=run(async ev=>{
  const f=ev.target.files[0];ev.target.value="";if(!f)return;
  if(raw!==null||f.size>10000000)throw Error("復元は空の保存先、10 MB 以下に限ります。");
- const data=JSON.parse(await f.text()),m=data.model;
- if(data.schema!=="tcs.billing.lab.v1"||!Array.isArray(m?.entries)||!Array.isArray(m.clients)||
-    m.clients.some(c=>!c?.id||!c.label)||new Set(m.clients.map(c=>c.id)).size!==m.clients.length||
-    m.entries.some(e=>!e?.id||!Array.isArray(e.expenses)||!m.clients.some(c=>c.id===e.clientId))||
-    new Set(m.entries.map(e=>e.id)).size!==m.entries.length)throw Error("復元形式を確認してください。");
- const prior=[];
- if(m.ledger!==undefined&&!Array.isArray(m.ledger))throw Error("履歴の形式が不正です。");
- for(const s of m.ledger||[]){
-   const rebuilt=I.issue({...s,schema:I.schema,checked:true},prior);
-   if(s.total!==rebuilt.total||s.tax!==rebuilt.tax||s.schema!==rebuilt.schema)throw Error("履歴の検算に失敗しました。");
-   prior.push({...rebuilt,cancelled:!!s.cancelled});
- }
- for(const s of prior.filter(x=>!x.cancelled))for(const l of s.lines.filter(x=>x.sourceType==="worklog")){
-   if(!m.entries.some(e=>e.id===l.sourceId&&e.revision===l.sourceRevision&&e.closed&&e.invoiceNo===s.number))
-     throw Error("発行履歴と元の日報が一致しません。");
- }
- if(m.draft && (m.draft.schema!==I.schema||!Array.isArray(m.draft.lines)))throw Error("下書きの形式が不正です。");
+ const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
+ if(data?.schema!=="tcs.billing.lab.v1")throw Error("復元形式を確認してください。");
+ const m=data.model;
+ records.validate(m);
+ const prior=(m.ledger||[]).map(s=>({...s,cancelled:s.cancelled??false}));
  for(const c of [m.company,...prior.map(x=>x.issuer)])if(c?.seal){
    if(!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(c.seal))throw Error("印影の形式が不正です。");
    const im=new Image();im.src=c.seal;await im.decode();

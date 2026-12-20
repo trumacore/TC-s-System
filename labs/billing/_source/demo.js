@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const E=globalThis.FortressWorklog;
+const E=globalThis.FortressWorklog, records=globalThis.BillingRecords;
 const key="tcs-billing-lab-v1";
 const $=id=>document.getElementById(id);
 const entry=$("entry"), bill=$("billing"), exp=$("expenses"), message=$("entry-note");
@@ -14,25 +14,21 @@ try {
   raw=localStorage.getItem(key);
   if(raw!==null){
     const loaded=JSON.parse(raw);
-    if(!loaded || !Array.isArray(loaded.clients) || !Array.isArray(loaded.entries)) throw Error("保存形式が不正");
-    if(loaded.clients.some(c=>!c || typeof c.id!=="string" || typeof c.label!=="string") ||
-       new Set(loaded.clients.map(c=>c.id)).size!==loaded.clients.length ||
-       loaded.entries.some(e=>!e || typeof e.id!=="string" || !e.id || !Array.isArray(e.expenses) ||
-         e.expenses.some(x=>!x) || !loaded.clients.some(c=>c.id===e.clientId) ||
-         [e.closed,e.omit].some(v=>v!==undefined && typeof v!=="boolean")))
-      throw Error("保存形式が不正");
+    records.validate(loaded);
     model=loaded;
   }
 } catch(err){
   persistent=false; $("storage-note").className="note error";
   storageLocked=raw!==null;
-  $("storage-note").textContent=storageLocked ? "保存済みデータを読めなかったため上書きしません。" :
+  $("preserve").hidden=!storageLocked;
+  $("storage-note").textContent=storageLocked ? "保存データの整合性を確認できません。上書き・原本表示・発行を停止しました。先に保全用コピーを保存してください。" :
     "端末保存を利用できません。保存・締めは利用できません。";
 }
 if(persistent) $("storage-note").textContent="日報・登録情報はこのブラウザ内に保存されます。";
 function write(next){
   if(!persistent&&!storageLocked)throw Error("端末保存が利用できません。");
   if(storageLocked) throw Error("保存済みデータを保護するため変更できません。");
+  records.validate(next);
   if(persistent){
     const previous=localStorage.getItem(key);
     if(previous!==raw) throw Error("別の画面でデータが変わりました。この画面を開き直してから操作してください。");
