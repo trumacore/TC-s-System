@@ -56,3 +56,13 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 #restore-preview h3,#revision-preview p{margin-bottom:8px}
 #restore-preview .ca-switch{margin-top:12px}
 #restore-file,#revision{min-width:0;max-width:100%}
+
+#out-file{border:1px solid var(--line);border-radius:7px;padding:12px;scroll-margin-block:12px calc(94px + env(safe-area-inset-bottom))}
+#out-file strong{display:block;font-size:16px;color:var(--result);margin-bottom:10px}
+#out-file [data-file=confirm]{width:100%;text-align:center;border-color:var(--result);color:var(--result)}
+#out-file .actions{margin:8px 0}
+#out-file .actions button{font-size:15px;line-height:1.35;padding-inline:6px}
+#out-file .note{font-size:14px;margin:8px 0 0}
+#out-document{margin-top:10px;scroll-margin-bottom:calc(94px + env(safe-area-inset-bottom))}
+#out-document iframe,#out-document textarea{display:block;width:100%;height:min(52vh,480px);border:1px solid var(--line);border-radius:4px;background:white;color:#181e22;color-scheme:light}
+#out-document textarea{padding:10px;font-size:16px;line-height:1.55;white-space:pre}
