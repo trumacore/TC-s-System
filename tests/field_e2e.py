@@ -257,6 +257,7 @@ class FieldE2E(BrowserCase):
     def revisit(self, projects):
         self.page.reload()
         self.ready()
+        start = len(self.dialogs)
         self.assertEqual(self.state()["projects"], projects)
         for site in reversed(SITES):
             self.code = site["name"][:5]
@@ -269,6 +270,8 @@ class FieldE2E(BrowserCase):
             self.nav("calc")
             self.check_money(site)
             self.quote(site, False)
+        self.nav("home")
+        self.assertEqual(self.dialogs[start:], [], "Leaving an exported quote should not prompt")
         self.assertEqual(self.state()["projects"], projects)
 
     def restore(self, backup, projects):
@@ -282,8 +285,7 @@ class FieldE2E(BrowserCase):
         self.page = ctx.new_page()
         self.page.set_default_timeout(5000)
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
-        # This second page needs its own handler when leaving each edited quote.
-        start = len(self.dialogs)
+        # Record unexpected prompts on the restored page as well.
         self.page.on("dialog", self.confirm)
         for again in (False, True):
             self.page.goto(URL + "restore.html")
@@ -295,10 +297,6 @@ class FieldE2E(BrowserCase):
                 self.page.click("a")
                 self.ready()
                 self.revisit(projects)
-                self.assertEqual(len(self.dialogs) - start, len(SITES) - 1)
-                for message in self.dialogs[start:]:
-                    self.assertIn("見積", message)
-                    self.assertIn("破棄", message)
         self.assertEqual(self.state()["projects"], projects)
 
     def test_three_sites(self):

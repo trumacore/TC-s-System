@@ -128,19 +128,184 @@ class OutputProtection(BrowserCase):
     def test_manual_leave(self):
         self.check_leave("manual")
 
+    def download(self, kind):
+        with self.page.expect_download() as download:
+            self.page.locator(f"[data-out={kind}]").tap()
+        self.assertIsNone(download.value.failure())
+        return download.value.path().read_text(encoding="utf-8-sig")
+
+    def reuse(self):
+        self.assertEqual(self.field("out-recipient").input_value(), "")
+        self.assertEqual(self.field("out-tax").input_value(), "original")
+        self.page.get_by_role("button", name="前回の見積設定を使う").tap()
+
     def test_reselect_and_download(self):
         self.open_output()
         self.edit()
         self.click("#nav [data-view=output]")
         self.assert_preserved()
         for kind in ("html", "quote", "quantity"):
-            with self.page.expect_download() as download:
-                self.click(f"[data-out={kind}]")
-            self.assertIsNone(download.value.failure())
+            self.download(kind)
             self.assert_preserved()
         self.assertEqual(self.dialogs, [])
         self.accept = False
         self.click("#nav [data-view=home]")
+        self.assertEqual(self.dialogs, [])
+        self.assertEqual(self.page.locator("#out-form").count(), 0)
+        self.click("#nav [data-view=output]")
+        self.reuse()
+        self.assert_preserved()
+
+    def test_html_navigation_and_reopen(self):
+        self.open_output()
+        self.edit()
+        self.assertIn("試験用宛先", self.download("html"))
+        self.accept = False
+        for target in ("#nav [data-view=takeoff]", "#main [data-view=calc]", "#settings"):
+            self.click(target)
+            self.assertEqual(self.dialogs, [], target)
+            self.assertEqual(self.page.locator("#out-form").count(), 0)
+            self.click("#nav [data-view=output]")
+            self.reuse()
+            self.assert_preserved()
+            self.assertTrue(self.field("out-tax-0").is_visible())
+        self.assertIn("試験明細", self.download("quote"))
+
+    def test_quote_csv_alone_is_temporary(self):
+        self.open_output("manual")
+        self.edit()
+        csv = self.download("quote")
+        self.assertIn("試験明細", csv)
+        self.assertNotIn("試験用宛先", csv)
+        self.click("#nav [data-view=home]")
+        self.assertEqual(self.dialogs, [])
+        self.click("#nav [data-view=output]")
+        self.reuse()
+        self.assert_preserved()
+        self.page.reload()
+        self.ready()
+        self.click("#nav [data-view=output]")
+        self.assertEqual(self.page.locator("[data-out=reuse]").count(), 0)
+        self.assertEqual(self.field("out-recipient").input_value(), "")
+        self.assertEqual(self.field("out-tax").input_value(), "original")
+        self.assertEqual(self.state(), self.seed)
+
+    def test_changes_after_export_and_reexport(self):
+        self.open_output()
+        tax = self.field("out-tax")
+        tax.select_option("standard10")
+        self.download("html")
+        self.accept = False
+        tax.select_option("original")
+        self.click("#nav [data-view=home]")
+        self.assertEqual(len(self.dialogs), 1)
+        self.assertEqual(tax.input_value(), "original")
+        tax.select_option("standard10")
+        self.click("#nav [data-view=home]")
+        self.assertEqual(len(self.dialogs), 1)
+        self.click("#nav [data-view=output]")
+        self.reuse()
+        self.click("#out-form details:not([data-out-lines]) summary")
+        self.field("out-recipient").fill("変更後の宛先")
+        self.click("#settings")
+        self.assertEqual(len(self.dialogs), 2)
+        self.assertIn("変更後の宛先", self.download("html"))
+        self.click("#settings")
+        self.assertEqual(len(self.dialogs), 2)
+        self.click("#nav [data-view=output]")
+        self.reuse()
+        self.assertEqual(self.field("out-recipient").input_value(), "変更後の宛先")
+        self.assertEqual(self.state(), self.seed)
+
+    def test_no_silent_reuse_or_overwriting_new_edits(self):
+        self.open_output()
+        self.edit()
+        self.download("html")
+        self.click("#nav [data-view=home]")
+        self.click("#nav [data-view=output]")
+        self.assertEqual(self.dialogs, [])
+        self.assertIn("¥58,280", self.page.inner_text("#out-preview"))
+        self.click("#out-form details:not([data-out-lines]) summary")
+        self.field("out-recipient").fill("別の宛先")
+        self.assertTrue(self.page.locator("[data-out=reuse]").is_disabled())
+        self.accept = False
+        self.click("#nav [data-view=home]")
+        self.assertEqual(len(self.dialogs), 1)
+        self.assertEqual(self.field("out-recipient").input_value(), "別の宛先")
+        self.field("out-recipient").fill("")
+        self.reuse()
+        self.assert_preserved()
+
+    def test_quantity_files_do_not_release_quote(self):
+        self.open_output("manual")
+        self.edit()
+        self.accept = False
+        for i, kind in enumerate(("quantity", "takeoff"), 1):
+            self.download(kind)
+            self.click("#nav [data-view=home]")
+            self.assertEqual(len(self.dialogs), i)
+            self.assert_preserved()
+
+    def test_interrupted_export_does_not_release_changes(self):
+        self.open_output()
+        self.edit()
+        self.download("html")
+        self.field("out-recipient").fill("再出力前")
+        self.edited = self.values()
+        self.accept = False
+        for i, script in enumerate((
+            """() => document.addEventListener("click", e => {
+                if (e.target.matches("a[download]")) e.preventDefault();
+            }, {once: true})""",
+            """() => { HTMLAnchorElement.prototype.click = () => {throw Error("download failed")}; }"""
+        ), 1):
+            self.page.evaluate(script)
+            self.click("[data-out=quote]")
+            self.assertTrue(self.page.locator("#out-status").is_visible())
+            self.assertEqual(self.page.locator("a[download]").count(), 0)
+            self.click("#nav [data-view=home]")
+            self.assertEqual(len(self.dialogs), i)
+            self.assert_preserved()
+
+    def test_project_change_drops_export_settings(self):
+        self.open_output()
+        self.edit()
+        self.download("html")
+        self.click("#nav [data-view=home]")
+        self.click("[data-action=create]")
+        self.page.fill("#project-name", "別現場")
+        self.click("#project-form button[type=submit]")
+        self.click("[data-view=projects]")
+        self.click('[data-project="p"]')
+        self.click("#nav [data-view=output]")
+        self.assertEqual(self.dialogs, [])
+        self.assertEqual(self.page.locator("[data-out=reuse]").count(), 0)
+        self.assertEqual(self.field("out-recipient").input_value(), "")
+        self.assertEqual(self.field("out-tax").input_value(), "original")
+
+    def test_quantity_change_drops_export_settings(self):
+        self.open_output()
+        self.edit()
+        self.download("html")
+        self.click("#nav [data-view=takeoff]")
+        self.click("[data-tk=plus]")
+        self.click("#nav [data-view=output]")
+        self.assertEqual(self.dialogs, [])
+        self.assertEqual(self.page.locator("[data-out=reuse]").count(), 0)
+        self.assertEqual(self.field("out-recipient").input_value(), "")
+        self.assertEqual(self.field("out-tax").input_value(), "original")
+        self.assertNotIn("試験明細", self.page.inner_text("#out-preview"))
+        self.assertIn("¥115,480", self.page.inner_text("#out-preview"))
+
+    def test_app_upgrade_still_protects_temporary_fields(self):
+        self.open_output()
+        self.edit()
+        self.download("html")
+        self.accept = False
+        self.page.route(UPDATE_URL, lambda route: route.fulfill(
+            body=with_version("99.0.0"), content_type=HTML_TYPE))
+        self.page.locator("#app-update").click()
+        expect(self.page.locator("#app-update")).to_be_enabled()
         self.assertEqual(len(self.dialogs), 1)
         self.assert_preserved()
 
