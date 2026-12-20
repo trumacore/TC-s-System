@@ -1,0 +1,298 @@
+const I=globalThis.InvoiceEngine,A=globalThis.WorklogAdapter,F=entry.elements;
+let day=today,month=today.slice(0,7),batch=false,dates=new Set(),timer;
+function notifyUser(text){
+ $("toast").textContent=text;$("toast").hidden=false;
+ clearTimeout(timer);timer=setTimeout(()=>$("toast").hidden=true,4200);
+}
+function run(fn){return async ev=>{try{await fn(ev)}catch(err){notifyUser(err.message)}}}
+function on(id,fn){$(id).onclick=run(fn)}
+function btn(parent,label,fn){
+ const b=make("button",label);b.type="button";b.onclick=run(fn);parent.append(b);return b;
+}
+function customer(id){return model.clients.find(c=>c.id===id)}
+function calendar(){
+ const el=$("calendar");el.replaceChildren();
+ const start=new Date(month+"-01T00:00:00Z"),offset=start.getUTCDay();
+ $("month").textContent=month.replace("-"," 年 ")+" 月";
+ for(const w of "日月火水木金土")el.append(make("span",w));
+ for(let i=0;i<42;i++){
+   const dt=new Date(+start+(i-offset)*86400000).toISOString().slice(0,10);
+   if(!dt.startsWith(month)){el.append(make("span"));continue}
+   const records=model.entries.filter(e=>e.workDate===dt);
+   const b=btn(el,String(Number(dt.slice(-2))),()=>{
+     day=dt;
+     if(batch){if(dates.has(dt))dates.delete(dt);else dates.add(dt)}
+     else if(records.length===1&&!records[0].closed)edit(records[0]);
+     else reset();
+     calendar();
+   });
+   b.dataset.date=dt;
+   b.classList.toggle("selected",batch?dates.has(dt):dt===day);
+   b.classList.toggle("today",dt===today);
+   for(const e of records.slice(0,2)){
+     const code=e.planned?"予":e.status==="confirmed"?"実":"下";
+     b.append(make("small",code+" "+(e.siteLabel||customer(e.clientId)?.label||"応援"),e.planned?"plan":""));
+   }
+   if(records.length>2)b.append(make("small","+"+(records.length-2)));
+ }
+ $("multi").textContent=batch?"複数日を終了":"複数日を選択";
+ $("selected").textContent=batch?"選択 "+dates.size+" 日 ｜ "+[...dates].sort().join("、"):day+" ｜ 予 予定・実 実績・下 下書き";
+ $("newDay").hidden=batch;
+ $("dayTravel").hidden=$("dayExpenses").hidden=F.overtime.disabled=F.workDate.disabled=batch;
+ $("dayRows").replaceChildren();
+ if(!batch)for(const e of model.entries.filter(x=>x.workDate===day))
+   btn($("dayRows"),(e.planned?"予定":e.closed?"締済":e.status==="confirmed"?"実績":"下書き")+" "+(e.siteLabel||customer(e.clientId).label),()=>edit(e));
+}
+function move(n){
+ const d=new Date(month+"-01T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+n);month=d.toISOString().slice(0,7);calendar();
+}
+on("prev",()=>move(-1));on("next",()=>move(1));
+on("today",()=>{day=today;month=day.slice(0,7);if(!batch)reset();calendar()});
+on("newDay",()=>{reset();entry.scrollIntoView()});
+on("multi",()=>{batch=!batch;dates.clear();reset();calendar()});
+on("plan",()=>save("draft",true));
+let startTouch;
+$("calendar").ontouchstart=e=>{startTouch=e.touches[0]};
+$("calendar").ontouchend=e=>{
+ const t=e.changedTouches[0];if(!startTouch)return;
+ const dx=t.clientX-startTouch.clientX;
+ if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(t.clientY-startTouch.clientY)*1.6){e.preventDefault();move(dx<0?1:-1)}
+};
+entry.addEventListener("input",e=>{if(e.target!==F.verified)F.verified.checked=false;previewTravel()});
+F.toll.onchange=()=>{F.tollYen.value=F.returnYen.value="";previewTravel()};
+F.client.onchange=()=>{
+ if(editing)return;
+ const c=model.clients.find(c=>c.label===F.client.value.trim());
+ if(c?.rate)F.unitRateYen.value=c.rate;
+ F.toll.value=batch?"none":c?.toll||"none";F.fuel.value=batch?"no":c?.fuel||"no";
+ F.rule.value=c?.rule||"";F.verified.checked=false;
+ F.tollYen.value=F.returnYen.value=F.km.value="";previewTravel();
+};
+function fields(parent,spec){
+ const map={};
+ for(const [id,label,type] of spec){
+   const l=make("label",label),input=make(Array.isArray(type)?"select":"input");
+   if(Array.isArray(type))opts(input,type);
+   else{input.type=type||"text";input.maxLength=120}
+   input.dataset.key=id;l.append(input);parent.append(l);map[id]=input;
+ }
+ return map;
+}
+const readFields=map=>Object.fromEntries(Object.entries(map).map(([k,x])=>[k,x.value.trim()]));
+function populate(map,obj={}){for(const [k,x] of Object.entries(map))x.value=obj[k]??x.options?.[0]?.value??""}
+const company=fields($("company"),[["name","正式名"],["brand","屋号"],["zip","郵便番号"],["address","自社住所"],["contact","連絡先"],["bank","振込先"],["reg","登録番号 T＋13桁"]]);
+const cust=fields($("customer"),[["label","取引先名（日報）"],["formal","正式名"],["salute","宛名・敬称"],["address","住所"],["cutoff","締め日"],["terms","支払条件"],["rate","基本単価"],["rule","交通費ルール"],["fuel","ガソリン初期値",[["no","なし"],["yes","あり"]]],["toll","ETC初期値",[["none","なし"],["one","片道"],["both","往復別額"],["total","往復合計"]]]]);
+const head=fields($("headFields"),[["number","請求番号"],["issued","発行日","date"],["due","支払期限","date"],["to","宛先名・敬称"],["toAddress","宛先住所"]]);
+function refreshLists(){
+ for(const id of ["masterChoice","recipient"]){
+   const s=$(id),v=s.value;
+   opts(s,[["",id==="recipient"?"手入力":"新規"],...model.clients.map(c=>[c.id,c.label])]);
+   s.value=customer(v)?v:"";
+ }
+ showHistory();
+}
+$("masterChoice").onchange=e=>populate(cust,customer(e.target.value));
+on("saveCustomer",()=>{
+ current();const c={id:$("masterChoice").value||random(),...readFields(cust)};
+ if(!c.label||c.label.length>80||model.clients.some(x=>x.id!==c.id&&x.label===c.label)||c.rate&&!/^(0|[1-9]\d{0,11})$/.test(c.rate))throw Error("取引先名の重複・空欄または基本単価を確認してください。");
+ write({...model,clients:customer(c.id)?model.clients.map(x=>x.id===c.id?c:x):[...model.clients,c]});
+ $("masterChoice").value=c.id;notifyUser("取引先を保存しました。");
+});
+let seal=model.company?.seal||"";
+function displaySeal(){const im=$("sealPreview");im.hidden=!seal;if(seal)im.src=seal;else im.removeAttribute("src")}
+populate(company,model.company);displaySeal();
+on("example-company",()=>{
+ if((seal||Object.values(readFields(company)).some(Boolean))&&!window.confirm("入力欄を架空の自社情報と見本印に入れ替えますか？"))return;
+ const stamp=make("canvas");stamp.width=stamp.height=144;
+ const ctx=stamp.getContext("2d");
+ ctx.strokeStyle=ctx.fillStyle="#b63d2f";ctx.lineWidth=6;
+ ctx.strokeRect(5,5,134,134);
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 50px sans-serif";
+ ctx.fillText("見本",72,74);
+ populate(company,{name:"試験シーリング",reg:"T0000000000000",bank:"試験用・振込不要"});
+ seal=stamp.toDataURL("image/png");displaySeal();
+ notifyUser("見本を入力しました。確認して「自社情報を保存」を押してください。");
+});
+on("removeSeal",()=>{seal="";$("sealFile").value="";displaySeal()});
+$("sealFile").onchange=run(async e=>{
+ const f=e.target.files[0];if(!f)return;
+ e.target.value="";
+ if(f.size>1000000||!["image/jpeg","image/png"].includes(f.type))throw Error("1 MB 以下の PNG / JPEG を選択してください。");
+ const bytes=new Uint8Array(await f.arrayBuffer());
+ if(f.type==="image/png"?bytes.slice(0,8).join()!=="137,80,78,71,13,10,26,10":bytes[0]!==255||bytes[1]!==216)throw Error("画像形式が一致しません。");
+ const im=await createImageBitmap(f);
+ try{
+   if(Math.max(im.width,im.height)>2048)throw Error("画像の各辺は2048 px までです。");
+   const c=make("canvas"),scale=Math.min(1,240/Math.max(im.width,im.height));
+   c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));
+   c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+   seal=c.toDataURL("image/png");displaySeal();notifyUser("印影を確認し、自社情報を保存してください。");
+ }finally{im.close()}
+});
+on("saveCompany",()=>{current();write({...model,company:{...readFields(company),seal}});dirty();hideProof();notifyUser("自社情報を保存しました。")});
+let lines=[],scope=null,shown=null,draftId=random();
+const ledger=()=>model.ledger||[];
+function dirty(){
+ $("checked").checked=false;$("calc").textContent="再計算して確認してください。";
+ shown=null;$("sheet").replaceChildren();$("printInv").disabled=true;
+}
+function manual(){
+ return {id:random(),sourceType:"manual",date:"",name:"",unit:"件",qty:"1",price:"",rate:"",category:""};
+}
+function renderLines(){
+ dirty();$("lines").replaceChildren();
+ lines.forEach((x,i)=>{
+   const row=make("fieldset");row.append(make("legend","明細 "+(i+1)+" ｜ "+(x.sourceId?("日報 "+x.sourceId+" 版 "+x.sourceRevision):"手入力")));
+   const g=make("div",null,"grid");row.append(g);
+   const map=fields(g,[["date","作業日","date"],["name","取引内容"],["qty","数量"],["unit","単位"],["price","単価（円）"],["rate","適用税率（%）"],["category","区分",[["","選択"],["normal","標準"],["reduced","軽減 ※"]]]]);
+   map.date.disabled=x.sourceType==="worklog";map.name.maxLength=160;
+   map.qty.inputMode="decimal";map.rate.inputMode=map.price.inputMode="numeric";
+   populate(map,x);
+   for(const [k,v] of Object.entries(map))v.oninput=()=>{x[k]=v.value.trim();dirty()};
+   const bar=make("div",null,"actions");row.append(bar);
+   for(const [label,n] of [["↑",-1],["↓",1]])btn(bar,label,()=>{
+     lines.splice(i,1);lines.splice(i+n,0,x);renderLines();
+   }).disabled=!lines[i+n];
+   btn(bar,"複製",()=>{lines.splice(i+1,0,{...x,id:random(),sourceType:"manual",sourceId:"",sourceRevision:""});renderLines()}).disabled=x.sourceType!=="manual";
+   btn(bar,"削除",()=>{lines.splice(i,1);renderLines()}).disabled=x.sourceType!=="manual";
+   $("lines").append(row);
+ });
+}
+function setRecipient(c){
+ head.to.value=c?[c.formal||c.label,c.salute].filter(Boolean).join(" "):"";
+ head.toAddress.value=c?.address||"";dirty();
+}
+$("recipient").onchange=e=>setRecipient(customer(e.target.value));
+for(const el of [...Object.values(head),$("basis"),$("rounding")])el.oninput=dirty;
+function load(d){
+ draftId=d.draftId||random();scope=d.scope||null;lines=structuredClone(d.lines);
+ populate(head,d);$("recipient").value=scope?.clientId||"";$("recipient").disabled=!!scope;
+ $("basis").value=d.basis||"";$("rounding").value=d.rounding||"";renderLines();$("inv").scrollIntoView();
+}
+function draft(){
+ return {schema:I.schema,draftId,...readFields(head),basis:$("basis").value,rounding:$("rounding").value,
+   scope,lines:structuredClone(lines)};
+}
+function checkScope(d){
+ if(editing)throw Error("編集中の日報を保存するか、編集をやめてください。");
+ if(d.scope)A.verify(d,E.review(model.entries,d.scope));
+ else if(d.lines.some(x=>x.sourceType!=="manual"))throw Error("締め期間を確認してください。");
+}
+on("convert",()=>{
+ current();if(!canReplaceDraft())return;const c=customer(result.clientId);
+ load({scope:{clientId:c.id,start:result.period.start,end:result.period.end},lines:A.rows(result),issued:today});setRecipient(c);
+});
+on("plus",()=>{lines.push(manual());renderLines();$("lines").lastChild.scrollIntoView()});
+let emptyDraft="";
+function canReplaceDraft(){
+ const currentDraft=JSON.stringify(draft());
+ return currentDraft===emptyDraft||currentDraft===JSON.stringify(model.draft)||
+   window.confirm("編集中の請求書を入れ替えますか？ 保存していない入力は失われます。");
+}
+on("blank",()=>{
+ if(canReplaceDraft()){load({lines:[manual()],issued:today});emptyDraft=JSON.stringify(draft())}
+});
+on("loadDraft",()=>{if(!model.draft)throw Error("下書きはありません。");if(canReplaceDraft())load(model.draft)});
+on("saveInv",()=>{
+ current();if(model.draft&&model.draft.draftId!==draftId&&!window.confirm("保存中の下書き1件を置き換えますか？"))return;write({...model,draft:draft()});notifyUser("下書き1件を保存しました。");
+});
+function renderSheet(sheet,s,isDraft){
+ sheet.replaceChildren();
+ const h=make("h1",isDraft?"請求書（下書き）":"請求書");
+ sheet.append(h,make("p","試用 ｜ No. "+s.number+"　発行日 "+s.issued));
+ if(s.project)sheet.append(make("p","工事名　"+s.project));
+ const parties=make("div",null,"parties"),to=make("div"),from=make("div"),c=s.issuer;
+ to.append(make("h2",s.to),make("p",s.toAddress),make("p","支払期限 "+s.due));
+ for(const str of [c.name,c.brand,c.reg,c.zip,c.address,c.contact])if(str)from.append(make("p",str));
+ if(c.seal){const im=make("img");im.src=c.seal;im.alt="印影";from.append(im)}
+ parties.append(to,from);sheet.append(parties,make("p","ご請求額　"+yfmt(s.total)+" 円","total"));
+ const table=make("table"),thead=make("thead"),tr=make("tr"),body=make("tbody");
+ for(const t of ["取引日","取引内容","数量","単価","税率","金額"])tr.append(make("th",t));
+ thead.append(tr);table.append(thead,body);
+ for(const x of s.lines){
+   const r=make("tr");
+   for(const v of [x.date,x.name,x.qty+x.unit,yfmt(x.price),x.rate+"%"+(x.category==="reduced"?"※":""),yfmt(x.amount)])r.append(make("td",v));
+   body.append(r);
+ }
+ const end=make("div",null,"end"),basis=s.basis==="in"?"税込":"税別";
+ end.append(make("p","金額は"+basis+"（円）　※ 軽減税率対象"));
+ for(const g of s.groups)end.append(make("p",g.rate+"%対象　"+yfmt(g.base)+" 円　"+(s.basis==="in"?"うち":"")+"消費税 "+yfmt(g.tax)+" 円"));
+ end.append(make("p","対価計 "+yfmt(s.subtotal)+" 円　消費税計 "+yfmt(s.tax)+" 円"),make("p","振込先　"+(c.bank||"未記入")));
+ sheet.append(table,end);
+}
+function preview(s,isDraft=false){
+ renderSheet($("sheet"),s,isDraft);
+ shown=s;$("printInv").disabled=false;
+ $("output").scrollIntoView();
+}
+on("previewInv",()=>{
+ const d=draft();current();checkScope(d);
+ const sums=I.calculate(d);
+ $("calc").textContent="合計 "+yfmt(sums.total)+" 円 ｜ 消費税 "+yfmt(sums.tax)+" 円";
+ preview({...d,...sums,issuer:model.company||{}},true);
+});
+on("finalInv",()=>{
+ current();const d=draft();checkScope(d);
+ if(seal!==(model.company?.seal||"")||Object.entries(readFields(company)).some(([k,v])=>v!==(model.company?.[k]||"")))
+   throw Error("印影・自社情報の変更を保存してください。");
+ const s=I.issue({...d,issuer:model.company,checked:$("checked").checked},ledger());
+ if(model.draft&&model.draft.draftId!==draftId&&!window.confirm("確定すると、保存中の下書き1件も入れ替わります。続けますか？"))return;
+ current();
+ const ids=new Set(s.lines.filter(l=>l.sourceType==="worklog").map(l=>l.sourceId));
+ write({...model,draft:d,ledger:[...ledger(),s],entries:model.entries.map(e=>ids.has(e.id)?{...e,closed:true,invoiceNo:s.number}:e)});
+ $("checked").checked=false;preview(s);notifyUser("端末内で試用発行を確定しました。");
+});
+on("printInv",async()=>{
+ if(!shown)return;current();
+ document.body.classList.remove("print-quote");
+ await Promise.all([...$("sheet").querySelectorAll("img")].map(im=>im.decode()));window.print();
+});
+function showHistory(){
+ const el=$("history");el.replaceChildren();if(!ledger().length)el.append(make("p","まだ試用発行した請求書はありません。","muted"));
+ for(const s of ledger().slice().reverse()){
+   const row=make("div",null,"actions");el.append(row);
+   row.append(make("p",(s.cancelled?"取消済み ":"発行済み ")+s.number+" ｜ "+s.to+" ｜ "+yfmt(s.total)+" 円"));
+   if(s.cancelled)continue;
+   btn(row,"原本を表示",()=>preview(s));
+   btn(row,"取消",()=>{
+     if(!window.confirm(s.number+" を取消し、対象日報を戻します。番号は再利用できません。"))return;
+     current();
+     write({...model,ledger:ledger().map(x=>x.number===s.number?{...x,cancelled:true}:x),
+       entries:model.entries.map(e=>e.invoiceNo===s.number?{...e,invoiceNo:undefined,closed:false}:e)});
+     dirty();
+   });
+ }
+}
+on("backup",()=>{
+ current();const a=make("a"),url=URL.createObjectURL(new Blob([JSON.stringify({schema:"tcs.billing.lab.v1",model})],{type:"application/json"}));
+ a.href=url;a.download="TCS-billing-trial-"+today+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+});
+$("restore").onchange=run(async ev=>{
+ const f=ev.target.files[0];ev.target.value="";if(!f)return;
+ if(raw!==null||f.size>10000000)throw Error("復元は空の保存先、10 MB 以下に限ります。");
+ const data=JSON.parse(await f.text()),m=data.model;
+ if(data.schema!=="tcs.billing.lab.v1"||!Array.isArray(m?.entries)||!Array.isArray(m.clients)||
+    m.clients.some(c=>!c?.id||!c.label)||new Set(m.clients.map(c=>c.id)).size!==m.clients.length||
+    m.entries.some(e=>!e?.id||!Array.isArray(e.expenses)||!m.clients.some(c=>c.id===e.clientId))||
+    new Set(m.entries.map(e=>e.id)).size!==m.entries.length)throw Error("復元形式を確認してください。");
+ const prior=[];
+ if(m.ledger!==undefined&&!Array.isArray(m.ledger))throw Error("履歴の形式が不正です。");
+ for(const s of m.ledger||[]){
+   const rebuilt=I.issue({...s,schema:I.schema,checked:true},prior);
+   if(s.total!==rebuilt.total||s.tax!==rebuilt.tax||s.schema!==rebuilt.schema)throw Error("履歴の検算に失敗しました。");
+   prior.push({...rebuilt,cancelled:!!s.cancelled});
+ }
+ for(const s of prior.filter(x=>!x.cancelled))for(const l of s.lines.filter(x=>x.sourceType==="worklog")){
+   if(!m.entries.some(e=>e.id===l.sourceId&&e.revision===l.sourceRevision&&e.closed&&e.invoiceNo===s.number))
+     throw Error("発行履歴と元の日報が一致しません。");
+ }
+ if(m.draft && (m.draft.schema!==I.schema||!Array.isArray(m.draft.lines)))throw Error("下書きの形式が不正です。");
+ for(const c of [m.company,...prior.map(x=>x.issuer)])if(c?.seal){
+   if(!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(c.seal))throw Error("印影の形式が不正です。");
+   const im=new Image();im.src=c.seal;await im.decode();
+   if(Math.max(im.width,im.height)>240)throw Error("印影サイズが不正です。");
+ }
+ current();if(raw!==null)throw Error("既存データがあります。");
+ write({...m,ledger:prior});location.reload();
+});
+lines=[manual()];renderLines();emptyDraft=JSON.stringify(draft());

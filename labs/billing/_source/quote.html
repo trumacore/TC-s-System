@@ -1,0 +1,33 @@
+<section id="quote" aria-labelledby="quote-title">
+  <div class="demo-top"><span>見積から請求書へ</span><span class="sample-id">QA-02</span></div>
+  <h2 id="quote-title">北面と南面のシーリング工事</h2>
+  <p class="muted">施工 244 m　換気フード 20 個</p>
+  <div class="balance"><span>税込見積額</span><strong>¥178,860</strong></div>
+  <button type="button" id="demo-quote" class="primary wide">架空の見積で請求書を試す<span aria-hidden="true"> →</span></button>
+  <details id="quote-form">
+    <summary>自分で作ったテスト見積を使う</summary>
+    <p>TCSの「見積明細 CSV」を選ぶか「内容を見る」から貼り付けてください。1現場・取引日1日分の試用です。</p>
+    <label>CSVファイル（UTF-8）<input type="file" id="quote-file" accept=".csv,text/csv"></label>
+    <label>見積明細 CSV<textarea id="quote-text" rows="3" spellcheck="false" placeholder="ここに貼り付けることもできます"></textarea></label>
+    <div class="grid">
+      <label>取引日<input id="quote-day" type="date"></label>
+      <label>見積の税込合計（円）<input id="quote-total" inputmode="numeric" placeholder="例　178860" maxlength="20"></label>
+      <label>消費税の端数処理<select id="quote-tax"><option value="">見積と合わせる</option><option value="floor">切り捨て</option><option value="nearest">四捨五入</option><option value="ceil">切り上げ</option></select></label>
+      <label>明細金額の端数処理<select id="quote-line"><option value="">端数がある場合に選択</option><option value="floor">切り捨て</option><option value="nearest">四捨五入</option><option value="ceil">切り上げ</option></select></label>
+      <label class="full">宛先（架空の取引先）<input id="quote-to" placeholder="例　架空建設 御中" maxlength="120"></label>
+    </div>
+    <button type="button" class="primary wide" id="check-quote">見積と照合して下書きを表示</button>
+  </details>
+  <p id="quote-note" role="status" hidden></p>
+</section>
+<section id="quote-result" hidden>
+  <div class="demo-top"><h2 tabindex="-1" id="proof-title">請求書の下書き</h2><button type="button" id="proof-back">戻る</button></div>
+  <p id="match"></p>
+  <p class="muted">確認用です。見積の重複を判定できないため、発行履歴には登録しません。</p>
+  <div class="paper" id="proof"></div>
+  <div class="actions">
+    <button type="button" id="proof-print" class="primary">印刷・PDF保存</button>
+    <button type="button" id="proof-return">見積へ戻る</button>
+  </div>
+  <p class="muted">印刷画面が開かない場合も、この画面で内容を確認できます。</p>
+</section>

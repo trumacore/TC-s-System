@@ -1,0 +1,39 @@
+<section id="masters">
+<h2>登録情報</h2>
+<details open><summary>自社・印影</summary>
+<button type="button" id="example-company" class="wide">架空の自社情報と見本印を入力</button>
+<p>内容を確認し、「自社情報を保存」を押すと試用発行に使えます。</p>
+<div class="grid" id="company"></div>
+<label>テスト用の図形（PNG・JPEG、1 MB 以下、各辺 2048 px 以下）<input type="file" id="sealFile" accept="image/png,image/jpeg"></label>
+<img id="sealPreview" alt="印影未登録" width="85" hidden>
+<div class="actions"><button id="removeSeal">印影を外す</button><button id="saveCompany" class="primary">自社情報を保存</button></div>
+<p>保存後に新規・下書きへ反映。発行済みは変わりません。</p></details>
+<details open><summary>取引先</summary>
+<label>登録先<select id="masterChoice"></select></label><div id="customer" class="grid"></div>
+<button id="saveCustomer">取引先を保存</button>
+<p>単価と交通費条件は新規入力の初期値です。実額は毎回入力します。</p></details>
+<details><summary>バックアップと復元</summary>
+<p>この試用版専用です。全日報・住所・メモ・マスター・印影・下書き・発行履歴を含む平文JSONです。安全に保管してください。復元は空の保存先に限ります。複数端末で並行発行しないでください。</p>
+<button id="backup">全データを保存</button>
+<label>この版のファイルを復元<input type="file" id="restore" accept=".json"></label></details>
+</section>
+<section id="inv">
+<h2>請求書</h2>
+<div class="actions"><button id="blank">白紙から作る</button><button id="loadDraft">保存した下書き</button></div>
+<p>下書きは1件です。新規に保存すると前の下書きと入れ替わります。</p>
+<label>宛先を選ぶ<select id="recipient"></select></label>
+<div class="grid" id="headFields"></div>
+<p>単価は請求書全体で税込・税別を統一。各行の税率と区分は取引日のルールで入力してください。</p>
+<div class="grid"><label>単価の扱い<select id="basis"><option value="">選択</option><option value="out">税別</option><option value="in">税込</option></select></label>
+<label>消費税の端数<select id="rounding"><option value="">選択</option><option value="floor">切捨て</option><option value="nearest">四捨五入</option><option value="ceil">切上げ</option></select></label></div>
+<div id="lines"></div>
+<div class="actions"><button id="plus">＋ 明細</button><button id="saveInv">下書き保存</button><button id="previewInv">再計算・プレビュー</button></div>
+<p id="calc" role="status"></p>
+<label class="tick"><input type="checkbox" id="checked">宛先・全明細・税率・区分・金額を確認した</label>
+<button id="finalInv" class="primary">試用発行を確定</button>
+<p>確定時に印影が必要です。外部への発行・送信はありません。訂正は履歴で取消後、新番号で作り直します。</p>
+<h3 id="ledger-title">発行履歴</h3><div id="history"></div>
+</section>
+<section id="output"><div class="actions"><button id="printInv">A4 印刷 ／ PDF に保存</button></div>
+<p>印刷設定で A4・ヘッダーとフッターなしを指定してください。</p>
+<div id="sheet" class="paper"></div></section>
