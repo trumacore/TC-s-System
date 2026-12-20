@@ -207,22 +207,11 @@ function reviewRows(){
     row.append(make("strong",e.closed?"締め済み":"手動除外"));
     if(e.planned)row.lastChild.textContent="予定";else if(e.invoiceNo)row.lastChild.textContent="発行済み "+e.invoiceNo;else action(row,e.closed?"締めを解除":"対象に戻す",e,{omit:false,closed:false});return row;
   }));
-  $("convert").disabled=$("json").disabled=$("close-period").disabled=result.status!=="ready_for_review";
+  $("convert").disabled=$("close-period").disabled=result.status!=="ready_for_review";
 }
 $("close-period").addEventListener("click",()=>{
   if(result?.status==="ready_for_review")
     changeRows(new Set(result.lines.map(x=>x.sourceId)),{closed:true});
-});
-$("json").addEventListener("click",()=>{
-  try{
-    current();
-    const id=$("contact").value;
-    const data=E.localInvoice(result,$("issue").value,/^[1-9][0-9]*$/.test(id)?Number(id):null);
-    const a=make("a"), url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-    a.href=url;a.download="Worklog-local-"+result.period.end+".json";document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),10000);
-    $("billing-note").textContent="検証用データを生成しました。送信していません。";
-  }catch(err){$("billing-note").textContent=err.message;}
 });
 function generate(){
   invalidate();

@@ -111,10 +111,9 @@ summary{cursor:pointer;font-weight:bold;padding:14px 0;color:var(--accent)}
 <details open><summary>確認済み・明細プレビュー</summary><ul class="list" id="ready"></ul><ul id="line-list" class="list"></ul></details>
 <details open><summary>対象外</summary><ul class="list" id="outside"></ul></details>
 <button class="primary" id="convert">請求書に取り込む</button><details><summary>請求書を作らずに締める</summary>
-<p>税区分は未確認。Misoca の設定・画面反映は未検証です。通信・発行・送信は行いません。</p>
-<div class="grid"><label>試算用請求日<input id="issue" type="date"></label><label>架空の送り先 ID<input id="contact" inputmode="numeric" value="1"></label></div>
-<div class="actions"><button id="json" type="button">検証用 JSON を保存</button><button id="close-period" type="button" class="primary">締め済みにする</button></div>
-<p>先に必要なファイルを保存してください。締め済みの日報は次回から対象外です。対象外一覧から戻せます。</p><small>CSVは汎用の明細案です。Misoca専用取込形式ではありません。ダウンロードしても請求済みにはなりません。</small></details></div>
+<p>締め済みの日報は次回から対象外です。請求書を作る場合は、上の「請求書に取り込む」を使ってください。</p>
+<div class="actions"><button id="close-period" type="button">締め済みにする</button></div>
+<small>印刷や明細CSVの保存だけでは請求済みになりません。締めを解除するには対象外一覧から戻してください。</small></details></div>
 </section>
 <!-- @invoice -->
 <footer><a href="#quote">見積に戻る ↑</a><span>FORTRESS WORKLOG 0.4 ／ TCS LAB 1</span></footer>

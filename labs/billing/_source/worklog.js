@@ -225,16 +225,5 @@
     d.count=scope.length;
     return d;
   }
-  function localInvoice(d,issue_date,contact_id){
-    if(d.status!=="ready_for_review"||!d.lines.length||!isDate(issue_date)||
-       !Number.isInteger(contact_id)||contact_id<1||contact_id>2147483647)
-      throw Error("締め内容・請求日・架空の送り先IDを確認してください。");
-    const items=d.lines.map(x=>({
-      transaction_date:x.workDate,name:[x.siteLabel,x.label].filter(Boolean).join(" "),
-      quantity:Number(x.quantity),unit_price:Number(x.unitRateYen),unit_name:x.unit
-    }));
-    return {invoice:{issue_date,contact_id,items},taxStatus:"未確認",localOnly:true,
-      sources:d.lines.map(({id,sourceId,sourceRevision,workDate})=>({id,sourceId,sourceRevision,workDate}))};
-  }
-  return Object.freeze({review,localInvoice,INPUT,DRAFT,isDate,travelCost,entryIssues,createInvoiceDraft,toDraftCsv});
+  return Object.freeze({review,INPUT,DRAFT,isDate,travelCost,entryIssues,createInvoiceDraft,toDraftCsv});
 });
