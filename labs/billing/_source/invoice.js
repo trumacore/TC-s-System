@@ -38,6 +38,8 @@
        check(String(amount)===l.amount,prefix+"数量と単価から計算した金額が見積と一致しません。明細の端数処理を確認してください。");
      }else check(a%1000n===0n,prefix+"数量は正数、金額は整数円にしてください。");
      check(typeof l.rate==="string"&&/^(0|[1-9]\d?)$/.test(l.rate)&&["normal","reduced"].includes(l.category),prefix+"税率と区分を明示してください。");
+     // This trial's reduced marker means 8%. Do not infer a category from the number.
+     check(l.category!=="reduced"||l.rate==="8",prefix+"軽減の区分は8%に対応しています。税率と区分を確認してください。");
      buckets.set(l.rate,(buckets.get(l.rate)||0n)+amount);
      return {...pick(l,"id date name unit qty price rate category sourceId sourceRevision sourceType"),amount:String(amount)};
    });

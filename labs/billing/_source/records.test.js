@@ -109,3 +109,15 @@ test("reject internally balanced replacement with same source ID but different a
     assert.throws(()=>validate(m));
   }
 });
+
+test("a reduced marker cannot silently accompany a 10 percent rate",()=>{
+  const bad=structuredClone(doc);
+  bad.lines[0].category="reduced";
+  assert.throws(()=>I.calculate(bad),/軽減/);
+  assert.throws(()=>I.issue(bad),/軽減/);
+  const m=fresh();
+  m.ledger[0].lines[0].category="reduced";
+  assert.throws(()=>validate(m),/軽減/);
+  bad.lines[0].rate="8";
+  assert.doesNotThrow(()=>I.issue(bad));
+});

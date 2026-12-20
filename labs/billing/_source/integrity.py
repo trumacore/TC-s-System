@@ -65,6 +65,13 @@ def check(browser):
     expect(p.locator("#toast")).to_contain_text("単価の不一致")
     assert raw(p) == before and not p.inner_text("#sheet")
     change("18000")
+    p.select_option("#lines [data-key=category]", "reduced")
+    p.check("#checked")
+    p.click("#finalInv")
+    expect(p.locator("#toast")).to_contain_text("軽減の区分は8%")
+    assert raw(p) == before
+    print("PASS inconsistent 10 percent reduced label refused")
+    p.select_option("#lines [data-key=category]", "normal")
     p.check("#checked")
     p.click("#finalInv")
     original = raw(p)
