@@ -17,8 +17,10 @@ def bundle():
     # Use the same CommonJS loader as the shipped HTML, without starting a UI.
     js = HTML[HTML.index("const modules={"):HTML.rindex("load('web/app.js')")]
     js += 'modules["_src/dist/store.js"] = (_,m) => {m.exports = load("dist/store.js")};\n'
-    for name in ("worklog", "adapter", "invoice", "records", "restore-lab", "browser-restore"):
-        if name in ("restore-lab", "browser-restore"):
+    js += 'modules["_src/dist/storage-validation.js"] = (_,m) => {m.exports = load("dist/storage-validation.js")};\n'
+    integration = ("restore-lab", "browser-restore", "unified-backup", "backup-panel")
+    for name in ("worklog", "adapter", "invoice", "records", *integration):
+        if name in integration:
             key = path = "integration/" + name + ".cjs"
         else:
             key = "labs/billing/_source/" + name
@@ -39,7 +41,7 @@ def offline(context):
                   if r.request.url == URL else r.abort())
 
 
-class Restore(BrowserCase):
+class LabCase(BrowserCase):
     def setUp(self):
         self.errors = []
         self.ctx = self.browser.new_context(viewport={"width": 390, "height": 844})
@@ -60,6 +62,8 @@ class Restore(BrowserCase):
         self.page.evaluate("async f => (await lab.prepare(f,null)).commit()", self.files)
         return self.page.evaluate("lab.read()")
 
+
+class Restore(LabCase):
     def test_copy_close_reopen_and_compare_legacy(self):
         self.assertIsNone(self.page.evaluate("lab.read()"))
         first = self.load()

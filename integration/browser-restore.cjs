@@ -1,7 +1,8 @@
 'use strict';
-// Phase 2B. Synthetic browser storage only. No path to either application's DB.
+// Phase 2B–2C. Synthetic browser storage only. No path to either application's DB.
 const { FortressStore, ConflictError, decodeBackup, encodeBackup } = require('../_src/dist/store.js');
 const { readBilling, reviewLinks, correctRate, schema } = require('./restore-lab.cjs');
+const { BackupError, encodeSnapshot, selectFiles, summary, invoiceChanges } = require('./unified-backup.cjs');
 
 function openLab() {
   if (globalThis.location?.origin !== 'https://phase2.invalid') throw Error('test origin required');
@@ -62,11 +63,11 @@ function unpack(name, row) {
 function snapshot({core, billing}) {
   if (!core && !billing) return null;
   if (!core || !billing || core.epoch !== billing.epoch) throw Error('incomplete pair');
-  const links = reviewLinks(unpack('core', core), unpack('billing', billing));
+  const workspace = unpack('core', core), model = unpack('billing', billing);
   return {
     files: {core: core.json, billing: billing.json},
     token: {epoch: core.epoch, core: core.version, billing: billing.version},
-    links
+    links:reviewLinks(workspace, model), summary:summary(workspace, model)
   };
 }
 
@@ -127,7 +128,35 @@ function connect(db) {
         return {epoch, previous: old?.token.epoch ?? null};
       });
     }
-    return {links: reviewLinks(workspace, model), commit};
+    return {links: reviewLinks(workspace, model), summary:summary(workspace, model), commit};
+  }
+
+  // read() captures both stores in one readonly transaction. No second
+  // read during image validation or hashing can mix different versions.
+  async function backup(archiveId) {
+    const view = archiveId === undefined ? await read() : await archived(archiveId);
+    if (!view) throw new BackupError('保存データがありません。');
+    const captured = new Date().toISOString();
+    await checkImages(readBilling(view.files.billing));
+    return encodeSnapshot(view, captured, archiveId === undefined ? 'current' : 'archive');
+  }
+
+  async function previewFiles(selection) {
+    const selected = Array.from(selection);
+    const current = await read();
+    const input = await selectFiles(selected);
+    const plan = await prepare(input.files, current?.token ?? null);
+    const legacy = input.kind === 'legacy';
+    return {
+      legacy, archive:input.source === 'archive', names:input.names, createdAt:input.createdAt, id:input.id,
+      invoices:current ? invoiceChanges(current.files.billing, input.files.billing) : null,
+      current:current?.summary ?? null, incoming:plan.summary, links:plan.links,
+      async commit({pairConfirmed, replaceConfirmed} = {}) {
+        if (legacy && pairConfirmed !== true) throw Error('旧ファイルの組み合わせを確認してください。');
+        if (current && replaceConfirmed !== true) throw Error('置き換える内容を確認してください。');
+        return plan.commit();
+      }
+    };
   }
 
   // Separate write scopes. A daily correction never rewrites project history.
@@ -161,7 +190,7 @@ function connect(db) {
     });
     return core.save(data, expected.core);
   }
-  return Object.freeze({read, archiveIds, archived, prepare, reviseRate, saveProject, close: () => db.close()});
+  return Object.freeze({read, backup, previewFiles, archiveIds, archived, prepare, reviseRate, saveProject, close: () => db.close()});
 }
 
 module.exports = { openLab };
