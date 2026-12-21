@@ -23,6 +23,12 @@ python -uB tests/run_ci.py
 - 復元には `codex/f-004-evidence` の固定コミットにある合成 JSON、更新には F-004 と F-005 の旧 HTML が必要。JSON の SHA-256、HTML の Git blob を照合する。履歴がない場合は、下記 F-005 の `F004_BACKUP` と F-006A の `F006_BASELINES` を指定できる。実データは使わない。
 - 保存性能の測定、実機 Safari、印刷とオフライン再起動は別途確認する。
 
+## Phase 2　現場と日報の保存・復元
+
+上記の基準に [メモリ上の試験](phase2.test.cjs) 7 件と [ブラウザ試験](phase2_browser.py) 17 件を追加した。両方とも `tests/run_ci.py` で実行する。新しい試験用プロファイルでタブの中断、同時更新、保存の取り消し、控えの再読込、ブラウザ再起動を検証する。容量不足は例外で再現する。詳しくは [試験の範囲](../integration/restore-lab.md) を参照。
+
+Chromium と WebKit の両方を用意した場合は、追加で `python -uB tests/phase2_transfer.py` を実行できる。Chromium の本体と試用版で出力した合成 JSON を WebKit の試験 DB に取り込み、それぞれ新しい環境で再読込する。現場の全履歴、試用請求書の原本・税額・印影、請求済み日報の扱いを照合する。必要な F-004 データは上記と同じ。
+
 ## WebKit での追加検証
 
 Playwright を入れた同じ仮想環境で、次のコマンドを実行する。PR の CI は従来通り Chromium が標準。WebKit でも同じ配布物、合成データ、項目、最低件数を使う。起動したエンジン名と版はログに出る。実機 Safari の操作、端末の保存容量、バックグラウンドからの復帰、印刷は別に記録する。

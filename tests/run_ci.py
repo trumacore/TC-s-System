@@ -19,6 +19,10 @@ NODE = {"core.test.cjs": 24, "recovery.test.cjs": 6}
 BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
            "field_e2e": 1, "recovery_ui": 23, "output_update_ui": 26}
 
+# Restore behavior has separate in-memory and browser regression suites.
+NODE["phase2.test.cjs"] = 7
+BROWSER["phase2_browser"] = 17
+
 
 def report(line):
     print(line, flush=True)
