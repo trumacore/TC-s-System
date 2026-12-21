@@ -22,6 +22,8 @@ BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
 # Restore behavior has separate in-memory and browser regression suites.
 NODE["phase2.test.cjs"] = 7
 BROWSER["phase2_browser"] = 17
+NODE["phase2c.test.cjs"] = 7
+BROWSER["phase2c_browser"] = 9
 
 
 def report(line):

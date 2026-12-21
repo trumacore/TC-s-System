@@ -1,4 +1,5 @@
 """Optional cross-engine recovery rehearsal. Needs both Playwright browsers."""
+import argparse
 import json
 import os
 import tempfile
@@ -7,6 +8,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from phase2_browser import SCRIPT, URL, offline
+from phase2c_browser import ready
 from run_ci import ROOT, stage_backup
 
 APP = "https://transfer.invalid/"
@@ -90,28 +92,60 @@ def verify(page, source):
     expect(page.locator("#convert")).to_be_disabled()
 
 
+def open_lab(browser, errors):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, locale="ja-JP")
+    offline(context)
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(URL)
+    page.evaluate(SCRIPT)
+    ready(page)
+    if page.evaluate("lab.read()") is not None:
+        raise AssertionError("Expected an empty recovery profile")
+    return page
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reverse", action="store_true", help="Export from WebKit and restore to Chromium")
+    sender, receiver = ("webkit", "chromium") if parser.parse_args().reverse else ("chromium", "webkit")
     errors = []
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         root = Path(tmp)
         stage_backup(root)  # only the pinned F-004 synthetic fixture
-        src = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        src = getattr(pw, sender).launch(executable_path=os.getenv(sender.upper() + "_PATH"))
         core = roundtrip(open_app(src, APP, errors), root / "backup.json", root / "source.json")
         billing = issue(open_app(src, TRIAL, errors), root / "trial.json")
-        src.close()
-        dst = pw.webkit.launch(executable_path=os.getenv("WEBKIT_PATH"))
-        context = dst.new_context()
-        offline(context)
-        lab = context.new_page()
-        lab.on("pageerror", lambda error: errors.append(str(error)))
-        lab.goto(URL)
-        lab.evaluate(SCRIPT)
         files = {"core": core, "billing": billing}
-        restored = lab.evaluate("""async files => {
-          await (await lab.prepare(files,null)).commit();
-          return (await lab.read()).files;
-        }""", files)
-        context.close()
+        # Old formats require explicit review once on the source device.
+        lab = open_lab(src, errors)
+        lab.set_input_files("#files", [root / "trial.json", root / "source.json"])
+        expect(lab.locator("#apply")).to_be_disabled()
+        lab.check("#pair")
+        lab.click("#apply")
+        expect(lab.locator("#status")).to_have_text("復元しました。")
+        lab.click("#make")
+        portable = root / "single-backup.json"
+        export = json.loads(download(lab, "#save", portable))
+        src.close()
+        if any(export[k] != v for k, v in files.items()):
+            raise AssertionError("Source records changed during export")
+
+        # Supply just the actual browser download in a new engine and profile.
+        dst = getattr(pw, receiver).launch(executable_path=os.getenv(receiver.upper() + "_PATH"))
+        lab = open_lab(dst, errors)
+        lab.set_input_files("#files", portable)
+        expect(lab.locator("#review")).to_be_visible()
+        expect(lab.locator("#pair")).to_be_hidden()
+        expect(lab.locator("#replace")).to_be_hidden()
+        lab.click("#apply")
+        expect(lab.locator("#status")).to_have_text("復元しました。")
+        restored = lab.evaluate("async () => (await lab.read()).files")
+        lab.click("#make")
+        again = json.loads(download(lab, "#save", root / "second.json"))
+        if again["epoch"] == export["epoch"] or any(again[k] != v for k, v in files.items()):
+            raise AssertionError("Unexpected identity or contents on re-export")
+        lab.context.close()
         if restored != files:
             raise AssertionError("Backup pair changed in transit")
         for name, text in restored.items():
@@ -126,7 +160,7 @@ def main():
         dst.close()
         if errors:
             raise AssertionError(errors)
-        print("PASS Chromium → WebKit: 112 revisions, 19,800 yen invoice, seal and billed source")
+        print(f"PASS {sender} → one JSON → {receiver}, 112 revisions, 19,800 yen invoice, seal and billed source")
 
 
 if __name__ == "__main__":

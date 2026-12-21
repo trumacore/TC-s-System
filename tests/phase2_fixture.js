@@ -71,4 +71,10 @@ function arm(operation) {
   });
 }
 
+const {mountBackup} = load("integration/backup-panel.cjs");
+window.mountBackup = () => {
+  document.documentElement.lang = 'ja';
+  document.body.style.cssText = 'margin:0;background:#191d20';
+  mountBackup(document.body, lab);
+};
 Object.assign(window,{lab, legacy, edit, outcome, arm, seal});

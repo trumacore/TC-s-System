@@ -27,7 +27,14 @@ python -uB tests/run_ci.py
 
 上記の基準に [メモリ上の試験](phase2.test.cjs) 7 件と [ブラウザ試験](phase2_browser.py) 17 件を追加した。両方とも `tests/run_ci.py` で実行する。新しい試験用プロファイルでタブの中断、同時更新、保存の取り消し、控えの再読込、ブラウザ再起動を検証する。容量不足は例外で再現する。詳しくは [試験の範囲](../integration/restore-lab.md) を参照。
 
-Chromium と WebKit の両方を用意した場合は、追加で `python -uB tests/phase2_transfer.py` を実行できる。Chromium の本体と試用版で出力した合成 JSON を WebKit の試験 DB に取り込み、それぞれ新しい環境で再読込する。現場の全履歴、試用請求書の原本・税額・印影、請求済み日報の扱いを照合する。必要な F-004 データは上記と同じ。
+統合バックアップは [形式の試験](phase2c.test.cjs) 7 件と [復元画面の試験](phase2c_browser.py) 9 件を同じコマンドで実行する。書き出し中の同時編集、ファイルの取り違え、旧形式の確認、復元前の控えの再取込も検査する。
+
+両エンジンを用意した場合は以下も実行できる。移行元で本体と試用版から合成データを出力し、試験用 DB に取り込む。実際にダウンロードした統合 JSON 1 点を空の移行先に渡し、復元・再出力後の内容を照合する。さらに元の各アプリでも現場の全履歴、試用請求書の原本・税額・印影、請求済み日報の扱いを確認する。必要な F-004 データは上記と同じ。
+
+```sh
+python -uB tests/phase2_transfer.py            # Chromium から WebKit へ
+python -uB tests/phase2_transfer.py --reverse  # WebKit から Chromium へ
+```
 
 ## WebKit での追加検証
 
