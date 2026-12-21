@@ -20,9 +20,10 @@ function calendar(){
    if(!dt.startsWith(month)){el.append(make("span"));continue}
    const records=model.entries.filter(e=>e.workDate===dt);
    const b=btn(el,String(Number(dt.slice(-2))),()=>{
+     if(!batch && records.length===1 && !records[0].closed){edit(records[0]);return;}
+     if(!batch && !canLeaveEntry())return;
      day=dt;
      if(batch){if(dates.has(dt))dates.delete(dt);else dates.add(dt)}
-     else if(records.length===1&&!records[0].closed)edit(records[0]);
      else reset();
      calendar();
    });
@@ -47,9 +48,9 @@ function move(n){
  const d=new Date(month+"-01T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+n);month=d.toISOString().slice(0,7);calendar();
 }
 on("prev",()=>move(-1));on("next",()=>move(1));
-on("today",()=>{day=today;month=day.slice(0,7);if(!batch)reset();calendar()});
-on("newDay",()=>{reset();entry.scrollIntoView()});
-on("multi",()=>{batch=!batch;dates.clear();reset();calendar()});
+on("today",()=>{if(!batch&&!canLeaveEntry())return;day=today;month=day.slice(0,7);if(!batch)reset();calendar()});
+on("newDay",()=>{if(!canLeaveEntry())return;reset();entry.scrollIntoView()});
+on("multi",()=>{if(!canLeaveEntry())return;batch=!batch;dates.clear();reset();calendar()});
 on("plan",()=>save("draft",true));
 let startTouch;
 $("calendar").ontouchstart=e=>{startTouch=e.touches[0]};
@@ -58,16 +59,34 @@ $("calendar").ontouchend=e=>{
  const dx=t.clientX-startTouch.clientX;
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(t.clientY-startTouch.clientY)*1.6){e.preventDefault();move(dx<0?1:-1)}
 };
-entry.addEventListener("input",e=>{if(e.target!==F.verified)F.verified.checked=false;previewTravel()});
+let entryDirty=false,boundClient=null,boundLabel="";
+function canLeaveEntry(){
+ return !(entryDirty || dates.size) || window.confirm("保存していない日報の入力や選択を破棄しますか？");
+}
+entry.addEventListener("input",e=>{entryDirty=true;if(e.target!==F.verified)F.verified.checked=false;previewTravel()});
 F.toll.onchange=()=>{F.tollYen.value=F.returnYen.value="";previewTravel()};
-F.client.onchange=()=>{
- if(editing)return;
- const c=model.clients.find(c=>c.label===F.client.value.trim());
- if(c?.rate)F.unitRateYen.value=c.rate;
+// A label can be renamed. Keep the selected ID until the user changes clients.
+function syncEntryClient(){
+ const label=F.client.value.trim();
+ if(label===boundLabel)return;
+ const c=model.clients.find(x=>x.label.trim()===label);
+ const switching=!!boundLabel;
+ boundClient=c?.id??null;boundLabel=label;entryDirty=true;
+ // The first client can be entered after the operator has filled the rate.
+ if(switching || !F.unitRateYen.value.trim())F.unitRateYen.value=c?.rate??"";
+ if(!switching && readTravel()){
+   F.verified.checked=false;previewTravel();return;
+ }
+ for(const k of travelKeys)F[k].value="";
  F.toll.value=batch?"none":c?.toll||"none";F.fuel.value=batch?"no":c?.fuel||"no";
- F.rule.value=c?.rule||"";F.verified.checked=false;
- F.tollYen.value=F.returnYen.value=F.km.value="";previewTravel();
-};
+ F.rule.value=batch?"":c?.rule||"";F.verified.checked=false;
+ if(switching){
+   for(const x of exp.querySelectorAll('[data-field="billing"]'))x.value="";
+   message.textContent="取引先を変更しました。単価・交通費・経費の請求扱いを確認してください。";
+ }
+ previewTravel();
+}
+F.client.onchange=syncEntryClient;
 function fields(parent,spec){
  const map={};
  for(const [id,label,type] of spec){
@@ -96,6 +115,9 @@ on("saveCustomer",()=>{
  current();const c={id:$("masterChoice").value||random(),...readFields(cust)};
  if(!c.label||c.label.length>80||model.clients.some(x=>x.id!==c.id&&x.label===c.label)||c.rate&&!/^(0|[1-9]\d{0,11})$/.test(c.rate))throw Error("取引先名の重複・空欄または基本単価を確認してください。");
  write({...model,clients:customer(c.id)?model.clients.map(x=>x.id===c.id?c:x):[...model.clients,c]});
+ if(boundClient===c.id && F.client.value.trim()===boundLabel){
+   F.client.value=c.label;boundLabel=c.label.trim();
+ }
  $("masterChoice").value=c.id;notifyUser("取引先を保存しました。");
 });
 let seal=model.company?.seal||"";
@@ -300,6 +322,7 @@ $("restore").onchange=run(async ev=>{
    if(Math.max(im.width,im.height)>240)throw Error("印影サイズが不正です。");
  }
  current();if(raw!==null)throw Error("既存データがあります。");
+ if(!canLeaveEntry())return;
  write({...m,ledger:prior});location.reload();
 });
 lines=[manual()];renderLines();emptyDraft=JSON.stringify(draft());

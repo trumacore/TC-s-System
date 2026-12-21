@@ -47,7 +47,7 @@ function addExpense(value={}){
   decision.dataset.field="billing";opts(decision,[["","要確認"],["included","別途請求する"],["excluded","請求しない"]]);decision.value=value.billing||"";
   amount.dataset.field="amountYen";amount.inputMode="numeric";amount.maxLength=12;amount.placeholder="必要な場合のみ";amount.value=value.amountYen||"";
   const wrap=(label,el)=>{const l=make("label",label);l.append(el);return l;};
-  rm.type="button";rm.addEventListener("click",()=>row.remove());
+  rm.type="button";rm.addEventListener("click",()=>{row.remove();entryDirty=true;});
   row.append(wrap("経費の種別",kind),wrap("請求扱い",decision),wrap("経費金額（円）",amount),rm);
   exp.append(row);
 }
@@ -71,13 +71,25 @@ function previewTravel(){
 }
 entry.addEventListener("input",previewTravel);
 function reset(){
+  entryDirty=false;boundClient=null;boundLabel="";message.textContent="";
   editing=null;entry.reset();entry.elements.workDate.value=day;previewTravel();exp.replaceChildren();$("cancel").hidden=true;
 }
 function save(status,planned=false){
   const f=entry.elements, old=model.entries.find(e=>e.id===editing);
   const label=f.client.value.trim();
   if(!label){message.textContent="取引先を入力してください。";return;}
-  let client=model.clients.find(a=>a.label===label), clients=model.clients;
+  if(label!==boundLabel){
+    syncEntryClient();
+    message.textContent="取引先と単価・交通費を確認してからもう一度保存してください。";return;
+  }
+  const matches=model.clients.filter(c=>c.label.trim()===label);
+  let client=boundClient?customer(boundClient):matches[0], clients=model.clients;
+  if(matches.length>1 || (boundClient && client!==matches[0])){
+    message.textContent="取引先を特定できません。登録情報を確認してください。";return;
+  }
+  if(old?.projectId && old.clientId!==client?.id){
+    message.textContent="現場に紐付く日報です。取引先を変更する前に現場の紐付けを確認してください。";return;
+  }
   if(!client){client={id:random(),label};clients=[...clients,client];}
   const e={...old,schema:E.INPUT,id:old?.id||random(),revision:(old?.revision||0)+1,kind:"supportLabor",status,
     workDate:f.workDate.value,clientId:client.id,siteLabel:f.siteLabel.value.trim(),
@@ -109,6 +121,8 @@ function edit(e){
   if(e.closed || model.entries.filter(x=>x.id===e.id).length!==1){
     message.textContent="締め済みまたはID重複のため編集できません。";return;
   }
+  if(!canLeaveEntry())return;
+  entryDirty=false;boundClient=e.clientId;boundLabel=customer(e.clientId).label.trim();
   batch=false;dates.clear();day=e.workDate;month=day.slice(0,7);calendar();invalidate();editing=e.id;const f=entry.elements;f.workDate.value=e.workDate;f.client.value=model.clients.find(x=>x.id===e.clientId)?.label||"";
   f.siteLabel.value=e.siteLabel||"";f.quantity.value=e.quantity;f.unitRateYen.value=e.unitRateYen;f.memo.value=e.memo||"";
   for(const k of ["address","activity","materials"])f[k].value=e[k]||"";
@@ -241,8 +255,8 @@ function generate(){
     $("export").disabled=result.status!=="ready_for_review";
   }catch(err){$("billing-note").textContent=err.message;}
 }
-$("sample").addEventListener("click",samples);$("add-expense").addEventListener("click",()=>addExpense());
-$("cancel").addEventListener("click",()=>{reset();message.textContent="編集をやめました。";});
+$("sample").addEventListener("click",samples);$("add-expense").addEventListener("click",()=>{addExpense();entryDirty=true;});
+$("cancel").addEventListener("click",()=>{if(!canLeaveEntry())return;reset();message.textContent="編集をやめました。";});
 $("confirm").addEventListener("click",()=>save("confirmed"));$("save-draft").addEventListener("click",()=>save("draft"));
 entry.addEventListener("submit",e=>{e.preventDefault();message.textContent="予定・実績・下書きの保存ボタンを選んでください。";});
 bill.addEventListener("submit",e=>{e.preventDefault();generate();});bill.addEventListener("input",invalidate);

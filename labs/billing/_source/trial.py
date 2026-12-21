@@ -143,4 +143,84 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert all(w[1]>20 and w[3]<822 and w[0]>20 and w[2]<575 for w in x.get_text("words"))
         print("A4 pages",len(pdf),"rows per page",[x.get_text().count("架空工程")+x.get_text().count("独立作業") for x in pdf])
     print("PASS",engine,b.version,"restore, cancel, manual edit, preview, no page errors")
+
+    # Worklog-only checks. Each page has its own synthetic storage.
+    p=page();p.goto(url)
+    trip("15");click("confirm")
+    original=model()["entries"][0]
+    p.select_option("#masterChoice",label="架空社")
+    fields("customer",rate="21000");click("saveCustomer")
+
+    def client(label):
+        fill(client=label)
+        p.locator('#entry [name=client]').blur()
+
+    def value(name):
+        return p.input_value('#entry [name="'+name+'"]')
+
+    client("架空社")
+    assert value("unitRateYen")=="21000"
+    select(toll="one")
+    fill(rule="片道",tollYen="1000")
+    p.check("[name=verified]")
+    client("架空B")
+    assert value("unitRateYen")==value("tollYen")==value("rule")==""
+    assert value("toll")=="none" and not p.is_checked("[name=verified]")
+    click("confirm")
+    assert model()["entries"]==[original]
+    dialogs=[]
+    def reject(d):
+        dialogs.append(d.message)
+        d.dismiss()
+    p.on("dialog",reject)
+    click("newDay")
+    assert len(dialogs)==1 and value("client")=="架空B"
+    p.remove_listener("dialog",reject)
+    p.once("dialog",lambda d:d.accept())
+    click("newDay")
+
+    p.tap('[data-date="2026-12-15"]')
+    fill(activity="訂正中")
+    p.on("dialog",reject)
+    p.tap('[data-date="2026-12-16"]')
+    click("today");click("cancel");click("multi")
+    p.locator("#entry-list button").first.click()
+    assert len(dialogs)==6 and value("activity")=="訂正中"
+    assert value("workDate")=="2026-12-15" and model()["entries"]==[original]
+    fields("customer",label="改名先");click("saveCustomer")
+    assert value("client")=="改名先" and value("unitRateYen")=="18000"
+    click("confirm")
+    assert len(model()["clients"])==1
+    assert model()["entries"]==[{**original,"revision":2,"activity":"訂正中"}]
+    p.reload()
+    p.select_option("#billing-client",label="改名先")
+    p.fill("#billing [name=start]","2026-12-01");p.fill("#billing [name=end]","2026-12-31")
+    p.click("#billing button[type=submit]")
+    assert "18,000" in p.inner_text("#subtotal")
+    p.tap('[data-date="2026-12-15"]')
+    client("架空B");click("confirm")
+    assert value("unitRateYen")=="" and model()["entries"][0]["revision"]==2
+    fill(unitRateYen="0");click("confirm")
+    assert model()["entries"][0]["unitRateYen"]=="0"
+    assert model()["entries"][0]["clientId"]!=original["clientId"]
+    click("multi")
+    for d in ("17","18"):
+        p.tap('[data-date="2026-12-'+d+'"]')
+    client("改名先");client("架空B");click("confirm")
+    assert len(model()["entries"])==1 and value("unitRateYen")==""
+    click("multi")
+    assert len(dialogs)==7 and "2 日" in p.inner_text("#selected")
+    fill(unitRateYen="19000");click("confirm")
+    assert [e["unitRateYen"] for e in model()["entries"]]==["0","19000","19000"]
+    assert len(dialogs)==7
+    fill(unitRateYen="17500");client("架空C")
+    assert value("unitRateYen")=="17500"
+    client("改名先")
+    assert value("unitRateYen")=="21000"
+    click("add-expense")
+    p.select_option('#expenses [data-field=billing]',"included")
+    client("架空B")
+    assert p.input_value('#expenses [data-field=billing]')==""
+    check()
+    print("PASS Worklog client switch, travel reset, rename, closing, discard and batch")
     b.close()
