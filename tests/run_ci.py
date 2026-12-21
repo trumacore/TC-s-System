@@ -16,6 +16,7 @@ BACKUP = "c3607295ab7b554e518f4b02eacdf18c19f07e1b:qa/f004/backup.json"
 BACKUP_SHA256 = "bf399478a1aea64ffd3f3fd9c1bf768bb33b0cb9068a52312f0babcbfcac3611"
 BUILD = {"build.test.mjs": 6}
 NODE = {"core.test.cjs": 24, "recovery.test.cjs": 6}
+CONTRACTS = {"phase1.test.cjs": 8}
 BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
            "field_e2e": 1, "recovery_ui": 23, "output_update_ui": 26}
 
@@ -106,10 +107,11 @@ def main():
         report("- F-004 復元用 JSON　SHA-256 一致")
         os.environ["QA_DIR"] = str(folder / "field")
         core = run_suites(NODE, run_node)
+        contracts = run_suites(CONTRACTS, run_node)
         browser = run_suites(BROWSER, run_browser)
         check_field_results(folder / "field")
-    report(f"\n**合計 {build + core + browser} 件合格**"
-           f"（ビルド {build} 件、Core {core} 件、{engines[args.browser]} {browser} 件）")
+    report(f"\n**合計 {build + core + contracts + browser} 件合格**"
+           f"（ビルド {build} 件、Core {core} 件、連携 {contracts} 件、{engines[args.browser]} {browser} 件）")
 
 
 if __name__ == "__main__":
