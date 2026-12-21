@@ -469,7 +469,8 @@ function outScreen(p,e){
  const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>';
  if(!p)return top+'<section class="panel empty"><p>先に現場を作成してください。</p><button class="primary" data-action="create">＋ 新規現場</button></section>';
  const active=index_js_1.quantityCSV(p),takeoff=index_js_1.takeoffCSV(p);
- let html=top+'<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</p><div class="actions"><button data-view="calc">材料・費用へ</button></div></section><section class="panel"><h2>数量明細</h2><div class="actions"><button data-out="quantity" '+(active.status==='ok'?'':'disabled')+'>数量明細 CSV</button></div>'+(p.calc.mode==='manual'?'<div class="actions"><button data-out="takeoff" '+(takeoff.status==='ok'?'':'disabled')+'>数量拾い CSV</button></div>':'')+(active.status==='ok'?'':'<p class="note">確定した数量が必要です。</p>')+'</section>';
+ let html=top+'<section id="out-check" class="panel" hidden><p class="note warning" role="alert"></p><button data-action="out-reload">保存済みの内容を読み直す</button></section>'+
+  '<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</p><div class="actions"><button data-view="calc">材料・費用へ</button></div></section><section class="panel"><h2>数量明細</h2><div class="actions"><button data-out="quantity" '+(active.status==='ok'?'':'disabled')+'>数量明細 CSV</button></div>'+(p.calc.mode==='manual'?'<div class="actions"><button data-out="takeoff" '+(takeoff.status==='ok'?'':'disabled')+'>数量拾い CSV</button></div>':'')+(active.status==='ok'?'':'<p class="note">確定した数量が必要です。</p>')+'</section>';
  const plan=p.sales?.mode===p.calc.mode?p.sales:null;
  if(!plan||!plan.lines.length)return html+'<section class="panel"><h2>見積書</h2><p class="note">材料・費用で施工単価を設定してください。</p><div class="actions"><button class="primary" data-out="sales">施工単価を設定</button></div></section>';
  const scopes=[['original','元の税区分を使用'],['keep','明細ごとに指定'],...outTax.map(([v,n])=>[v,'全明細を'+n+'にする'])];
@@ -571,7 +572,71 @@ function outFileAction(f,p,action){
  }
 }
 
+// Re-check the actual project, not just its revision (a backup can reuse a
+// revision number). A save to a different project does not invalidate this one.
+async function outChecked(d,p){
+ const box=$('out-check'),form=$('out-form');
+ const fields=form&&new Map(Array.from(form.querySelectorAll('input,select'),x=>[outFieldKey(x),x.value]));
+ const reload=d.action==='out-reload';
+ if(reload&&!outCanLeave('保存済みの内容を読み直す',{unload:true}))return;
+ busy=true;
+ status.dataset.state='checking';
+ status.setAttribute('aria-busy','true');
+ const stop=(text,stale=false)=>{
+  if(form)outClearFile(form);
+  box.hidden=false;
+  box.querySelector('p').textContent=text;
+  box.querySelector('button').hidden=!stale;
+  if(stale){
+   box.dataset.stale='true';
+   if(form)$('out-preview').hidden=true;
+   for(const b of main.querySelectorAll('[data-out]'))b.disabled=true;
+  }
+  box.scrollIntoView({block:'center'});
+ };
+ let timer;
+ try{
+  const latest=await Promise.race([store.readRaw(),new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Error('read timeout')),8000);
+  })]);
+  if(!box.isConnected||current()?.current!==p)return;
+  if(form&&outChanged(form,fields)){
+   stop('確認中に入力が変わりました。入力を確認してから、もう一度操作してください。',!!box.dataset.stale);
+   return;
+  }
+  const saved=latest?.projects.find(x=>x.current.project.id===p.project.id)?.current;
+  if(reload){
+   workspace=latest??index_js_1.emptyWorkspace();
+   if(!saved)view='projects';
+   selection();remember();clearError();
+   busy=false;render();return;
+  }
+  if(!saved||index_js_1.canonical(saved)!==index_js_1.canonical(p)){
+   stop(saved?'別の画面でこの現場が更新されました。古い金額や数量の出力を止めました。':
+    'この現場は保存先に見つかりません。出力を止めました。現場一覧を確認してください。',true);
+   return;
+  }
+  box.hidden=true;
+  outPerform(d);
+ }catch{
+  stop('保存データを確認できないため出力を止めました。入力は残っています。もう一度お試しください。',!!box.dataset.stale);
+ }finally{
+  clearTimeout(timer);
+  busy=false;setStatus();
+ }
+}
 function outClick(d){
+ const reload=d.action==='out-reload';
+ if(!d.out&&!d.file&&!reload)return false;
+ const p=current()?.current;
+ if(view!=='output'||!p)return true;
+ if(!trial&&(reload||d.file||['quantity','takeoff','html','quote'].includes(d.out))){
+  outChecked(d,p);
+  return true;
+ }
+ return outPerform(d);
+}
+function outPerform(d){
  if(!d.out&&!d.file)return false;
  const p=current()?.current;if(view!=='output'||!p)return true;
  if(d.out==='sales'){view='calc';caEditor={kind:'sales',id:null};render();caScrollEditor();return true;}
@@ -628,7 +693,7 @@ function outRefresh(p,f,documentId='preview'){
  // Keep an unchanged warning button mounted so the first tap reaches it.
  const preview=$('out-preview'),html=outPreview(r,p);
  if(preview.innerHTML!==html)preview.innerHTML=html;
- for(const b of f.querySelectorAll('[data-out]'))b.disabled=b.dataset.out==='reuse'?outChanged(f):r.status!=='ok';
+ for(const b of f.querySelectorAll('[data-out]'))b.disabled=!!$('out-check').dataset.stale||(b.dataset.out==='reuse'?outChanged(f):r.status!=='ok');
  $('out-status').hidden=true;
  return r;
 }
