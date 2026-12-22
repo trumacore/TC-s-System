@@ -51,6 +51,8 @@ class QuoteUI(BrowserCase):
     def download(self, kind):
         with self.page.expect_download() as result:
             self.click(f"[data-out={kind}]")
+            if kind == "html":
+                self.click("[data-file=save]")
         data = result.value.path().read_text(encoding="utf-8-sig")
         for private in ("private-material", "sourceKeys", "purchasePrice", "123456",
                         "123,456", "projectProfit", "private-id", "利益", "原価"):

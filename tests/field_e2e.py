@@ -226,7 +226,11 @@ class FieldE2E(BrowserCase):
         if capture:
             self.shot("quote")
         for kind, suffix in (("html", "html"), ("quote", "csv")):
-            data = self.download(f"[data-out={kind}]")
+            if kind == "html":
+                self.click("[data-out=html]")
+                data = self.download("[data-file=save]")
+            else:
+                data = self.download(f"[data-out={kind}]")
             text = data.decode("utf-8-sig")
             for private in ("利益", "原価", "仕入", "プライマー", "sourceKeys", "purchasePrice",
                             "calc-common", "poolId", "projectId", "profit", "aggregateKey"):

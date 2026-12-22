@@ -66,3 +66,18 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 #out-document{margin-top:10px;scroll-margin-bottom:calc(94px + env(safe-area-inset-bottom))}
 #out-document iframe,#out-document textarea{display:block;width:100%;height:min(52vh,480px);border:1px solid var(--line);border-radius:4px;background:white;color:#181e22;color-scheme:light}
 #out-document textarea{padding:10px;font-size:16px;line-height:1.55;white-space:pre}
+/* Keep the output tabs independent of document height during file handoff. */
+.output-view .shell{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.output-view #nav{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:0;max-width:744px;margin:0 auto}
+#out-form{grid-template-columns:minmax(0,1fr)}
+#out-file .actions button{flex:1 1 7rem}
+#out-file .note:empty{display:none}
+html:has(#out-document[open]){overflow:hidden;overscroll-behavior:none}
+#out-document[open]{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;margin:0;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ display:flex;flex-direction:column;background:var(--panel);color:var(--ink);overflow:hidden;overscroll-behavior:contain}
+#out-document::backdrop{background:var(--bg)}
+.out-view-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;flex:none;padding:6px 10px;font-weight:600}
+.out-view-bar button{justify-self:start;text-align:center;font-size:16px;border-color:transparent;background:none;color:var(--accent)}
+.out-view-bar button:last-child{justify-self:end;color:var(--result)}
+#out-document[open] iframe{flex:1 1 0;min-height:0;min-width:0;width:100%;height:0;border:none;border-radius:0}
