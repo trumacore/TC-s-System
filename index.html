@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.12</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.14</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -67,9 +67,24 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 #out-document{margin-top:10px;scroll-margin-bottom:calc(94px + env(safe-area-inset-bottom))}
 #out-document iframe,#out-document textarea{display:block;width:100%;height:min(52vh,480px);border:1px solid var(--line);border-radius:4px;background:white;color:#181e22;color-scheme:light}
 #out-document textarea{padding:10px;font-size:16px;line-height:1.55;white-space:pre}
+/* Keep the output tabs independent of document height during file handoff. */
+.output-view .shell{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.output-view #nav{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:0;max-width:744px;margin:0 auto}
+#out-form{grid-template-columns:minmax(0,1fr)}
+#out-file .actions button{flex:1 1 7rem}
+#out-file .note:empty{display:none}
+html:has(#out-document[open]){overflow:hidden;overscroll-behavior:none}
+#out-document[open]{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;margin:0;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ display:flex;flex-direction:column;background:var(--panel);color:var(--ink);overflow:hidden;overscroll-behavior:contain}
+#out-document::backdrop{background:var(--bg)}
+.out-view-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;flex:none;padding:6px 10px;font-weight:600}
+.out-view-bar button{justify-self:start;text-align:center;font-size:16px;border-color:transparent;background:none;color:var(--accent)}
+.out-view-bar button:last-child{justify-self:end;color:var(--result)}
+#out-document[open] iframe{flex:1 1 0;min-height:0;min-width:0;width:100%;height:0;border:none;border-radius:0}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.12</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.14</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
 </script><script>(()=>{'use strict';const modules={"dist/calc.js":function(require,module,exports){
 "use strict";
@@ -1039,7 +1054,100 @@ function quoteSummaryCSV(snapshot) { const q = readQuote(JSON.stringify(snapshot
 const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const fmt = (n) => n.toLocaleString('ja-JP', { maximumFractionDigits: 20 });
 /** Print-ready HTML, no scripts, external resources or private information. Browser PDF printing is optional. */
-function quoteHTML(snapshot, header={}) { const q = readQuote(JSON.stringify(snapshot)); const recipient=typeof header.recipient==='string'?header.recipient.trim():'',issuer=typeof header.issuer==='string'?header.issuer.trim():'',validity=typeof header.validity==='string'?header.validity.trim():''; const rows = q.lines.map(l => `<tr><td>${esc(l.name)}</td><td>${esc(l.specification)}</td><td class="n">${fmt(l.quantity)}</td><td>${esc(l.unit)}</td><td class="n">${fmt(l.unitPrice)}</td><td class="n">${fmt(l.amount)}</td><td>${taxLabel[l.taxCategory]}</td></tr>`).join(''); const taxes = q.taxBreakdown.map(t => `<tr><td>${taxLabel[t.category]}</td><td class="n">${fmt(t.net)}</td><td class="n">${fmt(t.tax)}</td><td class="n">${fmt(t.gross)}</td></tr>`).join(''); return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>見積明細 - ${esc(q.projectName)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;margin:0;font-size:12px;line-height:1.6}main{max-width:850px;margin:auto;padding:18px}h1{font-size:26px;letter-spacing:.08em;margin:8px 0}h2{font-size:15px;margin-top:26px}small{color:#526579}.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.meta{text-align:right;overflow-wrap:anywhere}.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px}.total strong{font-size:26px;margin-left:15px}table{border-collapse:collapse;width:100%;table-layout:auto}thead{display:table-header-group}th{background:#263b50;color:white;font-weight:500}td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}tr{break-inside:avoid}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sum{margin-top:18px;text-align:right;font-size:14px}footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}@media print{main{padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media screen and (max-width:600px){.scroll{overflow:auto}table{min-width:540px}}</style></head><body><main><div class="top"><div><small>TC's System / Fortress Core</small><h1>${recipient&&issuer?'御見積書':'見積明細'}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:'' }<div>${esc(q.projectName)}</div></div><div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:'' }<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div><div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div><h2>施工明細（${q.priceBasis === 'exclusive' ? '税抜' : '税込'}・円）</h2><div class="scroll"><table><thead><tr><th>品目</th><th>仕様</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区分</th></tr></thead><tbody>${rows}</tbody></table></div><h2>税区分別集計（円）</h2><div class="scroll"><table><thead><tr><th>税区分</th><th class="n">税抜金額</th><th class="n">消費税</th><th class="n">税込金額</th></tr></thead><tbody>${taxes}</tbody></table></div><div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div><footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer></main></body></html>`; }
+function quoteHTML(snapshot, header = {}) {
+    const q = readQuote(JSON.stringify(snapshot));
+    const trim = v => typeof v === 'string' ? v.trim() : '';
+    const recipient = trim(header.recipient), issuer = trim(header.issuer), validity = trim(header.validity);
+    const title = recipient && issuer ? '御見積書' : '見積明細';
+    // A single set of cells for the phone layout and the printed tables.
+    const table = (kind, labels, numeric, values) => {
+        const col = i => numeric.includes(i) ? ' class="n"' : '';
+        const head = labels.map((name,i) => `<th scope="col"${col(i)}>${name}</th>`).join('');
+        const body = values.map(row => '<tr>' + row.map((value,i) =>
+            `<td data-label="${labels[i]}"${col(i)}>${esc(value)}</td>`).join('') + '</tr>').join('');
+        return `<table class="${kind}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    };
+    const items = table('items', ['品目','仕様','数量','単位','単価','金額','税区分'], [2,4,5],
+        q.lines.map(l => [l.name,l.specification,fmt(l.quantity),l.unit,fmt(l.unitPrice),fmt(l.amount),taxLabel[l.taxCategory]]));
+    const taxes = table('taxes', ['税区分','税抜金額','消費税','税込金額'], [1,2,3],
+        q.taxBreakdown.map(t => [taxLabel[t.category],fmt(t.net),fmt(t.tax),fmt(t.gross)]));
+    return `<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見積明細 - ${esc(q.projectName)}</title><style>
+@page{size:A4;margin:16mm}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;background:white;margin:0;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+main{max-width:850px;margin:auto;padding:18px}
+h1{font-size:26px;letter-spacing:.08em;margin:8px 0}
+h2{font-size:15px;margin-top:26px;break-after:avoid}
+small{color:#526579}
+.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top>div{min-width:0;max-width:100%}
+.meta{text-align:right;margin-left:auto}
+.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px;break-inside:avoid}
+.total strong{font-size:26px;margin-left:15px}
+table{border-collapse:collapse;width:100%}
+thead{display:table-header-group}
+th{background:#263b50;color:white;font-weight:500}
+td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}
+tr,.summary{break-inside:avoid;page-break-inside:avoid}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.sum{margin-top:18px;text-align:right;font-size:14px}
+footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}
+/* Keep long item names from squeezing prices and amounts into narrow columns. */
+@media print, screen and (min-width:681px){
+ table{table-layout:fixed}
+ .items th:nth-child(1){width:26%}
+ .items th:nth-child(2){width:14%}
+ .items th:nth-child(3){width:12%}
+ .items th:nth-child(4){width:7%}
+ .items th:nth-child(5){width:14%}
+ .items th:nth-child(6){width:17%}
+ .items th:nth-child(7){width:10%}
+}
+@media print{
+ main{padding:0}
+ body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ th{color:#172534;background:#edf2f6;border-block:1px solid #526579}
+ td,th{padding:7px 5px}
+}
+@media screen and (max-width:680px){
+ body{font-size:14px;-webkit-text-size-adjust:100%}
+ main{padding:16px}
+ h1{font-size:23px}
+ h2{font-size:16px;margin:22px 0 0;padding-bottom:6px;border-bottom:2px solid #263b50}
+ .meta{font-size:13px}
+ .total{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:12px;gap:6px;margin:16px 0;font-size:13px}
+ .total strong{min-width:0;margin-left:auto;font-size:21px}
+ table,tbody{display:block}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ tbody tr{display:grid;align-items:baseline;gap:4px 8px;border-bottom:1px solid #c9d4df;padding:13px 0}
+ .items tr{grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,1.15fr) minmax(0,1.4fr)}
+ td{min-width:0;border:none;padding:0}
+ td::before{content:attr(data-label);display:block;color:#526579;font-weight:400;font-size:11px}
+ .items td:nth-child(1){grid-area:1 / 1 / 2 / 4;font-weight:700;font-size:15px}
+ .items td:nth-child(2){grid-area:2 / 1 / 3 / 4;color:#526579;font-size:13px}
+ .items td:nth-child(2):empty{display:none}
+ .items td:nth-child(-n+2)::before{content:none}
+ .items td:nth-child(7){grid-area:1 / 4 / 3 / 5;text-align:right;color:#263b50;font-size:13px}
+ .items td:nth-child(n+3):nth-child(-n+6){grid-row:3}
+ .items td:nth-child(3){text-align:left}
+ .items td:nth-child(6),.taxes td:last-child{font-weight:700}
+ .taxes tr{grid-template-columns:repeat(3,minmax(0,1fr));background:#f3f6f9;padding:12px}
+ .taxes td:first-child{grid-column:1 / -1;font-weight:700}
+ .taxes td:first-child::before{display:inline;margin-right:8px}
+ .sum{line-height:1.9}.sum b{font-size:17px}
+}
+</style></head><body><main>
+<div class="top"><div><small>TC's System / Fortress Core</small><h1>${title}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:''}<div>${esc(q.projectName)}</div></div>
+<div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:''}<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div>
+<div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div>
+<h2>施工明細（${q.priceBasis === 'exclusive'?'税抜':'税込'}・円）</h2>${items}
+<section class="summary"><h2>税区分別集計（円）</h2>${taxes}
+<div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div></section>
+<footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer>
+</main></body></html>`;
+}
 /** Independent quantity export: no prices, material settings or tax attributes required. */
 function quantityCSV(p, projectName = p.project.name) {
     (0, storage_validation_js_1.validateProjectData)(p);
@@ -1909,6 +2017,7 @@ function recoveryClick(action){
 
 function render() {
     pendingRestore=null;
+    document.body.classList.toggle('output-view',view==='output');
     const r = current(), p = r?.current;
     // A save, restore, reload or project switch replaces the source object.
     if (lastQuote && lastQuote.source !== p) lastQuote = null;
@@ -2135,7 +2244,8 @@ function outScreen(p,e){
  const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>';
  if(!p)return top+'<section class="panel empty"><p>先に現場を作成してください。</p><button class="primary" data-action="create">＋ 新規現場</button></section>';
  const active=index_js_1.quantityCSV(p),takeoff=index_js_1.takeoffCSV(p);
- let html=top+'<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</p><div class="actions"><button data-view="calc">材料・費用へ</button></div></section><section class="panel"><h2>数量明細</h2><div class="actions"><button data-out="quantity" '+(active.status==='ok'?'':'disabled')+'>数量明細 CSV</button></div>'+(p.calc.mode==='manual'?'<div class="actions"><button data-out="takeoff" '+(takeoff.status==='ok'?'':'disabled')+'>数量拾い CSV</button></div>':'')+(active.status==='ok'?'':'<p class="note">確定した数量が必要です。</p>')+'</section>';
+ let html=top+'<section id="out-check" class="panel" hidden><p class="note warning" role="alert"></p><button data-action="out-reload">保存済みの内容を読み直す</button></section>'+
+  '<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</p><div class="actions"><button data-view="calc">材料・費用へ</button></div></section><section class="panel"><h2>数量明細</h2><div class="actions"><button data-out="quantity" '+(active.status==='ok'?'':'disabled')+'>数量明細 CSV</button></div>'+(p.calc.mode==='manual'?'<div class="actions"><button data-out="takeoff" '+(takeoff.status==='ok'?'':'disabled')+'>数量拾い CSV</button></div>':'')+(active.status==='ok'?'':'<p class="note">確定した数量が必要です。</p>')+'</section>';
  const plan=p.sales?.mode===p.calc.mode?p.sales:null;
  if(!plan||!plan.lines.length)return html+'<section class="panel"><h2>見積書</h2><p class="note">材料・費用で施工単価を設定してください。</p><div class="actions"><button class="primary" data-out="sales">施工単価を設定</button></div></section>';
  const scopes=[['original','元の税区分を使用'],['keep','明細ごとに指定'],...outTax.map(([v,n])=>[v,'全明細を'+n+'にする'])];
@@ -2144,7 +2254,7 @@ function outScreen(p,e){
  const previous=lastQuote?.confirmed?'<p id="out-previous" class="note">前回の'+lastQuote.confirmed+' は保存を確認済みです。</p>':'';
  const reuse=lastQuote?.values?'<button type="button" data-out="reuse">前回の見積設定を使う</button>':'';
  return html+'<section class="panel"><h2>見積書</h2><form class="form" id="out-form">'+previous+reuse+fields+settings+'<div id="out-preview"></div><div class="actions"><button type="button" class="primary" data-out="html" disabled>見積書 HTML</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div><p id="out-status" class="note" role="status" hidden></p><div id="out-file" hidden></div>'+
-  '<p class="note">保存画面が開かない場合は「内容を見る」を使うか、Safariでお試しください。HTMLを開いて印刷・PDF保存できます。現場の切り替えや編集、再読み込みまでは、前回出力した見積の設定を呼び出せます。元の施工単価や原価は変わりません。</p></form></section>';
+  '<p class="note">見積書 HTML はこの画面で確認してから共有・保存できます。保存した HTML を開くと印刷・PDF保存ができます。見積設定は元の施工単価や原価を変更しません。</p></form></section>';
 }
 function outDownload(data,extension,mime){
  const url=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a');
@@ -2168,34 +2278,104 @@ const outFiles=new WeakMap();
 function outClearFile(f){
  outFiles.delete(f);
  const box=$('out-file');
+ box.querySelector('dialog[open]')?.close();
  box.hidden=true;box.replaceChildren();
 }
 function outRemember(f,file,confirmed=false){
- lastQuote={source:file.source,values:file.changed?file.values:null,confirmed:confirmed?file.label:''};
+ file.confirmed ||= confirmed;
+ lastQuote={source:file.source,values:file.changed?file.values:null,confirmed:file.confirmed?file.label:''};
  f.dataset.quoteApplied='true';
  $('out-previous')?.remove();
  f.querySelector('[data-out=reuse]')?.remove();
 }
 function outOfferFile(f,file){
  outFiles.set(f,file);
- const box=$('out-file');
+ const box=$('out-file'),html=file.extension==='quote.html';
  box.innerHTML='<strong role="status"></strong>'+
-  '<button type="button" data-file="confirm">端末に保存できた</button>'+
-  '<div class="actions"><button type="button" data-file="show" aria-controls="out-document" aria-expanded="false">内容を見る</button>'+
-  '<button type="button" data-file="share" hidden>ファイルを共有</button></div>'+
-  '<p class="note">保存先で確認できたときだけ押してください。確認はこのタブ内だけに残ります。</p>'+
-  '<div id="out-document" hidden></div>';
+  '<div class="actions"><button type="button" class="primary" data-file="show" aria-controls="out-document">内容を見る</button>'+
+  '<button type="button" data-file="share" hidden>ファイルを共有</button>'+
+  '<button type="button" data-file="save" hidden>ファイルを保存</button></div>'+
+  '<button type="button" data-file="confirm" hidden>端末に保存できた</button>'+
+  '<p class="note"></p>'+
+  (html?'<dialog id="out-document" aria-label="見積書のプレビュー"></dialog>':'<div id="out-document" hidden></div>');
  box.querySelector('strong').textContent=file.label+' を作成しました';
+ const show=box.querySelector('[data-file=show]');
+ if(html)show.setAttribute('aria-haspopup','dialog');
+ else show.setAttribute('aria-expanded','false');
  try{
   if(navigator.share&&navigator.canShare){
    const item=new File([file.data],'tc-'+file.extension,{type:file.mime.split(';')[0]});
-   if(navigator.canShare({files:[item]})){
-    file.item=item;
-    box.querySelector('[data-file=share]').hidden=false;
-   }
+   if(navigator.canShare({files:[item]}))file.item=item;
   }
- }catch{ /* File sharing is optional. The in-page preview remains available. */ }
+ }catch{ /* The explicit download remains available. */ }
+ box.querySelector('[data-file=share]').hidden=!file.item;
+ box.querySelector('[data-file=save]').hidden=!html||!!file.item;
+ if(html)box.querySelector('.note').textContent=file.item?
+  '「ファイルを共有」から端末に保存できます。':'共有に対応していない場合は「ファイルを保存」をお使いください。';
  box.hidden=false;
+}
+function outViewHTML(file,doc,show){
+ if(doc.open)return;
+ const y=window.scrollY;
+ const bar=document.createElement('div'),frame=document.createElement('iframe');
+ bar.className='out-view-bar';
+ bar.innerHTML='<button type="button" autofocus>閉じる</button><span>見積書</span><button type="button"></button>';
+ const close=bar.firstElementChild,send=bar.lastElementChild;
+ close.onclick=()=>doc.close();
+ const share=!!file.item&&!file.shareFailed;
+ send.textContent=share?'共有':'保存';
+ // The regular output handler checks the current project and the prepared
+ // snapshot again. Closing never triggers a download or a share.
+ send.onclick=()=>{
+  doc.close();
+  outClick({file:share?'share':'save'});
+ };
+ frame.title='作成した見積書';
+ frame.setAttribute('sandbox','');
+ frame.srcdoc=file.data;
+ doc.replaceChildren(bar,frame);
+ doc.onclose=()=>{
+  if(doc.open||!doc.isConnected)return;
+  doc.replaceChildren();
+  show.focus({preventScroll:true});
+  window.scrollTo(0,y);
+ };
+ doc.showModal();
+}
+function outAllowConfirm(file,box){
+ if(file.confirmed)return;
+ box.querySelector('[data-file=confirm]').hidden=false;
+ box.querySelector('.note').textContent='保存先で確認できたときだけ押してください。確認はこのタブ内だけに残ります。';
+}
+function outSaveFile(f,file){
+ const status=$('out-status');
+ status.hidden=true;
+ outAllowConfirm(file,$('out-file'));
+ try{
+  outDownload(file.data,file.extension,file.mime);
+  outRemember(f,file);
+ }catch{
+  status.hidden=false;
+  status.textContent='保存画面を確認できませんでした。「内容を見る」で確認できます。';
+ }
+}
+async function outShareFile(f,file,box,status){
+ if(file.sharing)return;
+ const currentFile=()=>f.isConnected&&outFiles.get(f)===file&&!outChanged(f,file.values);
+ file.sharing=true;
+ status.hidden=true;
+ try{
+  await navigator.share({files:[file.item]});
+  if(!currentFile())return;
+  outRemember(f,file);
+  outAllowConfirm(file,box);
+ }catch(e){
+  if(!currentFile()||e?.name==='AbortError')return;
+  file.shareFailed=true;
+  box.querySelector('[data-file=save]').hidden=false;
+  status.hidden=false;
+  status.textContent='共有できませんでした。「ファイルを保存」をお試しください。';
+ }finally{file.sharing=false;}
 }
 function outFileAction(f,p,action){
  const file=outFiles.get(f),box=$('out-file'),status=$('out-status');
@@ -2212,32 +2392,89 @@ function outFileAction(f,p,action){
   box.querySelector('.note').textContent='このまま画面を移動できます。再編集した内容は保護されます。';
  }else if(action==='show'){
   const doc=$('out-document'),show=box.querySelector('[data-file=show]');
+  if(file.extension==='quote.html')return outViewHTML(file,doc,show);
   if(!doc.hasChildNodes()){
-   if(file.extension==='quote.html'){
-    const frame=document.createElement('iframe');
-    frame.title='作成した見積書';frame.setAttribute('sandbox','');frame.srcdoc=file.data;
-    doc.append(frame);
-   }else{
-    const text=document.createElement('textarea');
-    text.readOnly=true;text.setAttribute('aria-label','見積明細 CSV の内容');
-    text.value=file.data;text.addEventListener('focus',()=>text.select());
-    doc.append(text);
-   }
+   const text=document.createElement('textarea');
+   text.readOnly=true;text.setAttribute('aria-label','見積明細 CSV の内容');
+   text.value=file.data;text.addEventListener('focus',()=>text.select());
+   doc.append(text);
   }
   doc.hidden=!doc.hidden;
   show.textContent=doc.hidden?'内容を見る':'内容を閉じる';
   show.setAttribute('aria-expanded',String(!doc.hidden));
   if(!doc.hidden)doc.scrollIntoView({block:'nearest'});
  }else if(action==='share'&&file.item){
-  const failed=e=>{
-   if(!f.isConnected||outFiles.get(f)!==file||e.name==='AbortError')return;
-   status.hidden=false;status.textContent='共有できませんでした。「内容を見る」で確認できます。';
-  };
-  try{navigator.share({files:[file.item]}).catch(failed);}catch(e){failed(e);}
+  outShareFile(f,file,box,status);
+ }else if(action==='save'){
+  outSaveFile(f,file);
  }
 }
 
+// Re-check the actual project, not just its revision (a backup can reuse a
+// revision number). A save to a different project does not invalidate this one.
+async function outChecked(d,p){
+ const box=$('out-check'),form=$('out-form');
+ const fields=form&&new Map(Array.from(form.querySelectorAll('input,select'),x=>[outFieldKey(x),x.value]));
+ const reload=d.action==='out-reload';
+ if(reload&&!outCanLeave('保存済みの内容を読み直す',{unload:true}))return;
+ busy=true;
+ status.dataset.state='checking';
+ status.setAttribute('aria-busy','true');
+ const stop=(text,stale=false)=>{
+  if(form)outClearFile(form);
+  box.hidden=false;
+  box.querySelector('p').textContent=text;
+  box.querySelector('button').hidden=!stale;
+  if(stale){
+   box.dataset.stale='true';
+   if(form)$('out-preview').hidden=true;
+   for(const b of main.querySelectorAll('[data-out]'))b.disabled=true;
+  }
+  box.scrollIntoView({block:'center'});
+ };
+ let timer;
+ try{
+  const latest=await Promise.race([store.readRaw(),new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Error('read timeout')),8000);
+  })]);
+  if(!box.isConnected||current()?.current!==p)return;
+  if(form&&outChanged(form,fields)){
+   stop('確認中に入力が変わりました。入力を確認してから、もう一度操作してください。',!!box.dataset.stale);
+   return;
+  }
+  const saved=latest?.projects.find(x=>x.current.project.id===p.project.id)?.current;
+  if(reload){
+   workspace=latest??index_js_1.emptyWorkspace();
+   if(!saved)view='projects';
+   selection();remember();clearError();
+   busy=false;render();return;
+  }
+  if(!saved||index_js_1.canonical(saved)!==index_js_1.canonical(p)){
+   stop(saved?'別の画面でこの現場が更新されました。古い金額や数量の出力を止めました。':
+    'この現場は保存先に見つかりません。出力を止めました。現場一覧を確認してください。',true);
+   return;
+  }
+  box.hidden=true;
+  outPerform(d);
+ }catch{
+  stop('保存データを確認できないため出力を止めました。入力は残っています。もう一度お試しください。',!!box.dataset.stale);
+ }finally{
+  clearTimeout(timer);
+  busy=false;setStatus();
+ }
+}
 function outClick(d){
+ const reload=d.action==='out-reload';
+ if(!d.out&&!d.file&&!reload)return false;
+ const p=current()?.current;
+ if(view!=='output'||!p)return true;
+ if(!trial&&(reload||d.file||['quantity','takeoff','html','quote'].includes(d.out))){
+  outChecked(d,p);
+  return true;
+ }
+ return outPerform(d);
+}
+function outPerform(d){
  if(!d.out&&!d.file)return false;
  const p=current()?.current;if(view!=='output'||!p)return true;
  if(d.out==='sales'){view='calc';caEditor={kind:'sales',id:null};render();caScrollEditor();return true;}
@@ -2271,16 +2508,9 @@ function outClick(d){
    mime:html?'text/html;charset=utf-8':'text/csv;charset=utf-8',
    data:html?index_js_1.quoteHTML(r.value,{recipient:caV(f,'out-recipient'),issuer:caV(f,'out-issuer'),validity:caV(f,'out-validity')}):index_js_1.quoteCSV(r.value)
   };
-  // Offer a local copy before the browser takes control, even in an embedded viewer.
+  // Preparing HTML never hands control to the OS. CSV keeps its direct export.
   outOfferFile(f,file);
-  try{
-   outDownload(file.data,file.extension,file.mime);
-   outRemember(f,file);
-  }catch{
-   const status=$('out-status');
-   status.hidden=false;
-   status.textContent='保存画面を確認できませんでした。「内容を見る」で確認できます。';
-  }
+  if(!html)outSaveFile(f,file);
   $('out-file').scrollIntoView({block:'nearest'});
  }catch(e){const el=$('out-status');if(el){el.hidden=false;el.textContent=e.message;}else showError(e);}
  return true;
@@ -2294,7 +2524,7 @@ function outRefresh(p,f,documentId='preview'){
  // Keep an unchanged warning button mounted so the first tap reaches it.
  const preview=$('out-preview'),html=outPreview(r,p);
  if(preview.innerHTML!==html)preview.innerHTML=html;
- for(const b of f.querySelectorAll('[data-out]'))b.disabled=b.dataset.out==='reuse'?outChanged(f):r.status!=='ok';
+ for(const b of f.querySelectorAll('[data-out]'))b.disabled=!!$('out-check').dataset.stale||(b.dataset.out==='reuse'?outChanged(f):r.status!=='ok');
  $('out-status').hidden=true;
  return r;
 }
