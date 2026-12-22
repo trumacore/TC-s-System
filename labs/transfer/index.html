@@ -2037,7 +2037,100 @@ function quoteSummaryCSV(snapshot) { const q = readQuote(JSON.stringify(snapshot
 const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const fmt = (n) => n.toLocaleString('ja-JP', { maximumFractionDigits: 20 });
 /** Print-ready HTML, no scripts, external resources or private information. Browser PDF printing is optional. */
-function quoteHTML(snapshot, header={}) { const q = readQuote(JSON.stringify(snapshot)); const recipient=typeof header.recipient==='string'?header.recipient.trim():'',issuer=typeof header.issuer==='string'?header.issuer.trim():'',validity=typeof header.validity==='string'?header.validity.trim():''; const rows = q.lines.map(l => `<tr><td>${esc(l.name)}</td><td>${esc(l.specification)}</td><td class="n">${fmt(l.quantity)}</td><td>${esc(l.unit)}</td><td class="n">${fmt(l.unitPrice)}</td><td class="n">${fmt(l.amount)}</td><td>${taxLabel[l.taxCategory]}</td></tr>`).join(''); const taxes = q.taxBreakdown.map(t => `<tr><td>${taxLabel[t.category]}</td><td class="n">${fmt(t.net)}</td><td class="n">${fmt(t.tax)}</td><td class="n">${fmt(t.gross)}</td></tr>`).join(''); return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>見積明細 - ${esc(q.projectName)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;margin:0;font-size:12px;line-height:1.6}main{max-width:850px;margin:auto;padding:18px}h1{font-size:26px;letter-spacing:.08em;margin:8px 0}h2{font-size:15px;margin-top:26px}small{color:#526579}.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.meta{text-align:right;overflow-wrap:anywhere}.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px}.total strong{font-size:26px;margin-left:15px}table{border-collapse:collapse;width:100%;table-layout:auto}thead{display:table-header-group}th{background:#263b50;color:white;font-weight:500}td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}tr{break-inside:avoid}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sum{margin-top:18px;text-align:right;font-size:14px}footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}@media print{main{padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media screen and (max-width:600px){.scroll{overflow:auto}table{min-width:540px}}</style></head><body><main><div class="top"><div><small>TC's System / Fortress Core</small><h1>${recipient&&issuer?'御見積書':'見積明細'}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:'' }<div>${esc(q.projectName)}</div></div><div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:'' }<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div><div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div><h2>施工明細（${q.priceBasis === 'exclusive' ? '税抜' : '税込'}・円）</h2><div class="scroll"><table><thead><tr><th>品目</th><th>仕様</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区分</th></tr></thead><tbody>${rows}</tbody></table></div><h2>税区分別集計（円）</h2><div class="scroll"><table><thead><tr><th>税区分</th><th class="n">税抜金額</th><th class="n">消費税</th><th class="n">税込金額</th></tr></thead><tbody>${taxes}</tbody></table></div><div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div><footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer></main></body></html>`; }
+function quoteHTML(snapshot, header = {}) {
+    const q = readQuote(JSON.stringify(snapshot));
+    const trim = v => typeof v === 'string' ? v.trim() : '';
+    const recipient = trim(header.recipient), issuer = trim(header.issuer), validity = trim(header.validity);
+    const title = recipient && issuer ? '御見積書' : '見積明細';
+    // A single set of cells for the phone layout and the printed tables.
+    const table = (kind, labels, numeric, values) => {
+        const col = i => numeric.includes(i) ? ' class="n"' : '';
+        const head = labels.map((name,i) => `<th scope="col"${col(i)}>${name}</th>`).join('');
+        const body = values.map(row => '<tr>' + row.map((value,i) =>
+            `<td data-label="${labels[i]}"${col(i)}>${esc(value)}</td>`).join('') + '</tr>').join('');
+        return `<table class="${kind}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    };
+    const items = table('items', ['品目','仕様','数量','単位','単価','金額','税区分'], [2,4,5],
+        q.lines.map(l => [l.name,l.specification,fmt(l.quantity),l.unit,fmt(l.unitPrice),fmt(l.amount),taxLabel[l.taxCategory]]));
+    const taxes = table('taxes', ['税区分','税抜金額','消費税','税込金額'], [1,2,3],
+        q.taxBreakdown.map(t => [taxLabel[t.category],fmt(t.net),fmt(t.tax),fmt(t.gross)]));
+    return `<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見積明細 - ${esc(q.projectName)}</title><style>
+@page{size:A4;margin:16mm}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;background:white;margin:0;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+main{max-width:850px;margin:auto;padding:18px}
+h1{font-size:26px;letter-spacing:.08em;margin:8px 0}
+h2{font-size:15px;margin-top:26px;break-after:avoid}
+small{color:#526579}
+.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top>div{min-width:0;max-width:100%}
+.meta{text-align:right;margin-left:auto}
+.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px;break-inside:avoid}
+.total strong{font-size:26px;margin-left:15px}
+table{border-collapse:collapse;width:100%}
+thead{display:table-header-group}
+th{background:#263b50;color:white;font-weight:500}
+td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}
+tr,.summary{break-inside:avoid;page-break-inside:avoid}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.sum{margin-top:18px;text-align:right;font-size:14px}
+footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}
+/* Keep long item names from squeezing prices and amounts into narrow columns. */
+@media print, screen and (min-width:681px){
+ table{table-layout:fixed}
+ .items th:nth-child(1){width:26%}
+ .items th:nth-child(2){width:14%}
+ .items th:nth-child(3){width:12%}
+ .items th:nth-child(4){width:7%}
+ .items th:nth-child(5){width:14%}
+ .items th:nth-child(6){width:17%}
+ .items th:nth-child(7){width:10%}
+}
+@media print{
+ main{padding:0}
+ body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ th{color:#172534;background:#edf2f6;border-block:1px solid #526579}
+ td,th{padding:7px 5px}
+}
+@media screen and (max-width:680px){
+ body{font-size:14px;-webkit-text-size-adjust:100%}
+ main{padding:16px}
+ h1{font-size:23px}
+ h2{font-size:16px;margin:22px 0 0;padding-bottom:6px;border-bottom:2px solid #263b50}
+ .meta{font-size:13px}
+ .total{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:12px;gap:6px;margin:16px 0;font-size:13px}
+ .total strong{min-width:0;margin-left:auto;font-size:21px}
+ table,tbody{display:block}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ tbody tr{display:grid;align-items:baseline;gap:4px 8px;border-bottom:1px solid #c9d4df;padding:13px 0}
+ .items tr{grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,1.15fr) minmax(0,1.4fr)}
+ td{min-width:0;border:none;padding:0}
+ td::before{content:attr(data-label);display:block;color:#526579;font-weight:400;font-size:11px}
+ .items td:nth-child(1){grid-area:1 / 1 / 2 / 4;font-weight:700;font-size:15px}
+ .items td:nth-child(2){grid-area:2 / 1 / 3 / 4;color:#526579;font-size:13px}
+ .items td:nth-child(2):empty{display:none}
+ .items td:nth-child(-n+2)::before{content:none}
+ .items td:nth-child(7){grid-area:1 / 4 / 3 / 5;text-align:right;color:#263b50;font-size:13px}
+ .items td:nth-child(n+3):nth-child(-n+6){grid-row:3}
+ .items td:nth-child(3){text-align:left}
+ .items td:nth-child(6),.taxes td:last-child{font-weight:700}
+ .taxes tr{grid-template-columns:repeat(3,minmax(0,1fr));background:#f3f6f9;padding:12px}
+ .taxes td:first-child{grid-column:1 / -1;font-weight:700}
+ .taxes td:first-child::before{display:inline;margin-right:8px}
+ .sum{line-height:1.9}.sum b{font-size:17px}
+}
+</style></head><body><main>
+<div class="top"><div><small>TC's System / Fortress Core</small><h1>${title}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:''}<div>${esc(q.projectName)}</div></div>
+<div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:''}<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div>
+<div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div>
+<h2>施工明細（${q.priceBasis === 'exclusive'?'税抜':'税込'}・円）</h2>${items}
+<section class="summary"><h2>税区分別集計（円）</h2>${taxes}
+<div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div></section>
+<footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer>
+</main></body></html>`;
+}
 /** Independent quantity export: no prices, material settings or tax attributes required. */
 function quantityCSV(p, projectName = p.project.name) {
     (0, storage_validation_js_1.validateProjectData)(p);

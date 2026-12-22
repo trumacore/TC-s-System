@@ -70,6 +70,136 @@ class Upgrade(BrowserCase):
             "0caca2dbcdd49429dc49960c96a5ee087a6e0608"))
 
 
+class ExportRevision(BrowserCase):
+    def setup_output(self, mode="linked"):
+        self.seed = fixture(mode)
+        self.page.add_init_script("""
+            window.attempts = 0;
+            document.addEventListener('click', e => {
+                if (e.target.matches('a[download]')) window.attempts++;
+            }, true);
+        """)
+        self.state(self.seed)
+        self.page.reload()
+        self.ready()
+        self.click("#nav [data-view=output]")
+        self.downloads = []
+        self.page.on("download", lambda file: self.downloads.append(file.suggested_filename))
+
+    def check_stopped(self):
+        expect(self.page.locator("#out-check")).to_be_visible()
+        self.assertEqual(self.page.evaluate("window.attempts"), 0)
+        self.assertEqual(self.downloads, [])
+
+    def test_another_tab_commits_before_export(self):
+        self.setup_output()
+        self.click("#out-form details:not([data-out-lines]) summary")
+        self.field("out-recipient").fill("架空宛先")
+        other = self.page.context.new_page()
+        other.goto(URL)
+        other.wait_for_selector('#status[data-state=saved]')
+        other.click("#nav [data-view=takeoff]")
+        other.click('[data-tk-card="a"] [data-tk=plus]')
+        other.wait_for_selector('#status[data-state=saved]')
+        other.close()
+        self.click("[data-out=html]")
+        self.check_stopped()
+        self.assertTrue(self.page.is_disabled("[data-out=quote]"))
+        self.assertTrue(self.page.is_hidden("#out-preview"))
+        self.accept = False
+        self.click("[data-action=out-reload]")
+        self.assertEqual(self.field("out-recipient").input_value(), "架空宛先")
+        self.field("out-recipient").fill("新しい宛先")
+        self.assertTrue(self.page.is_disabled("[data-out=html]"))
+        self.accept = True
+        self.click("[data-action=out-reload]")
+        self.assertEqual(len(self.dialogs), 2)
+        self.assertIn("¥115,500", self.page.inner_text("#out-preview"))
+        with self.page.expect_download() as received:
+            self.click("[data-out=html]")
+            self.click("[data-file=save]")
+        self.assertIn("¥115,500", received.value.path().read_text(encoding="utf-8"))
+
+    def test_replaced_backup_can_reuse_revision_number(self):
+        self.setup_output()
+        record = self.seed["projects"][0]
+        record["current"]["sales"]["lines"][0]["unitPrice"] = 800
+        self.seed["generation"] += 1
+        self.state(self.seed)
+        self.click("[data-out=quote]")
+        self.check_stopped()
+        self.assertEqual(self.state(), self.seed)
+        self.click("[data-action=out-reload]")
+        self.assertIn("¥71,500", self.page.inner_text("#out-preview"))
+
+    def test_deleted_project_blocks_quantity_even_without_sales(self):
+        self.setup_output("manual")
+        for kind in ("takeoff", "quantity"):
+            seed = fixture("manual")
+            del seed["projects"][0]["current"]["sales"]
+            self.state(seed)
+            self.page.reload()
+            self.ready()
+            self.click("#nav [data-view=output]")
+            seed["deletedProjects"] = seed["projects"]
+            seed["projects"] = []
+            seed["generation"] += 1
+            self.state(seed)
+            self.click(f"[data-out={kind}]")
+            self.check_stopped()
+            self.click("[data-action=out-reload]")
+            self.assertIn("削除済み", self.page.inner_text("#main"))
+            self.assertEqual(self.state(), seed)
+
+    def test_share_is_blocked_after_source_change(self):
+        self.setup_output()
+        self.page.evaluate("""() => {
+            window.shared = 0;
+            Object.defineProperty(navigator,'canShare',{value:()=>true});
+            Object.defineProperty(navigator,'share',{value:async()=>{window.shared++}});
+        }""")
+        self.click("[data-out=html]")
+        self.assertTrue(self.page.is_visible("[data-file=share]"))
+        self.assertEqual(self.downloads, [])
+        self.seed["generation"] += 1
+        self.seed["projects"][0]["current"]["counters"][0]["count"] = 7
+        self.state(self.seed)
+        self.click("[data-file=share]")
+        self.assertTrue(self.page.is_visible("#out-check"))
+        self.assertTrue(self.page.is_hidden("#out-file"))
+        self.assertEqual(self.page.evaluate("window.shared"), 0)
+
+    def test_unrelated_workspace_changes_allow_output(self):
+        self.setup_output()
+        self.seed["generation"] += 1
+        self.seed["masters"].append(dict(id="test", name="架空", kind="item",
+                                         archived=False, defaultMode="linear"))
+        self.state(self.seed)
+        with self.page.expect_download() as received:
+            self.click("[data-out=quote]")
+        self.assertIn("52000", received.value.path().read_text(encoding="utf-8-sig"))
+        self.assertEqual(self.state(), self.seed)
+
+    def test_unreadable_database_preserves_unsaved_input(self):
+        self.setup_output()
+        self.click("#out-form details:not([data-out-lines]) summary")
+        self.field("out-recipient").fill("入力中")
+        self.page.evaluate("""() => {
+            const get = IDBObjectStore.prototype.get;
+            IDBObjectStore.prototype.get = function(...a) {
+                IDBObjectStore.prototype.get = get;
+                throw Error("read failed");
+            };
+        }""")
+        self.click("[data-out=quote]")
+        self.check_stopped()
+        self.assertEqual(self.field("out-recipient").input_value(), "入力中")
+        with self.page.expect_download():
+            self.click("[data-out=quote]")
+        self.assertTrue(self.page.is_hidden("#out-check"))
+        self.assertEqual(self.state(), self.seed)
+
+
 class OutputProtection(BrowserCase):
     def open_output(self, mode="linked"):
         self.seed = fixture(mode, ("standard10", "reduced8"))
@@ -131,6 +261,8 @@ class OutputProtection(BrowserCase):
     def download(self, kind):
         with self.page.expect_download() as download:
             self.page.locator(f"[data-out={kind}]").tap()
+            if kind == "html":
+                self.page.locator("[data-file=save]").tap()
         self.assertIsNone(download.value.failure())
         return download.value.path().read_text(encoding="utf-8-sig")
 
@@ -254,9 +386,11 @@ class OutputProtection(BrowserCase):
         self.edited = self.values()
         self.accept = False
         for i, script in enumerate((
-            """() => document.addEventListener("click", e => {
-                if (e.target.matches("a[download]")) e.preventDefault();
-            }, {once: true})""",
+            """() => document.addEventListener("click", function stopFile(e) {
+                if (!e.target.matches("a[download]")) return;
+                e.preventDefault();
+                document.removeEventListener("click", stopFile);
+            })""",
             """() => { HTMLAnchorElement.prototype.click = () => {throw Error("download failed")}; }"""
         ), 1):
             self.page.evaluate(script)
@@ -333,6 +467,7 @@ class OutputProtection(BrowserCase):
         self.assertIn("見積書 HTML", panel.inner_text())
         self.assertNotIn("保存を確認済み", panel.inner_text())
         self.page.get_by_role("button", name="端末に保存できた").tap()
+        self.ready()
         self.assertIn("保存を確認済み", panel.inner_text())
         self.assert_preserved()
         self.download("quote")
@@ -352,6 +487,8 @@ class OutputProtection(BrowserCase):
             if (e.target.matches("a[download]")) e.preventDefault();
         })""")
         self.click("[data-out=html]")
+        self.assertTrue(self.page.is_hidden("[data-file=confirm]"))
+        self.click("[data-file=save]")
         self.assertTrue(self.page.locator("#out-status").is_visible())
         self.click("#nav [data-view=home]")
         self.assertEqual(len(self.dialogs), 1)
@@ -384,6 +521,7 @@ class OutputProtection(BrowserCase):
         self.click("[data-out=html]")
         self.assertTrue(self.page.locator("#out-file").is_visible())
         self.assertFalse(self.page.locator("[data-file=share]").is_visible())
+        self.click("[data-file=save]")
         self.assertNotIn("保存を確認済み", self.page.inner_text("#out-file"))
         self.click("[data-file=show]")
         frame = self.page.locator("#out-file iframe")
@@ -394,6 +532,8 @@ class OutputProtection(BrowserCase):
         self.assertNotIn("123456", content)
         self.assertNotIn("123,456", content)
         self.assertIn("53,080", content)
+        self.click(".out-view-bar button:first-child")
+        expect(frame).to_be_hidden()
         self.click("[data-out=quote]")
         self.assertFalse(frame.is_visible())
         self.click("[data-file=show]")
@@ -421,8 +561,16 @@ class OutputProtection(BrowserCase):
             }});
         }""")
         for n, kind, ext in [(0, "html", "html"), (1, "quote", "csv")]:
+            if kind == "html":
+                self.click("[data-out=html]")
+                self.assertEqual(self.page.evaluate("window.filesSent.length"), 0)
+                self.assertTrue(self.page.is_hidden("[data-file=save]"))
+                self.page.evaluate("window.failShare = true")
+                self.click("[data-file=share]")
+                expect(self.page.locator("#out-status")).to_contain_text("共有できません")
+                self.page.evaluate("window.failShare = false")
             with self.page.expect_download() as download:
-                self.page.locator(f"[data-out={kind}]").tap()
+                self.page.locator("[data-file=save]" if kind == "html" else "[data-out=quote]").tap()
             self.assertIsNone(download.value.failure())
             contents = list(download.value.path().read_bytes())
             self.assertEqual(self.page.evaluate("window.filesSent.length"), n)

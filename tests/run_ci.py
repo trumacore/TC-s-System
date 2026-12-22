@@ -17,13 +17,14 @@ BACKUP_SHA256 = "bf399478a1aea64ffd3f3fd9c1bf768bb33b0cb9068a52312f0babcbfcac361
 BUILD = {"build.test.mjs": 6}
 NODE = {"core.test.cjs": 24, "recovery.test.cjs": 6}
 BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
-           "field_e2e": 1, "recovery_ui": 23, "output_update_ui": 26}
+           "field_e2e": 1, "recovery_ui": 23, "output_update_ui": 32}
 
 # Restore behavior has separate in-memory and browser regression suites.
 NODE["phase2.test.cjs"] = 7
 BROWSER["phase2_browser"] = 17
 NODE["phase2c.test.cjs"] = 7
 BROWSER["phase2c_browser"] = 9
+BROWSER["quote_preview_ui"] = 7
 NODE["phase3.test.cjs"] = 9
 BROWSER["phase3_browser"] = 6
 
