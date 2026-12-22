@@ -24,6 +24,8 @@ NODE["phase2.test.cjs"] = 7
 BROWSER["phase2_browser"] = 17
 NODE["phase2c.test.cjs"] = 7
 BROWSER["phase2c_browser"] = 9
+NODE["phase3.test.cjs"] = 9
+BROWSER["phase3_browser"] = 6
 
 
 def report(line):

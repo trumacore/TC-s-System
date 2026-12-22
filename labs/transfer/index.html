@@ -1,0 +1,3001 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>引き継ぎの練習 ｜ TC’s System</title>
+<style>
+:root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#191d20;color:#f2f5f6}
+*{box-sizing:border-box}body{margin:0}body>header,body>section,body>nav,body>footer{max-width:34rem;margin:auto;padding:0 20px}
+[hidden]{display:none!important}header{padding-top:22px!important}small{font-size:.84rem;color:#b7d6cb}
+h1{font-size:1.5rem;margin:5px 0 8px}p{font-size:.91rem;color:#bdc8ce;margin:.25rem 0 .9rem}
+nav{display:flex;gap:6px}button{color:inherit;background:#2d353a;border:1px solid #58646b;padding:11px;border-radius:8px;
+font:inherit;font-weight:600;cursor:pointer;width:100%;min-height:46px}
+:focus-visible{outline:3px solid #ffce88;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}button[aria-pressed=true],#begin{background:#b7d6cb;color:#152922;border-color:transparent}
+#empty{padding-top:22px}#parties h2{font-size:1.07rem;margin:1.2rem 0 .25rem}
+#current{padding-bottom:1rem;border-bottom:1px solid #495156}#current strong{display:block;font-size:1.15rem;margin-top:4px}
+#current p{margin:.2rem 0 .8rem}#parties article{padding:.9rem 0;border-bottom:1px solid #3a4247}
+#parties article:last-of-type{border-bottom:0}article h3{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin:0 0 .35rem;font-size:1rem}
+article b{font-variant-numeric:tabular-nums;color:#c9e7dc;font-size:1.15rem}article p{margin:.2rem 0}
+#notice{color:#ffcf88;margin:.7rem 0 0}#notice:empty{margin:0}footer{margin:1rem auto 2rem!important}
+#transfer #backup-lab>small,#transfer #backup-lab>h1{display:none}#transfer #backup-lab>section:first-of-type{border:0;padding-top:0}
+#transfer #backup-lab th:first-child,#transfer #backup-lab td:first-child{width:22%}
+#transfer #backup-lab td{font-size:.9rem;vertical-align:top;padding-block:.65rem}
+</style>
+</head>
+<body>
+<header>
+  <small>TC’s System　／　架空データ専用</small>
+  <h1>引き継ぎの練習</h1>
+  <p>見本の社名を変更して、別の端末で復元できます。普段の現場や日報には反映されません。</p>
+</header>
+<nav aria-label="練習メニュー">
+  <button id="show-data" aria-pressed="true" aria-controls="parties">見本データ</button>
+  <button id="show-files" aria-pressed="false" aria-controls="transfer">保存・復元</button>
+</nav>
+<section><p id="notice" role="status">読み込み中…</p></section>
+<section id="parties">
+  <div id="empty" hidden>
+    <p>最初の端末では見本を作成してください。別の端末に引き継ぐときは「保存・復元」からファイルを選びます。</p>
+    <button id="begin">見本データを作成</button>
+  </div>
+  <div id="example" hidden>
+    <div id="current">
+      <h2>共通マスター</h2>
+      <strong id="client"></strong><p id="company"></p>
+      <button id="rename"></button>
+    </div>
+    <h2>新しく作る書類</h2>
+    <article>
+      <h3>請負の見積 <b id="quote"></b></h3>
+      <span id="quote-to"></span><p>外壁目地 80 m × 650円</p>
+    </article>
+    <article>
+      <h3>応援の請求候補 <b id="planned"></b></h3>
+      <span id="draft-to"></span><p>12月15日分　0.5人工 × 18,000円</p>
+    </article>
+    <h2>発行した当時の控え</h2>
+    <article>
+      <h3>請求書 DEMO-1 <b id="original"></b></h3>
+      <span id="issued-to"></span><p id="issued-by"></p>
+      <p>12月1日分は請求済みです。社名を変えても原本の宛先と発行者は変わりません。</p>
+    </article>
+    <small>金額はすべて税込。見積と応援は別の仕事です。</small>
+  </div>
+</section>
+<div id="transfer" hidden></div>
+<footer><p>この練習で使えるのは見本ファイルだけです。正式な発行や端末間の自動同期は行いません。</p></footer>
+<script>(() => {
+'use strict';
+const modules = {"labs/transfer/_source/app.cjs":[{"../../../integration/browser-restore.cjs":"integration/browser-restore.cjs","../../../integration/backup-panel.cjs":"integration/backup-panel.cjs","../../../integration/unified-backup.cjs":"integration/unified-backup.cjs","../../../integration/restore-lab.cjs":"integration/restore-lab.cjs","../../../integration/party-master.cjs":"integration/party-master.cjs","../../../_src/dist/store.js":"_src/dist/store.js","../../billing/_source/invoice":"labs/billing/_source/invoice.js","./sample.cjs":"labs/transfer/_source/sample.cjs"},function(require,module,exports){
+'use strict';
+const {openTransfer} = require('../../../integration/browser-restore.cjs');
+const {mountBackup} = require('../../../integration/backup-panel.cjs');
+const {BackupError} = require('../../../integration/unified-backup.cjs');
+const {readBilling} = require('../../../integration/restore-lab.cjs');
+const {directory} = require('../../../integration/party-master.cjs');
+const {ConflictError} = require('../../../_src/dist/store.js');
+const I = require('../../billing/_source/invoice');
+const {samples,clientId,period,projectId,options} = require('./sample.cjs');
+
+const get = id => document.getElementById(id);
+const say = msg => { get('notice').textContent = msg; };
+const yen = n => Number(n).toLocaleString('ja-JP') + '円';
+
+async function start() {
+  const states = await samples();
+  const lab = await openTransfer();
+  let view, choice;
+  function identify(files) {
+    const index = states.findIndex(s => s.core === files.core && s.billing === files.billing);
+    if (index < 0) throw new BackupError('この画面で作った見本ファイルだけを選んでください。');
+    return index;
+  }
+  const panel = {
+    async backup(archiveId) {
+      const out = await lab.backup(archiveId);
+      identify(JSON.parse(out.json));
+      return out;
+    },
+    async previewFiles(selected) {
+      if (selected.length !== 1 || selected[0].size > 65536)
+        throw new BackupError('見本ファイルを1点選んでください。');
+      // Check the closed set before decoding images or preparing any writes.
+      // Reuse the same bytes, even if a file is replaced in the file picker.
+      const data = await selected[0].arrayBuffer();
+      identify(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data)));
+      return lab.previewFiles([new Blob([data])]);
+    }
+  };
+  const clearDownload = mountBackup(get('transfer'), panel, {
+    sampleOnly:true,
+    onRestore:() => update()
+  });
+  function show(files) {
+    get('parties').hidden = files;
+    get('transfer').hidden = !files;
+    get('show-data').setAttribute('aria-pressed',String(!files));
+    get('show-files').setAttribute('aria-pressed',String(files));
+  }
+  function display(current) {
+    const index = identify(current.files);
+    const master = directory(current);
+    const ref = master.select(clientId);
+    const estimate = master.quoteCopy(ref,projectId,0,options);
+    const draft = master.worklogDraft(ref,period);
+    const total = I.calculate({schema:I.schema,basis:'out',rounding:'floor',
+      lines:draft.lines.map(line => ({...line,rate:'10',category:'normal'}))});
+    const original = readBilling(current.files.billing).ledger[0];
+    get('client').textContent = draft.to;
+    get('company').textContent = '発行者　'+draft.issuer.name;
+    get('rename').textContent = index ? '見本の社名を元に戻す' : '見本の社名を変更';
+    get('quote-to').textContent = estimate.header.recipient;
+    get('quote').textContent = yen(estimate.quote.gross);
+    get('draft-to').textContent = draft.to;
+    get('planned').textContent = yen(total.total);
+    get('issued-to').textContent = original.to;
+    get('issued-by').textContent = '発行者　'+original.issuer.name;
+    get('original').textContent = yen(original.total);
+    choice = {ref, index};
+  }
+  async function update(action) {
+    get('parties').inert = get('transfer').inert = true;
+    get('show-data').disabled = get('show-files').disabled = true;
+    try {
+      let message = '';
+      if (action) {
+        clearDownload();
+        try { await action(); }
+        catch (error) {
+          message = error instanceof ConflictError ? '別の画面で更新されたため、最新の見本を読み直しました。' :
+            '見本の変更を保存できませんでした。空き容量とブラウザの設定を確認してください。';
+        }
+      }
+      view = await lab.read();
+      if (view) display(view);
+      get('begin').disabled = !!view;
+      get('empty').hidden = !!view;
+      get('example').hidden = !view;
+      get('make').disabled = !view;
+      say(message);
+    } catch {
+      get('empty').hidden = get('example').hidden = true;
+      get('make').disabled = true;
+      say('見本を読み込めません。もう一度画面を開いて確認してください。');
+    } finally {
+      get('parties').inert = get('transfer').inert = false;
+      get('show-data').disabled = get('show-files').disabled = false;
+    }
+  }
+  get('show-files').onclick = () => show(true);
+  get('show-data').onclick = () => {
+    if (!get('files').disabled) { show(false); update(); }
+  };
+  get('begin').onclick = () => update(async () => (await lab.prepare(states[0],null)).commit());
+  get('rename').onclick = () => update(() => {
+    const target = readBilling(states[1-choice.index].billing);
+    return lab.rename(view.token,choice.ref.companyId,choice.ref.clientId,
+      target.company.name,target.clients[0].formal);
+  });
+  await update();
+}
+start().catch(() => say('この環境では試用画面を開けません。Safariで試用版のURLを開いてください。'));
+
+}],
+"integration/browser-restore.cjs":[{"../_src/dist/store.js":"_src/dist/store.js","./restore-lab.cjs":"integration/restore-lab.cjs","./unified-backup.cjs":"integration/unified-backup.cjs"},function(require,module,exports){
+'use strict';
+// Synthetic browser storage only. No path to either application's DB.
+const { FortressStore, ConflictError, decodeBackup, encodeBackup } = require('../_src/dist/store.js');
+const { readBilling, reviewLinks, correctRate, schema } = require('./restore-lab.cjs');
+const { BackupError, encodeSnapshot, selectFiles, summary, invoiceChanges } = require('./unified-backup.cjs');
+
+function openLab() {
+  if (globalThis.location?.origin !== 'https://phase2.invalid') throw Error('test origin required');
+  return open('phase2-recovery-lab');
+}
+
+// The device rehearsal gets a separate database. Never accept a DB name
+// from the page, URL, imported backup or test harness.
+function openTransfer() {
+  const {origin,pathname} = globalThis.location;
+  const path = '/TC-s-System/labs/transfer/';
+  if (origin !== 'https://trumacore.github.io' || ![path, path+'index.html'].includes(pathname))
+    throw Error('demo path required');
+  return open('tcs-transfer-sample-v1');
+}
+
+function open(name) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
+    request.onupgradeneeded = () => {
+      for (const name of ['core', 'billing', 'archive']) request.result.createObjectStore(name);
+    };
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(connect(db));
+    };
+  });
+}
+
+// All requests, validation and writes in a transaction are synchronous inside
+// IDB callbacks. A successful put is NOT a successful commit.
+function transact(db, names, mode, action, key = 'current') {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(names, mode);
+    let result, failure;
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(failure ?? tx.error ?? Error('transaction aborted'));
+    const rows = {};
+    let pending = names.length;
+    for (const name of names) {
+      const read = tx.objectStore(name).getAll(key);
+      read.onsuccess = () => {
+        try {
+          // [] means absent. [undefined] or [null] is a damaged record.
+          if (read.result.length) {
+            const [row] = read.result;
+            if (!row || typeof row !== 'object') throw Error('unreadable record');
+            rows[name] = row;
+          }
+          if (--pending === 0) result = action(rows, tx);
+        } catch (err) {
+          failure = err;
+          tx.abort();
+        }
+      };
+    }
+  });
+}
+
+function unpack(name, row) {
+  if (!row || typeof row.epoch !== 'string' || !row.epoch ||
+      !Number.isSafeInteger(row.version) || row.version < 0 || typeof row.json !== 'string')
+    throw Error('invalid record');
+  if (name === 'billing') return readBilling(row.json);
+  const workspace = decodeBackup(row.json);
+  if (workspace.generation !== row.version) throw Error('generation mismatch');
+  return workspace;
+}
+
+function snapshot({core, billing}) {
+  if (!core && !billing) return null;
+  if (!core || !billing || core.epoch !== billing.epoch) throw Error('incomplete pair');
+  const workspace = unpack('core', core), model = unpack('billing', billing);
+  return {
+    files: {core: core.json, billing: billing.json},
+    token: {epoch: core.epoch, core: core.version, billing: billing.version},
+    links:reviewLinks(workspace, model), summary:summary(workspace, model)
+  };
+}
+
+function match(row, expected, name) {
+  if (!row || !expected || row.epoch !== expected.epoch || row.version !== expected[name])
+    throw new ConflictError();
+}
+
+async function checkImages(model) {
+  const seals = new Set([model.company?.seal, ...(model.ledger || []).map(x => x.issuer.seal)]);
+  for (const seal of seals) {
+    if (!seal) continue;
+    const image = new Image();
+    image.src = seal;
+    await image.decode();
+    if (Math.max(image.naturalWidth, image.naturalHeight) > 240) throw Error('oversized seal');
+  }
+}
+
+function connect(db) {
+  const read = () => transact(db, ['core','billing'], 'readonly', snapshot);
+  function archiveIds() {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('archive', 'readonly');
+      const keys = tx.objectStore('archive').getAllKeys();
+      tx.oncomplete = () => resolve(keys.result);
+      tx.onabort = () => reject(tx.error ?? Error('archive read aborted'));
+    });
+  }
+
+  function archived(epoch) {
+    if (typeof epoch !== 'string' || !epoch) throw Error('archive id required');
+    return transact(db, ['archive'], 'readonly', ({archive}) => {
+      if (!archive || archive.core?.epoch !== epoch) throw Error('archive not found');
+      return snapshot(archive);
+    }, epoch);
+  }
+
+  // The caller supplies the versions they actually reviewed, or explicit
+  // null for first import. Never obtain a fresh write token behind their back.
+  async function prepare({core, billing}, expected) {
+    if (typeof core !== 'string') throw Error('core backup required');
+    const before = expected === null ? null : {...expected};
+    const workspace = decodeBackup(core);
+    const model = readBilling(billing);
+    await checkImages(model);
+    const epoch = crypto.randomUUID();
+    function commit() {
+      return transact(db, ['core','billing','archive'], 'readwrite', (rows, tx) => {
+        const old = snapshot(rows);
+        if (old) {
+          match(rows.core, before, 'core');
+          match(rows.billing, before, 'billing');
+          tx.objectStore('archive').add({core: rows.core, billing: rows.billing}, old.token.epoch);
+        } else if (before !== null) throw new ConflictError();
+        tx.objectStore('core').put({epoch, version: workspace.generation, json: core}, 'current');
+        tx.objectStore('billing').put({epoch, version: 0, json: billing}, 'current');
+        return {epoch, previous: old?.token.epoch ?? null};
+      });
+    }
+    return {links: reviewLinks(workspace, model), summary:summary(workspace, model), commit};
+  }
+
+  // read() captures both stores in one readonly transaction. No second
+  // read during image validation or hashing can mix different versions.
+  async function backup(archiveId) {
+    const view = archiveId === undefined ? await read() : await archived(archiveId);
+    if (!view) throw new BackupError('保存データがありません。');
+    const captured = new Date().toISOString();
+    await checkImages(readBilling(view.files.billing));
+    return encodeSnapshot(view, captured, archiveId === undefined ? 'current' : 'archive');
+  }
+
+  async function previewFiles(selection) {
+    const selected = Array.from(selection);
+    const current = await read();
+    const input = await selectFiles(selected);
+    const plan = await prepare(input.files, current?.token ?? null);
+    const legacy = input.kind === 'legacy';
+    return {
+      legacy, archive:input.source === 'archive', names:input.names, createdAt:input.createdAt, id:input.id,
+      invoices:current ? invoiceChanges(current.files.billing, input.files.billing) : null,
+      current:current?.summary ?? null, incoming:plan.summary, links:plan.links,
+      async commit({pairConfirmed, replaceConfirmed} = {}) {
+        if (legacy && pairConfirmed !== true) throw Error('旧ファイルの組み合わせを確認してください。');
+        if (current && replaceConfirmed !== true) throw Error('置き換える内容を確認してください。');
+        return plan.commit();
+      }
+    };
+  }
+
+  // Separate write scopes. A daily correction never rewrites project history.
+  function writeBilling(token, change) {
+    const expected = {...token};
+    return transact(db, ['billing'], 'readwrite', ({billing}, tx) => {
+      match(billing, expected, 'billing');
+      const model = change(unpack('billing', billing));
+      const version = billing.version + 1;
+      if (!Number.isSafeInteger(version)) throw Error('version overflow');
+      const json = JSON.stringify({schema, model});
+      tx.objectStore('billing').put({epoch: billing.epoch, version, json}, 'current');
+    });
+  }
+
+  function reviseRate(token, id, revision, rate) {
+    return writeBilling(token, model => correctRate(model, id, revision, rate));
+  }
+
+  // A name change is not a restoration. Preserve the existing ledger and
+  // work records, and only advance the billing version.
+  function rename(token, companyId, clientId, name, formal) {
+    if (![companyId,clientId,name,formal].every(v => typeof v === 'string' && v.trim() === v && v))
+      throw Error('missing identity or name');
+    return writeBilling(token, model => {
+      const client = model.clients.find(c => c.id === clientId);
+      if (!client || model.company?.id !== companyId) throw new ConflictError();
+      model.company.name = name;
+      client.formal = formal;
+      return readBilling(JSON.stringify({schema, model}));
+    });
+  }
+
+  function saveProject(token, data) {
+    const expected = {...token};
+    const core = new FortressStore({
+      read: () => transact(db, ['core'], 'readonly', ({core}) => {
+        match(core, expected, 'core');
+        return unpack('core', core);
+      }),
+      compareAndSwap: (generation, next) => transact(db, ['core'], 'readwrite', ({core}, tx) => {
+        match(core, expected, 'core');
+        unpack('core', core);
+        if (core.version !== generation) return false;
+        const json = encodeBackup(next);
+        tx.objectStore('core').put({epoch: core.epoch, version: next.generation, json}, 'current');
+        return true;
+      })
+    });
+    return core.save(data, expected.core);
+  }
+  return Object.freeze({read, backup, previewFiles, archiveIds, archived, prepare, reviseRate, rename, saveProject, close: () => db.close()});
+}
+
+module.exports = { openLab, openTransfer };
+
+}],
+"_src/dist/store.js":[{"./storage-model.js":"_src/dist/storage-model.js","./storage-validation.js":"_src/dist/storage-validation.js","./indexeddb.js":"_src/dist/indexeddb.js"},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.FortressStore = exports.MemoryAdapter = exports.ConflictError = void 0;
+exports.encodeBackup = encodeBackup;
+exports.decodeBackup = decodeBackup;
+const storage_model_js_1 = require("./storage-model.js");
+const storage_validation_js_1 = require("./storage-validation.js");
+const { IndexedDbAdapter } = require('./indexeddb.js');
+class ConflictError extends Error {
+    constructor() { super('Data changed; reload before saving'); this.name = 'ConflictError'; }
+}
+exports.ConflictError = ConflictError;
+class MemoryAdapter {
+    data = null;
+    async read() { return structuredClone(this.data); }
+    async compareAndSwap(expected, next) {
+        if ((this.data?.generation ?? null) !== expected)
+            return false;
+        (0, storage_validation_js_1.validateWorkspace)(next);
+        this.data = structuredClone(next);
+        return true;
+    }
+}
+exports.MemoryAdapter = MemoryAdapter;
+class FortressStore {
+    adapter;
+    now;
+    constructor(adapter, now = () => new Date().toISOString()) {
+        this.adapter = adapter;
+        this.now = now;
+    }
+    async readRaw() {
+        const raw = await this.adapter.read();
+        if (raw === null)
+            return null;
+        (0, storage_validation_js_1.validateWorkspace)(raw);
+        // IDB get returns a private structured copy. Keep defensive copying
+        // for custom adapters that may return a reference to their own state.
+        return Object.getPrototypeOf(this.adapter) === IndexedDbAdapter.prototype ? raw : structuredClone(raw);
+    }
+    async read() { return (await this.readRaw()) ?? (0, storage_model_js_1.emptyWorkspace)(); }
+    async mutate(expected, fn) {
+        const raw = await this.readRaw();
+        const draft = raw ?? (0, storage_model_js_1.emptyWorkspace)();
+        if (draft.generation !== expected)
+            throw new ConflictError();
+        fn(draft);
+        draft.generation++;
+        (0, storage_validation_js_1.validateWorkspace)(draft);
+        // A clone failure must not report a committed write as retryable.
+        const result = structuredClone(draft);
+        if (!await this.adapter.compareAndSwap(raw === null ? null : expected, draft))
+            throw new ConflictError();
+        return result;
+    }
+    entry(data, reason, restoredFrom = null) { return { revision: data.project.revision, savedAt: this.now(), reason, restoredFrom, data: structuredClone(data) }; }
+    async create(data, expected) {
+        const input = structuredClone(data);
+        (0, storage_validation_js_1.validateProjectData)(input);
+        return this.mutate(expected, w => {
+            if ([...w.projects,...(w.deletedProjects??[])].some(p => p.current.project.id === input.project.id))
+                throw new storage_validation_js_1.DataError('project.id', 'already exists');
+            if (input.project.revision !== 0)
+                throw new storage_validation_js_1.DataError('project.revision', 'new project must be revision 0');
+            w.projects.push({ current: input, history: [this.entry(input, 'create')] });
+        });
+    }
+    async save(data, expected) {
+        const input = structuredClone(data);
+        (0, storage_validation_js_1.validateProjectData)(input);
+        return this.mutate(expected, w => {
+            const r = w.projects.find(p => p.current.project.id === input.project.id);
+            if (!r)
+                throw new storage_validation_js_1.DataError('project.id', 'not found');
+            if (input.project.revision !== r.current.project.revision)
+                throw new ConflictError();
+            input.project.revision++;
+            r.current = input;
+            r.history.push(this.entry(input, 'edit'));
+        });
+    }
+    // Move an entire project, including its revision history, in one CAS transaction.
+    async deleteProject(projectId, expected) {
+        return this.mutate(expected,w=>{
+            const i=w.projects.findIndex(p=>p.current.project.id===projectId);
+            if(i<0)throw new storage_validation_js_1.DataError('project.id','not found');
+            (w.deletedProjects??=[]).push(w.projects.splice(i,1)[0]);
+        });
+    }
+    async restoreProject(projectId,expected) {
+        return this.mutate(expected,w=>{
+            const i=(w.deletedProjects??[]).findIndex(p=>p.current.project.id===projectId);
+            if(i<0)throw new storage_validation_js_1.DataError('project.id','deleted project not found');
+            if(w.projects.some(p=>p.current.project.id===projectId))throw new ConflictError();
+            w.projects.push(w.deletedProjects.splice(i,1)[0]);
+        });
+    }
+    async restoreRevision(projectId, revision, expected) {
+        return this.mutate(expected, w => {
+            const r = w.projects.find(p => p.current.project.id === projectId);
+            const old = r?.history.find(h => h.revision === revision);
+            if (!r || !old)
+                throw new storage_validation_js_1.DataError('history', 'revision not found');
+            const data = structuredClone(old.data);
+            data.project.revision = r.current.project.revision + 1;
+            r.current = data;
+            r.history.push(this.entry(data, 'restore', revision));
+        });
+    }
+    async upsertMaster(entry, expected) {
+        const input = structuredClone(entry);
+        (0, storage_validation_js_1.validateMaster)(input);
+        return this.mutate(expected, w => {
+            const i = w.masters.findIndex(m => m.id === input.id);
+            if (i < 0)
+                w.masters.push(input);
+            else {
+                if (w.masters[i].kind !== input.kind)
+                    throw new storage_validation_js_1.DataError('master.kind', 'cannot change existing master kind');
+                w.masters[i] = input;
+            }
+        });
+    }
+    async archiveMaster(id, expected) {
+        return this.mutate(expected, w => {
+            const m = w.masters.find(m => m.id === id);
+            if (!m)
+                throw new storage_validation_js_1.DataError('master.id', 'not found');
+            m.archived = true;
+        });
+    }
+    async exportBackup() { return encodeBackup(await this.read()); }
+    /** No silent overwrite. Replacing a populated store requires explicit opt-in and returns its old backup. */
+    async importBackup(json, expected, replace = false) {
+        const imported = decodeBackup(json);
+        const raw = await this.readRaw();
+        const old = raw ?? (0, storage_model_js_1.emptyWorkspace)();
+        if (old.generation !== expected)
+            throw new ConflictError();
+        if (raw !== null && !replace)
+            throw new storage_validation_js_1.DataError('backup', 'existing workspace; explicit replacement required');
+        const previousBackup = raw === null ? null : encodeBackup(old);
+        imported.generation = expected + 1;
+        (0, storage_validation_js_1.validateWorkspace)(imported);
+        // As in mutate(), finish all fallible snapshot work before committing.
+        const result = { workspace: structuredClone(imported), previousBackup };
+        if (!await this.adapter.compareAndSwap(raw === null ? null : expected, imported))
+            throw new ConflictError();
+        return result;
+    }
+}
+exports.FortressStore = FortressStore;
+function encodeBackup(workspace) { (0, storage_validation_js_1.validateWorkspace)(workspace); return JSON.stringify({ format: 'fortress-core-backup', version: 1, workspace }, null, 2); }
+function decodeBackup(json) {
+    let b;
+    try {
+        b = JSON.parse(json);
+    }
+    catch {
+        throw new storage_validation_js_1.DataError('backup', 'invalid JSON');
+    }
+    if (!b || typeof b !== 'object' || Array.isArray(b))
+        throw new storage_validation_js_1.DataError('backup', 'invalid envelope');
+    const o = b;
+    if (Object.keys(o).length !== 3 || o.format !== 'fortress-core-backup' || o.version !== 1)
+        throw new storage_validation_js_1.DataError('backup', 'unsupported format/version');
+    const w = o.workspace;
+    (0, storage_validation_js_1.validateWorkspace)(w);
+    return w; // JSON.parse already created an isolated graph.
+}
+
+}],
+"_src/dist/storage-model.js":[{},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.newId = exports.emptyCalc = exports.emptyWorkspace = void 0;
+exports.newProject = newProject;
+exports.snapshotMaterial = snapshotMaterial;
+exports.snapshotPrimer = snapshotPrimer;
+const emptyWorkspace = () => ({ schemaVersion: 1, generation: 0, projects: [], masters: [] });
+exports.emptyWorkspace = emptyWorkspace;
+const emptyCalc = () => ({ mode: 'linked', defaults: { depthMm: null, material: null, primer: null }, overrides: [], manualLines: [], costs: [] });
+exports.emptyCalc = emptyCalc;
+const newId = () => globalThis.crypto.randomUUID();
+exports.newId = newId;
+function newProject(name, id = (0, exports.newId)()) { return { project: { id, name, revision: 0, schemaVersion: 1 }, groups: [], counters: [], calc: (0, exports.emptyCalc)() }; }
+/** Copies the selected values, never creates a live reference to the master. */
+function snapshotMaterial(entry) {
+    if (entry.archived)
+        throw new Error('Archived master');
+    return structuredClone(entry.defaults);
+}
+function snapshotPrimer(entry) {
+    if (entry.archived)
+        throw new Error('Archived master');
+    return structuredClone(entry.defaults);
+}
+
+}],
+"_src/dist/storage-validation.js":[{},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.DataError = void 0;
+exports.validateProjectData = validateProjectData;
+exports.validateMaster = validateMaster;
+exports.validateWorkspace = validateWorkspace;
+exports.canonical = canonical;
+class DataError extends Error {
+    path;
+    constructor(path, message) {
+        super(`${path}: ${message}`);
+        this.path = path;
+        this.name = 'DataError';
+    }
+}
+exports.DataError = DataError;
+const fail = (p, m) => { throw new DataError(p, m); };
+function obj(v, p, keys, optional = []) {
+    if (v === null || typeof v !== 'object' || Array.isArray(v))
+        return fail(p, 'object required');
+    const o = v;
+    if (Object.keys(o).some(k => !keys.includes(k) && !optional.includes(k)) || keys.some(k => !Object.prototype.hasOwnProperty.call(o, k)))
+        return fail(p, 'missing or unexpected fields');
+    return o;
+}
+function str(v, p) {
+    if (typeof v !== 'string' || !v.trim())
+        return fail(p, 'nonblank string required');
+    return v;
+}
+function nullableStr(v, p) {
+    if (v !== null)
+        str(v, p);
+}
+function num(v, p, positive = false) {
+    if (v === null)
+        return;
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || (positive && v === 0))
+        fail(p, 'invalid number');
+}
+function integer(v, p) {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0)
+        return fail(p, 'nonnegative safe integer required');
+    return v;
+}
+function one(v, p, values) {
+    if (!values.includes(v))
+        fail(p, 'unsupported value');
+}
+function arr(v, p) {
+    if (!Array.isArray(v))
+        return fail(p, 'array required');
+    for (let i = 0; i < v.length; i++)
+        if (!Object.prototype.hasOwnProperty.call(v, i))
+            fail(p, 'sparse array');
+    return v;
+}
+function unique(ids, p) {
+    if (new Set(ids).size !== ids.length)
+        fail(p, 'duplicate ID or key');
+}
+const money = (o, p) => { one(o.priceBasis, p + '.priceBasis', ['exclusive', 'inclusive', 'unspecified']); one(o.taxCategory, p + '.taxCategory', ['standard10', 'reduced8', 'exempt', 'outOfScope', 'unspecified']); };
+function material(v, p) { const o = obj(v, p, ['id', 'name', 'color', 'capacityMl', 'purchasePrice', 'packageUnit', 'lossPercent', 'priceBasis', 'taxCategory']); str(o.id, p + '.id'); str(o.name, p + '.name'); nullableStr(o.color, p + '.color'); num(o.capacityMl, p + '.capacityMl', true); num(o.purchasePrice, p + '.purchasePrice'); str(o.packageUnit, p + '.packageUnit'); num(o.lossPercent, p + '.lossPercent'); money(o, p); }
+function primer(v, p) {
+    const o = obj(v, p, ['id', 'name', 'rateMlPerM2', 'capacityMl', 'purchasePrice', 'manualPackages', 'priceBasis', 'taxCategory'], ['substrateSides', 'massRateGPerM2', 'densityGPerMl', 'lossPercent']);
+    // Optional internal metadata only. Absence means unclassified; never infer a coating rate.
+    if ('substrateSides' in o) {
+        const sides = obj(o.substrateSides, p + '.substrateSides', ['sideA', 'sideB']);
+        for (const side of ['sideA', 'sideB'])
+            one(sides[side], p + '.substrateSides.' + side, ['unspecified', 'porous', 'nonPorous']);
+    }
+    str(o.id, p + '.id');
+    str(o.name, p + '.name');
+    num(o.rateMlPerM2, p + '.rateMlPerM2');
+    if ('massRateGPerM2' in o) num(o.massRateGPerM2, p + '.massRateGPerM2');
+    if ('densityGPerMl' in o) num(o.densityGPerMl, p + '.densityGPerMl', true);
+    if (o.massRateGPerM2 != null && o.rateMlPerM2 !== null) fail(p, 'conflicting primer rate units');
+    if ('lossPercent' in o) {
+        if (o.lossPercent === null) fail(p + '.lossPercent', 'nonnegative number required');
+        num(o.lossPercent, p + '.lossPercent');
+    }
+    num(o.capacityMl, p + '.capacityMl', true);
+    num(o.purchasePrice, p + '.purchasePrice');
+    if (o.manualPackages !== null)
+        integer(o.manualPackages, p + '.manualPackages');
+    money(o, p);
+}
+function cost(v, p) {
+ const o=obj(v,p,['id','category','name','quantity','unit','unitPrice','priceBasis','taxCategory'],['expenseAccount','billingMode']);
+ const id=str(o.id,p+'.id');one(o.category,p+'.category',['construction','site','subcontract']);
+ str(o.name,p+'.name');num(o.quantity,p+'.quantity');str(o.unit,p+'.unit');num(o.unitPrice,p+'.unitPrice');money(o,p);
+ if('expenseAccount' in o)nullableStr(o.expenseAccount,p+'.expenseAccount');
+ if('billingMode' in o)one(o.billingMode,p+'.billingMode',['labor','length']);
+ if(o.category==='subcontract'){
+  if(!('billingMode' in o))fail(p,'subcontract billing mode required');
+  if(o.unit!==(o.billingMode==='labor'?'人工':'m'))fail(p,'subcontract unit mismatch');
+ }else if('billingMode' in o)fail(p,'billing mode only for subcontract');
+ return id;
+}
+function settings(v, p, partial = false) {
+    const keys = ['depthMm', 'material', 'primer'];
+    const o = obj(v, p, partial ? [] : keys, partial ? [...keys, 'mlPerUnit', 'quantityCostExcluded'] : ['mlPerUnit', 'quantityCostExcluded']);
+    if ('depthMm' in o)
+        num(o.depthMm, p + '.depthMm', true);
+    if ('material' in o && o.material !== null)
+        material(o.material, p + '.material');
+    if ('primer' in o && o.primer !== null)
+        primer(o.primer, p + '.primer');
+    if ('mlPerUnit' in o)
+        num(o.mlPerUnit, p + '.mlPerUnit');
+    if ('quantityCostExcluded' in o)
+        one(o.quantityCostExcluded, p + '.quantityCostExcluded', [true, false]);
+}
+function sales(v, p) {
+    const o = obj(v, p, ['mode', 'lines', 'excludedKeys']);
+    one(o.mode, p + '.mode', ['linked', 'manual']);
+    const used = [];
+    const ids = arr(o.lines, p + '.lines').map((v, i) => {
+        const q = `${p}.lines[${i}]`;
+        const a = obj(v, q, ['id', 'sourceKeys', 'name', 'pricing', 'unitPrice', 'priceBasis', 'taxCategory']);
+        const id = str(a.id, q + '.id');
+        str(a.name, q + '.name');
+        one(a.pricing, q + '.pricing', ['unit', 'lump']);
+        num(a.unitPrice, q + '.unitPrice');
+        money(a, q);
+        const keys = arr(a.sourceKeys, q + '.sourceKeys').map((x, j) => str(x, `${q}.sourceKeys[${j}]`));
+        if (a.pricing === 'unit' && !keys.length)
+            fail(q, 'unit pricing needs source');
+        used.push(...keys);
+        return id;
+    });
+    unique(ids, p + '.lines');
+    used.push(...arr(o.excludedKeys, p + '.excludedKeys').map((x, i) => str(x, `${p}.excludedKeys[${i}]`)));
+    unique(used, p + '.sourceKeys');
+}
+// Optional per-counter attributes: absent/null values do not require a master.
+function validateMaterialSpec(v, p) {
+    const o = obj(v, p, [], ['type', 'color', 'capacityMl', 'lossPercent']);
+    if ('type' in o) nullableStr(o.type, p + '.type');
+    if ('color' in o) nullableStr(o.color, p + '.color');
+    if ('capacityMl' in o) num(o.capacityMl, p + '.capacityMl', true);
+    if ('lossPercent' in o) num(o.lossPercent, p + '.lossPercent');
+}
+function validateProjectData(v, p = 'projectData') {
+    const o = obj(v, p, ['project', 'groups', 'counters', 'calc'], ['sales','salesArchive']);
+    const pr = obj(o.project, p + '.project', ['id', 'name', 'revision', 'schemaVersion']);
+    const pid = str(pr.id, p + '.project.id');
+    str(pr.name, p + '.project.name');
+    integer(pr.revision, p + '.project.revision');
+    one(pr.schemaVersion, p + '.project.schemaVersion', [1]);
+    const gids = arr(o.groups, p + '.groups').map((g, i) => { const q = `${p}.groups[${i}]`; const a = obj(g, q, ['id', 'projectId', 'name']); const id = str(a.id, q + '.id'); one(a.projectId, q + '.projectId', [pid]); str(a.name, q + '.name'); return id; });
+    unique(gids, p + '.groups');
+    const ids = arr(o.counters, p + '.counters').map((c, i) => {
+        const q = `${p}.counters[${i}]`;
+        if (!c || typeof c !== 'object')
+            return fail(q, 'counter required');
+        const mode = c.mode;
+        one(mode, q + '.mode', ['linear', 'perimeter', 'quantity']);
+        const a = obj(c, q, ['id', 'projectId', 'groupId', 'itemId', 'itemName', 'widthMm', 'count', 'mode', ...(mode === 'linear' ? ['lengthMm'] : mode === 'perimeter' ? ['heightMm', 'breadthMm'] : ['unit'])], ['depthMm', 'materialSpec']);
+        const id = str(a.id, q + '.id');
+        one(a.projectId, q + '.projectId', [pid]);
+        one(a.groupId, q + '.groupId', [null, ...gids]);
+        str(a.itemId, q + '.itemId');
+        str(a.itemName, q + '.itemName');
+        num(a.widthMm, q + '.widthMm', true);
+        if ('depthMm' in a) num(a.depthMm, q + '.depthMm', true);
+        if ('materialSpec' in a) validateMaterialSpec(a.materialSpec, q + '.materialSpec');
+        integer(a.count, q + '.count');
+        if (mode === 'linear')
+            num(a.lengthMm, q + '.lengthMm', true);
+        else if (mode === 'perimeter') {
+            num(a.heightMm, q + '.heightMm', true);
+            num(a.breadthMm, q + '.breadthMm', true);
+        }
+        else
+            str(a.unit, q + '.unit');
+        return id;
+    });
+    unique(ids, p + '.counters');
+    const c = obj(o.calc, p + '.calc', ['mode', 'defaults', 'overrides', 'manualLines', 'costs'], ['manualDefaults','manualCosts','costFeatures','manualCostFeatures','materialPrices','manualMaterialPrices']);
+    one(c.mode, p + '.calc.mode', ['linked', 'manual']);
+    settings(c.defaults, p + '.calc.defaults');
+    if ('manualDefaults' in c) settings(c.manualDefaults, p + '.calc.manualDefaults');
+    unique(arr(c.overrides, p + '.calc.overrides').map((v, i) => { const q = `${p}.calc.overrides[${i}]`; const a = obj(v, q, ['aggregateKey', 'settings']); settings(a.settings, q + '.settings', true); return str(a.aggregateKey, q + '.aggregateKey'); }), p + '.calc.overrides');
+    unique(arr(c.manualLines, p + '.calc.manualLines').map((v, i) => { const q = `${p}.calc.manualLines[${i}]`; const a = obj(v, q, ['id', 'itemName', 'widthMm', 'quantity', 'unit'], ['depthMm', 'materialSpec']); if ('depthMm' in a) num(a.depthMm, q + '.depthMm', true); if ('materialSpec' in a) validateMaterialSpec(a.materialSpec, q + '.materialSpec'); str(a.itemName, q + '.itemName'); num(a.widthMm, q + '.widthMm', true); num(a.quantity, q + '.quantity'); str(a.unit, q + '.unit'); return str(a.id, q + '.id'); }), p + '.calc.manualLines');
+    unique(arr(c.costs, p + '.calc.costs').map((v, i) => cost(v, `${p}.calc.costs[${i}]`)), p + '.calc.costs');
+    if ('manualCosts' in c) unique(arr(c.manualCosts,p+'.calc.manualCosts').map((v,i)=>cost(v,p+'.calc.manualCosts['+i+']')),p+'.calc.manualCosts');
+    for(const k of ['costFeatures','manualCostFeatures']) if(k in c){
+        const q=p+'.calc.'+k,a=obj(c[k],q,['primer','construction','site'],['subcontract']);
+        for(const n of ['primer','construction','site','subcontract'])if(n in a)one(a[n],q+'.'+n,[true,false]);
+    }
+    for(const k of ['materialPrices','manualMaterialPrices'])if(k in c){
+        unique(arr(c[k],p+'.calc.'+k).map((v,i)=>{
+            const q=p+'.calc.'+k+'['+i+']',a=obj(v,q,['poolId','purchasePrice','priceBasis','taxCategory']);
+            num(a.purchasePrice,q+'.purchasePrice');money(a,q);return str(a.poolId,q+'.poolId');
+        }),p+'.calc.'+k);
+    }
+    if ('sales' in o)
+        sales(o.sales, p + '.sales');
+    if ('salesArchive' in o) { sales(o.salesArchive,p+'.salesArchive'); if(o.sales?.mode===o.salesArchive.mode)fail(p,'duplicate sales mode'); }
+}
+function validateMaster(v, p = 'master') {
+    if (!v || typeof v !== 'object')
+        return fail(p, 'master required');
+    const kind = v.kind;
+    one(kind, p + '.kind', ['item', 'material', 'primer', 'cost']);
+    const o = obj(v, p, ['id', 'name', 'archived', 'kind', kind === 'item' ? 'defaultMode' : 'defaults']);
+    str(o.id, p + '.id');
+    str(o.name, p + '.name');
+    one(o.archived, p + '.archived', [true, false]);
+    if (kind === 'item')
+        one(o.defaultMode, p + '.defaultMode', ['linear', 'perimeter', 'quantity']);
+    else if (kind === 'material')
+        material(o.defaults, p + '.defaults');
+    else if (kind === 'primer')
+        primer(o.defaults, p + '.defaults');
+    else
+        cost(o.defaults, p + '.defaults');
+}
+function validateWorkspace(v) {
+    const o = obj(v, 'workspace', ['schemaVersion', 'generation', 'projects', 'masters'], ['deletedProjects']);
+    one(o.schemaVersion, 'schemaVersion', [1]);
+    integer(o.generation, 'generation');
+    unique([...arr(o.projects, 'projects'), ...('deletedProjects' in o ? arr(o.deletedProjects,'deletedProjects') : [])].map((v, i) => {
+        const p = `projects[${i}]`;
+        const a = obj(v, p, ['current', 'history']);
+        const current = a.current;
+        validateProjectData(current, p + '.current');
+        const history = arr(a.history, p + '.history');
+        if (!history.length)
+            fail(p, 'history required');
+        let previous = -1;
+        let last;
+        for (let j = 0; j < history.length; j++) {
+            const q = `${p}.history[${j}]`;
+            const h = obj(history[j], q, ['revision', 'savedAt', 'reason', 'restoredFrom', 'data']);
+            const rev = integer(h.revision, q + '.revision');
+            if (rev !== previous + 1)
+                fail(q, 'nonconsecutive revision');
+            const reason = h.reason;
+            one(reason, q + '.reason', ['create', 'edit', 'restore']);
+            if ((j === 0) !== (reason === 'create'))
+                fail(q, 'invalid creation history');
+            if (reason === 'restore') {
+                const from = integer(h.restoredFrom, q + '.restoredFrom');
+                if (from >= rev)
+                    fail(q, 'invalid restore target');
+            }
+            else
+                one(h.restoredFrom, q + '.restoredFrom', [null]);
+            const at = str(h.savedAt, q + '.savedAt');
+            if (!Number.isFinite(Date.parse(at)))
+                fail(q, 'invalid timestamp');
+            const data = h.data;
+            validateProjectData(data, q + '.data');
+            if (data.project.id !== current.project.id || data.project.revision !== rev)
+                fail(q, 'history identity mismatch');
+            if (reason === 'restore') {
+                const original = history[h.restoredFrom].data;
+                const normalized = { ...data, project: { ...data.project, revision: original.project.revision } };
+                if (canonical(normalized) !== canonical(original))
+                    fail(q, 'restore data differs from source revision');
+            }
+            previous = rev;
+            last = data;
+        }
+        if (previous !== current.project.revision || canonical(last) !== canonical(current))
+            fail(p, 'current differs from last history');
+        return current.project.id;
+    }), 'projects');
+    unique(arr(o.masters, 'masters').map((v, i) => { validateMaster(v, `masters[${i}]`); return v.id; }), 'masters');
+}
+/** Compare content independent of JSON object key order. */
+function canonical(v) {
+    if (v === null || typeof v !== 'object')
+        return JSON.stringify(v);
+    if (Array.isArray(v))
+        return '[' + v.map(canonical).join(',') + ']';
+    const o = v;
+    return '{' + Object.keys(o).sort().map(k => JSON.stringify(k) + ':' + canonical(o[k])).join(',') + '}';
+}
+
+}],
+"_src/dist/indexeddb.js":[{"./storage-validation.js":"_src/dist/storage-validation.js"},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.IndexedDbAdapter = void 0;
+const storage_validation_js_1 = require("./storage-validation.js");
+/** Browser adapter. One object-store transaction makes read/compare/write atomic. */
+class IndexedDbAdapter {
+    db;
+    constructor(name = 'fortress-core', factory = globalThis.indexedDB) { this.db = new Promise((resolve, reject) => { const req = factory.open(name, 1); req.onupgradeneeded = () => { req.result.createObjectStore('workspace'); }; req.onsuccess = () => { const db = req.result; db.onversionchange = () => db.close(); resolve(db); }; req.onerror = () => reject(req.error); req.onblocked = () => reject(new Error('Database upgrade blocked')); }); }
+    async read() {
+        const db = await this.db;
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction('workspace', 'readonly');
+            const records = tx.objectStore('workspace');
+            const req = records.get('state');
+            let value = null;
+            req.onsuccess = () => {
+                if (req.result != null) { value = req.result; return; }
+                // get() alone cannot distinguish a missing key from stored undefined.
+                const key = records.getKey('state');
+                key.onsuccess = () => {
+                    if (key.result !== undefined)
+                        reject(new storage_validation_js_1.DataError('workspace', 'empty record'));
+                };
+            };
+            tx.oncomplete = () => resolve(value);
+            tx.onabort = () => reject(tx.error ?? new Error('Read aborted'));
+            tx.onerror = e => reject(tx.error ?? e.target.error);
+        });
+    }
+    async compareAndSwap(expected, next) {
+        (0, storage_validation_js_1.validateWorkspace)(next);
+        const db = await this.db;
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction('workspace', 'readwrite');
+            const store = tx.objectStore('workspace');
+            const req = store.get('state');
+            let matched = false;
+            let failure;
+            req.onsuccess = () => {
+                try {
+                    const old = req.result;
+                    if (old !== undefined)
+                        (0, storage_validation_js_1.validateWorkspace)(old);
+                    if ((old === undefined ? null : old.generation) !== expected)
+                        return;
+                    matched = true;
+                    // A first write must never replace an unreadable existing key.
+                    if (expected === null) store.add(next, 'state');
+                    else store.put(next, 'state');
+                }
+                catch (e) {
+                    failure = e;
+                    tx.abort();
+                }
+            };
+            tx.oncomplete = () => resolve(matched);
+            tx.onabort = () => reject(failure ?? tx.error ?? new Error('Write aborted'));
+            tx.onerror = e => reject(failure ?? tx.error ?? e.target.error);
+        });
+    }
+    async close() { (await this.db).close(); }
+}
+exports.IndexedDbAdapter = IndexedDbAdapter;
+
+}],
+"integration/restore-lab.cjs":[{"../_src/dist/store.js":"_src/dist/store.js","../labs/billing/_source/records.js":"labs/billing/_source/records.js"},function(require,module,exports){
+'use strict';
+// Development-only rehearsal. No access to browser storage or the live adapter.
+const { FortressStore, decodeBackup, encodeBackup, ConflictError } = require('../_src/dist/store.js');
+const { validate } = require('../labs/billing/_source/records.js');
+const schema = 'tcs.billing.lab.v1';
+
+function readBilling(json) {
+  if (typeof json !== 'string' || new TextEncoder().encode(json).length > 10000000) throw Error('invalid size');
+  const data = JSON.parse(json);
+  if (data?.schema !== schema || Object.keys(data).length !== 2) throw Error('invalid envelope');
+  validate(data.model);
+  return data.model;
+}
+
+function reviewLinks(workspace, billing) {
+  const active = new Set(workspace.projects.map(p => p.current.project.id));
+  return billing.entries.filter(e => e.projectId != null).map(e => ({
+    id: e.id, projectId: e.projectId,
+    reason: active.has(e.projectId) ? 'verify_restored_link' : 'project_not_found'
+  }));
+}
+function correctRate(billing, id, revision, rate) {
+  const next = structuredClone(billing);
+  const row = next.entries.find(e => e.id === id);
+  if (!row || row.revision !== revision) throw new ConflictError();
+  if (row.closed || row.invoiceNo) throw Error('locked entry');
+  // Only exercise a narrow correction. Identity, scope and ledger are immutable.
+  if (typeof rate !== 'string' || !/^(0|[1-9]\d*)$/.test(rate) || row.status !== 'confirmed')
+    throw Error('invalid rate correction');
+  row.unitRateYen = rate;
+  row.revision++;
+  return readBilling(JSON.stringify({ schema, model: next }));
+}
+
+// Start a fresh session only after BOTH files pass. Old tokens cannot be
+// reused across sessions, even if a restored revision number is identical.
+function rehearse(coreJSON, billingJSON) {
+  let workspace = decodeBackup(coreJSON);
+  let billing = readBilling(billingJSON);
+  let token = Symbol();
+  const session = Symbol();
+  const core = new FortressStore({
+    async read() { return structuredClone(workspace); },
+    async compareAndSwap(expected, next) {
+      if (workspace.generation !== expected) return false;
+      workspace = decodeBackup(encodeBackup(next));
+      return true;
+    }
+  });
+  function backup() {
+    return { core: encodeBackup(workspace), billing: JSON.stringify({ schema, model: billing }) };
+  }
+  function revise(expected, id, revision, rate) {
+    if (expected !== token) throw new ConflictError();
+    const checked = correctRate(billing, id, revision, rate);
+    if (expected !== token) throw new ConflictError();
+    billing = checked;
+    token = Symbol();
+  }
+  async function readCore() {
+    return { session, workspace: await core.read() };
+  }
+  async function saveProject(origin, data, generation) {
+    if (origin !== session) throw new ConflictError();
+    return core.save(data, generation);
+  }
+  return Object.freeze({ readCore, saveProject,
+    backup, reviewLinks: () => reviewLinks(workspace, billing), reviseRate: revise,
+    readBilling: () => ({ token, model: structuredClone(billing) }) });
+}
+module.exports = { rehearse, readBilling, reviewLinks, correctRate, schema };
+
+}],
+"labs/billing/_source/records.js":[{"./worklog":"labs/billing/_source/worklog.js","./adapter":"labs/billing/_source/adapter.js","./invoice":"labs/billing/_source/invoice.js"},function(require,module,exports){
+// The same checks guard startup, changes and backup restoration. No writes or DOM.
+(function(root, factory) {
+  if (typeof module === "object" && module.exports)
+    module.exports = factory(require("./worklog"), require("./adapter"), require("./invoice"));
+  else root.BillingRecords = factory(root.FortressWorklog, root.WorklogAdapter, root.InvoiceEngine);
+})(globalThis, (E, A, I) => {
+  "use strict";
+  const object = v => v !== null && typeof v === "object" && !Array.isArray(v);
+  const text = v => typeof v === "string" && !!v.trim();
+  function check(ok, message) { if (!ok) throw Error(message); }
+
+  // Field order in JSON is immaterial. Do not silently replace an inconsistent
+  // line, subtotal, tax group or public field with a recomputed value.
+  function same(a, b) {
+    if (a === b) return true;
+    if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length &&
+      a.every((value,i) => same(value,b[i]));
+    return object(a) && object(b) && Object.keys(a).length === Object.keys(b).length &&
+      Object.keys(a).every(k => Object.hasOwn(b,k) && same(a[k],b[k]));
+  }
+
+  function checkSource(invoice, entries) {
+    const linked = invoice.lines.filter(l => l.sourceType === "worklog");
+    const sources = entries.get(invoice.number) || [];
+    check(sources.length || !linked.length, "発行履歴と元の日報が一致しません。");
+    if (!sources.length) return;
+    const clientId = sources[0].clientId;
+    check(sources.every(e => e.clientId === clientId && e.closed === true &&
+      e.status === "confirmed" && !e.omit && !e.planned), "請求済みの日報の状態が不正です。");
+    const days = sources.map(e => e.workDate).sort();
+    // Rebuild only the entries billed on this invoice. Later work in the same
+    // period must not change the original. Includes fuel, tolls and expenses.
+    const review = E.createInvoiceDraft(sources, {clientId,start:days[0],end:days.at(-1)});
+    A.verify(invoice, review);
+  }
+
+  function validate(m) {
+    check(object(m) && Array.isArray(m.entries) && Array.isArray(m.clients) &&
+      (m.ledger === undefined || Array.isArray(m.ledger)), "保存形式を確認してください。");
+    const clients = new Set(), ids = new Set(), byNumber = new Map();
+    for (const c of m.clients) {
+      check(object(c) && text(c.id) && text(c.label) && !clients.has(c.id), "取引先の形式が不正です。");
+      clients.add(c.id);
+    }
+    for (const e of m.entries) {
+      check(object(e) && text(e.id) && !ids.has(e.id) && clients.has(e.clientId) &&
+        e.schema === E.INPUT && Number.isSafeInteger(e.revision) && e.revision > 0 &&
+        E.isDate(e.workDate) && ["confirmed","draft"].includes(e.status) &&
+        Array.isArray(e.expenses) && e.expenses.every(object) &&
+        [e.closed,e.omit,e.planned].every(v => v === undefined || typeof v === "boolean"),
+        "日報の形式または参照先が不正です。");
+      ids.add(e.id);
+      if (e.status === "confirmed") check(!E.entryIssues(e).length, "確定した日報を検算できません。");
+      if (e.invoiceNo === undefined) continue;
+      check(text(e.invoiceNo), "日報の請求番号が不正です。");
+      if (!byNumber.has(e.invoiceNo)) byNumber.set(e.invoiceNo, []);
+      byNumber.get(e.invoiceNo).push(e);
+    }
+    if (m.company !== undefined) {
+      check(object(m.company) && Object.values(m.company).every(v => typeof v === "string") &&
+        (!m.company.seal || /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(m.company.seal)),
+        "自社情報の形式が不正です。");
+    }
+    // A draft may be incomplete or stale. checkScope rechecks it at use time.
+    if (m.draft !== undefined) {
+      check(m.draft?.schema === I.schema && Array.isArray(m.draft.lines) &&
+        m.draft.lines.every(l => object(l) && text(l.id) && ["worklog","manual"].includes(l.sourceType)),
+        "下書きの形式が不正です。");
+    }
+    const prior = [];
+    for (const s of m.ledger || []) {
+      check(object(s) && (s.cancelled === undefined || typeof s.cancelled === "boolean"),
+        "取消状態を確認してください。");
+      const {cancelled = false, ...original} = s;
+      const rebuilt = I.issue({...original,schema:I.schema,checked:true},prior);
+      check(same(original,rebuilt), "発行履歴の明細・税額・合計に不一致があります。");
+      check(s.lines.every(l => l.sourceType === "worklog" ||
+        (l.sourceType === "manual" && l.sourceId === "" && l.sourceRevision === "")),
+        "発行履歴の参照元が不正です。");
+      if (!cancelled) {
+        checkSource(s,byNumber);
+        byNumber.delete(s.number);
+      }
+      prior.push(s);
+    }
+    check(!byNumber.size, "日報の請求番号に対応する有効な発行履歴がありません。");
+  }
+  return Object.freeze({validate});
+});
+
+}],
+"labs/billing/_source/worklog.js":[{},function(require,module,exports){
+/* Fortress Worklog Engine v0.4; dependency-free, no I/O. */
+(function (root, factory) {
+  "use strict";
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.FortressWorklog = api;
+})(globalThis, function () {
+  "use strict";
+  const INPUT = "fortress.worklog.entry.v1";
+  const DRAFT = "fortress.billing.draft.v1";
+  const MAX_YEN = 999999999999n;
+  const idPattern = /^[A-Za-z0-9_-]{1,100}$/;
+  const expenseKinds = new Set(["ETC", "交通費", "その他"]);
+  const nonblank = (v, max) => typeof v === "string" && v.trim() !== "" && v.length <= max;
+  const idOk = (v) => typeof v === "string" && idPattern.test(v);
+  const obj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  function isDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const y = Number(value.slice(0,4)), m = Number(value.slice(5,7)), d = Number(value.slice(8));
+    const days = [31, y%400 === 0 || (y%4 === 0 && y%100 !== 0) ? 29 : 28,31,30,31,30,31,31,30,31,30,31];
+    return y >= 1900 && m >= 1 && m <= 12 && d >= 1 && d <= days[m-1];
+  }
+  function yen(v) {
+    if (typeof v !== "string" || !/^(?:0|[1-9]\d{0,11})$/.test(v)) return null;
+    return BigInt(v);
+  }
+  function milli(v) {
+    if (typeof v !== "string" || !/^(?:0|[1-9]\d{0,5})(?:\.\d{1,3})?$/.test(v)) return null;
+    const [w, f = ""] = v.split(".");
+    return BigInt(w) * 1000n + BigInt(f.padEnd(3,"0"));
+  }
+  function makeIssue(code, field, message) { return {code, field, message}; }
+  function travelCost(t, date) {
+    const fail = (code, message) => ({issue:makeIssue(code,"travel",message)});
+    if(t?.mode==="daily"){
+      if(!isDate(date)||!t.rule?.trim()||t.verified!==true)
+        return fail("rule","その日の取引先ルールを記入し、実績を確認してください。");
+      const parts=[];
+      if(t.fuel==="yes"){
+        const km=milli(t.km),eff=milli(t.kmPerL),price=milli(t.yenPerL);
+        if(!km||!eff||price===null||!nonblank(t.origin,120)||!["片道","往復","その他"].includes(t.route))
+          return fail("fuel","出発地点、距離区分、請求距離、燃費、単価を確認してください。");
+        const a=km*price,b=eff*1000n;
+        if(a%b&&!["floor","ceil","nearest"].includes(t.fuelRound))return fail("fractional_yen","日別の燃料費の丸めを選択してください。");
+        const amount=(a+(t.fuelRound==="ceil"?b-1n:t.fuelRound==="nearest"?b/2n:0n))/b;
+        parts.push({key:"fuel",label:"ガソリン代",amount:String(amount)});
+      }
+      if(!["none","one","both","total"].includes(t.toll)||!["yes","no"].includes(t.fuel))return fail("mode","交通費区分を確認してください。");
+      if(t.toll!=="none"){
+        if(yen(t.tollYen)===null||(t.toll==="both"&&yen(t.returnYen)===null))return fail("toll","ETCの対象額を整数円で入力してください。");
+        if(t.toll!=="both"&&t.returnYen)return fail("toll","復路金額の重複を確認してください。");
+        parts.push({key:"toll",label:"ETC（"+({one:"片道",both:"往路",total:"往復合計"})[t.toll]+"）",amount:t.tollYen});
+        if(t.toll==="both")parts.push({key:"return",label:"ETC（復路）",amount:t.returnYen});
+      }
+      const total=parts.reduce((a,x)=>a+BigInt(x.amount),0n);
+      if(!parts.length||total>MAX_YEN)return fail("limit","交通費の対象と上限を確認してください。");
+      return {parts,total:String(total)};
+    }
+    if (!obj(t) || !["weekday","overtime"].includes(t.mode) || !isDate(date) ||
+        [0,6].includes(new Date(date+"T00:00:00Z").getUTCDay()))
+      return fail("travel_mode","平日の区分と作業日を確認してください。土日・祝休日の条件は未確定です。");
+    const km=milli(t.km), efficiency=milli(t.kmPerL), price=milli(t.yenPerL);
+    if (km===null || !efficiency || price===null)
+      return fail("travel_input","距離・燃費・単価を入力してください（整数6桁、小数3桁まで、燃費は0より大きい値）。");
+    const overtime=t.mode==="overtime";
+    const out=yen(t.tollYen), back=overtime ? yen(t.returnYen) : 0n;
+    if (out===null || back===null)
+      return fail("travel_toll","対象のETC実額を整数円で入力してください。利用なしは0です。");
+    if (!overtime && t.returnYen!=null && t.returnYen!=="")
+      return fail("travel_return","通常の平日は片道分だけ入力してください。");
+    // Both distance and efficiency use thousandths. Only price retains its scale.
+    const numerator=km*price, denominator=efficiency*1000n;
+    if (numerator%denominator)
+      return fail("fractional_yen","ガソリン代に1円未満の端数があります。丸め方法が未確定のため要確認です。");
+    const fuel=numerator/denominator, total=fuel+out+back;
+    if (total>MAX_YEN) return fail("line_limit","遠方交通費が上限を超えています。");
+    const parts=[
+      {key:"fuel",label:"ガソリン代",amount:String(fuel)},
+      {key:"toll",label:overtime?"ETC（往路）":"ETC（片道）",amount:String(out)}
+    ];
+    if (overtime) parts.push({key:"return",label:"ETC（復路）",amount:String(back)});
+    return {parts,total:String(total)};
+  }
+  function entryIssues(e) {
+    const out = [], add = (c,f,m) => out.push(makeIssue(c,f,m));
+    if (!obj(e)) return [makeIssue("invalid_entry",null,"日報の形式が不正です。")];
+    if (e.schema !== INPUT) add("invalid_schema","schema","対応していない日報形式です。");
+    if (!idOk(e.id)) add("invalid_id","id","日報IDが不正です。");
+    if (!Number.isSafeInteger(e.revision) || e.revision < 1) add("invalid_revision","revision","日報の版が不正です。");
+    if (!isDate(e.workDate)) add("invalid_date","workDate","実在する作業日を入力してください。");
+    if (!idOk(e.clientId)) add("invalid_client","clientId","取引先を選んでください。");
+    if (e.siteLabel!=null && (typeof e.siteLabel!=="string" || e.siteLabel.length>120)) add("missing_site","siteLabel","現場名を入力してください（120文字以内）。");
+    if (e.projectId != null && !nonblank(e.projectId,128)) add("invalid_project","projectId","関連現場IDが不正です。");
+    if (e.kind !== "supportLabor") add("unsupported_kind","kind","この版は応援人工のみ対応します。");
+    if (!["draft","confirmed"].includes(e.status)) add("invalid_status","status","日報状態が不正です。");
+    if (e.memo != null && (typeof e.memo !== "string" || e.memo.length > 500)) add("invalid_memo","memo","メモは500文字以内です。");
+    const q = milli(e.quantity), unit = yen(e.unitRateYen);
+    if (q === null || q <= 0n) add("invalid_quantity","quantity","人工は0より大きく、小数第3位まで入力してください。");
+    if (unit === null) add("invalid_rate","unitRateYen","日当は未入力と0円を区別します。整数円を入力してください。");
+    if (q !== null && q > 0n && unit !== null) {
+      const gross = q * unit;
+      if (gross % 1000n !== 0n) add("fractional_yen","unitRateYen","人工×日当が1円未満の端数になります。丸めず要確認にします。");
+      if (gross / 1000n > MAX_YEN) add("line_limit","unitRateYen","作業金額が上限を超えています。");
+    }
+    const expenses = e.expenses;
+    if (!Array.isArray(expenses) || expenses.length > 50) {
+      add("invalid_expenses","expenses","経費は50件以内の配列にしてください。");
+      return out;
+    }
+    if (e.travel !== undefined) {
+      const {issue}=travelCost(e.travel,e.workDate);
+      if (issue) out.push(issue);
+      if (expenses.some(x=>x?.billing==="included" && ["ETC","交通費"].includes(x.kind)))
+        add("travel_overlap","expenses","ETC・交通費の二重計上を防ぐため、手入力の別途請求か遠方交通費のどちらかを選んでください。");
+    }
+    const seen = new Set();
+    expenses.forEach((x,i)=>{
+      const f = "expenses." + i + ".";
+      if (!obj(x)) { add("invalid_expense",f,"経費の形式が不正です。"); return; }
+      if (!idOk(x.id) || seen.has(x.id)) add("duplicate_or_invalid_expense_id", f+"id", "経費IDが重複または不正です。");
+      seen.add(x.id);
+      if (!expenseKinds.has(x.kind)) add("invalid_expense_kind", f+"kind", "経費の種別を選んでください。");
+      if (x.billing !== "included" && x.billing !== "excluded")
+        add("undecided_expense", f+"billing", "経費を別途請求するか選んでください。");
+      if (x.billing === "included" && yen(x.amountYen) === null)
+        add("invalid_expense_amount", f+"amountYen", "別途請求する経費には整数円の金額が必要です。");
+      if (x.billing === "excluded" && x.amountYen !== "" && x.amountYen != null && yen(x.amountYen) === null)
+        add("invalid_excluded_amount", f+"amountYen", "請求外経費の金額は空欄または整数円にしてください。");
+    });
+    return out;
+  }
+  function createInvoiceDraft(entries, filter) {
+    if (!obj(filter) || !idOk(filter.clientId) || !isDate(filter.start) || !isDate(filter.end) || filter.start > filter.end)
+      throw new TypeError("取引先と対象期間（開始日・終了日、両端を含む）を確認してください。");
+    const {clientId,start,end} = filter;
+    const prev = filter.alreadyBilledSourceIds ?? [];
+    if (!Array.isArray(entries) || !Array.isArray(prev) || !prev.every(idOk))
+      throw new TypeError("日報一覧または請求済み日報IDの形式が不正です。");
+    const seen = new Map();
+    for (const e of entries) if (obj(e) && idOk(e.id)) seen.set(e.id, (seen.get(e.id) || 0) + 1);
+    const locked = new Set(prev), lines = [], pending = [], excluded = [];
+    entries.forEach((e,i)=>{
+      if (obj(e) && idOk(e.clientId) && e.clientId !== clientId) return;
+      if (obj(e) && isDate(e.workDate) && (e.workDate < start || e.workDate > end)) return;
+      const sourceId = obj(e) && idOk(e.id) ? e.id : null;
+      const securityIssues = entryIssues(e);
+      if (seen.get(sourceId) > 1)
+        securityIssues.unshift(makeIssue("duplicate_source","id","同じ日報IDが複数あります。どちらも請求候補に入れません。"));
+      if (locked.has(sourceId)) {
+        excluded.push({sourceId,reason:"already_billed",sourceRevision:e.revision});
+        return;
+      }
+      if (e?.status === "draft")
+        securityIssues.unshift(makeIssue("unconfirmed","status","日報が未確定です。"));
+      if (securityIssues.length) {
+        pending.push({sourceId,inputIndex:i,workDate:isDate(e?.workDate)?e.workDate:null,issues:securityIssues});
+        return;
+      }
+      const identity = {sourceId,sourceRevision:e.revision,workDate:e.workDate,siteLabel:(e.siteLabel||"").trim()};
+      if (e.projectId != null) identity.projectId=e.projectId;
+      lines.push({...identity,id:sourceId+":labor",kind:"supportLabor",label:"応援人工",unit:"人工",quantity:e.quantity,
+        unitRateYen:e.unitRateYen,amountYen:String(milli(e.quantity)*yen(e.unitRateYen)/1000n)});
+      if (e.travel) {
+        for (const part of travelCost(e.travel,e.workDate).parts)
+          lines.push({...identity,id:sourceId+":travel:"+part.key,kind:"expense",label:part.label,
+            unit:"件",quantity:"1",unitRateYen:part.amount,amountYen:part.amount});
+      }
+      for (const x of e.expenses) {
+        if (x.billing === "included") lines.push({...identity,id:sourceId+":expense:"+x.id,kind:"expense",
+          label:x.kind,unit:"件",quantity:"1",unitRateYen:x.amountYen,amountYen:x.amountYen});
+      }
+    });
+    const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+    lines.sort((a,b) => cmp(a.workDate,b.workDate) || cmp(a.sourceId,b.sourceId) ||
+      (a.kind === b.kind ? cmp(a.id,b.id) : a.kind === "supportLabor" ? -1 : 1));
+    const sum = lines.reduce((n,x)=>n+BigInt(x.amountYen),0n);
+    const issues = sum > MAX_YEN ? [makeIssue("total_limit",null,"明細合計が上限を超えています。")] : [];
+    return {schema:DRAFT,clientId,period:{start,end,inclusive:true},
+      status:pending.length || issues.length ? "needs_review" : lines.length ? "ready_for_review" : "empty",
+      amountPolicy:"whole-jpy-no-rounding",taxStatus:"not_calculated",currency:"JPY",
+      candidateSubtotalYen:sum <= MAX_YEN ? String(sum) : null,lines,pending,excluded,issues};
+  }
+  function toDraftCsv(draft) {
+    if (draft?.schema !== DRAFT || draft.status !== "ready_for_review")
+      throw new TypeError("要確認または空の明細はCSV出力できません。");
+    const fields = ["作業日","現場名","品目","数量","単位","単価（円）","金額（円）"];
+    const quote = (v) => {
+      const s = String(v);
+      const safe = /^[\s\uFEFF\u200B]*[=+\-@＝＋－＠]|^[\r\n\t]/.test(s) ? "'" + s : s;
+      return '"' + safe.replaceAll('"','""') + '"';
+    };
+    return "\uFEFF" + [fields,...draft.lines.map(x=>[x.workDate,x.siteLabel,x.label,x.quantity,x.unit,x.unitRateYen,x.amountYen])]
+      .map(row=>row.map(quote).join(",")).join("\r\n") + "\r\n";
+  }
+  // Review is stricter than the legacy draft interface. Never mutate stored entries.
+  function review(entries,filter) {
+    const scope=entries.filter(e=>e.clientId===filter.clientId &&
+      (!isDate(e.workDate)||(e.workDate>=filter.start && e.workDate<=filter.end)));
+    const counts=new Map();
+    for(const e of entries)counts.set(e.id,(counts.get(e.id)||0)+1);
+    const outside=scope.filter(e=>counts.get(e.id)===1 && (e.closed || e.omit || e.planned));
+    const active=scope.filter(e=>!outside.includes(e));
+    const d=createInvoiceDraft(entries,{...filter,alreadyBilledSourceIds:outside.map(e=>e.id)});
+    for(const e of active){
+      const issues=[];
+      if(e.travel && e.travel.mode!=="daily" && (!nonblank(e.travel.origin,120)||!["片道","往復","その他"].includes(e.travel.route)))
+        issues.push(makeIssue("route","travel","出発地点と請求距離の区分を確認してください。"));
+      const sameDay=scope.filter(x=>x.workDate===e.workDate && (!x.planned && (!x.omit||x.closed))).map(x=>[x.id,x.revision]);
+      const signature=JSON.stringify(sameDay);
+      if(sameDay.length>1 && e.distinct!==signature)
+        issues.push(makeIssue("same_day","workDate","同じ日の記録があります。別作業か確認してください。"));
+      if(!issues.length)continue;
+      const i=entries.indexOf(e), p=d.pending.find(x=>x.inputIndex===i);
+      if(p)p.issues.push(...issues);
+      else d.pending.push({inputIndex:i,sourceId:e.id,workDate:e.workDate,issues});
+      d.pending.find(x=>x.inputIndex===i).signature=signature;
+    }
+    const blocked=new Set(d.pending.map(p=>p.sourceId));
+    d.lines=d.lines.filter(x=>!blocked.has(x.sourceId));
+    const sum=d.lines.reduce((a,x)=>a+BigInt(x.amountYen),0n);
+    d.candidateSubtotalYen=sum>MAX_YEN?null:String(sum);
+    if(sum<=MAX_YEN)d.issues=[];
+    if(d.pending.length)d.status="needs_review";
+    d.excluded=outside.map(e=>({sourceId:e.id,sourceRevision:e.revision,reason:e.planned?"planned":e.closed?"closed":"omitted"}));
+    d.count=scope.length;
+    return d;
+  }
+  return Object.freeze({review,INPUT,DRAFT,isDate,travelCost,entryIssues,createInvoiceDraft,toDraftCsv});
+});
+
+}],
+"labs/billing/_source/adapter.js":[{},function(require,module,exports){
+(function(root,factory){
+ const api=factory();
+ if(typeof module==="object"&&module.exports)module.exports=api;
+ else root.WorklogAdapter=api;
+})(globalThis,()=>{
+ function rows(review){
+   if(review.status!=="ready_for_review"||review.pending.length||!review.lines.length)throw Error("締めレビューで要確認を解消してください。");
+   return review.lines.map(x=>({id:x.id,date:x.workDate,name:[x.siteLabel,x.label].filter(Boolean).join(" "),
+     unit:x.unit,qty:x.quantity,price:x.unitRateYen,sourceType:"worklog",sourceId:x.sourceId,sourceRevision:x.sourceRevision,rate:"",category:""}));
+ }
+ function verify(d,review){
+   const linked=d.lines.filter(x=>x.sourceType==="worklog");
+   const expected=rows(review);
+   const byId=new Map(linked.map(l=>[l.id,l]));
+   if(expected.length!==linked.length||expected.some(x=>{
+     const y=byId.get(x.id);
+     return !y||["sourceId","sourceRevision","date","qty","unit","price"].some(k=>x[k]!==y[k]);
+   }))throw Error("日報の変更、数量・単価の不一致、明細の欠落があります。締めから作り直してください。");
+ }
+ return {rows,verify};
+});
+
+}],
+"labs/billing/_source/invoice.js":[{},function(require,module,exports){
+// Pure invoice contract. No DOM, storage, Worklog or network.
+(function(root,factory){
+ const api=factory();
+ if(typeof module==="object"&&module.exports)module.exports=api;
+ else root.InvoiceEngine=api;
+})(globalThis,()=>{
+ "use strict";
+ const schema="fortress.invoice.v1";
+ function check(ok,msg){if(!ok)throw Error(msg)}
+ function date(s){return typeof s==="string"&&/^[1-9]\d{3}-\d\d-\d\d$/.test(s)&&
+   Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
+ function string(s,n=120){return typeof s==="string"&&s.trim()&&s.length<=n}
+ function round(a,b,mode){
+   check(["floor","ceil","nearest"].includes(mode),"消費税の丸めを選択してください。");
+   return (a+(mode==="ceil"?b-1n:mode==="nearest"?b/2n:0n))/b;
+ }
+ function pick(x,names){return Object.fromEntries(names.split(" ").map(k=>[k,x[k]??""]))}
+ function evaluate(d,estimateMode){
+   check(d.schema===schema&&Array.isArray(d.lines)&&d.lines.length,"明細を入力してください。");
+   check(["in","out"].includes(d.basis),"税込・税別を選択してください。");
+   const buckets=new Map(),ids=new Set();
+   const lines=d.lines.map((l,i)=>{
+     const prefix=(i+1)+"行目・";
+     check(string(l.id,240)&&!ids.has(l.id),prefix+"明細IDが不正または重複しています。");ids.add(l.id);
+     check(date(l.date)&&string(l.name,160)&&string(l.unit,12),prefix+"取引日・品目・単位を確認してください。");
+     check(!l.basis||l.basis===d.basis,prefix+"内税と外税が混在しています。");
+     check(typeof l.qty==="string"&&/^\d{1,6}(\.\d{1,3})?$/.test(l.qty)&&
+       typeof l.price==="string"&&/^\d{1,12}$/.test(l.price),prefix+"数量と単価を確認してください。");
+     const [w,f=""]=l.qty.split("."),q=BigInt(w+f.padEnd(3,"0")),a=q*BigInt(l.price);
+     check(q>0n,prefix+"数量は正数にしてください。");
+     let amount=a/1000n;
+     if(estimateMode){
+       check(l.sourceType==="estimate",prefix+"見積明細を確認してください。");
+       if(a%1000n){
+         check(["floor","ceil","nearest"].includes(estimateMode.lineRounding),prefix+"明細金額の端数処理を選択してください。");
+         amount=round(a,1000n,estimateMode.lineRounding);
+       }
+       check(String(amount)===l.amount,prefix+"数量と単価から計算した金額が見積と一致しません。明細の端数処理を確認してください。");
+     }else check(a%1000n===0n,prefix+"数量は正数、金額は整数円にしてください。");
+     check(typeof l.rate==="string"&&/^(0|[1-9]\d?)$/.test(l.rate)&&["normal","reduced"].includes(l.category),prefix+"税率と区分を明示してください。");
+     // This trial's reduced marker means 8%. Do not infer a category from the number.
+     check(l.category!=="reduced"||l.rate==="8",prefix+"軽減の区分は8%に対応しています。税率と区分を確認してください。");
+     buckets.set(l.rate,(buckets.get(l.rate)||0n)+amount);
+     return {...pick(l,"id date name unit qty price rate category sourceId sourceRevision sourceType"),amount:String(amount)};
+   });
+   let subtotal=0n,tax=0n;
+   const groups=Array.from(buckets,([rate,base])=>{
+     const r=BigInt(rate),t=round(base*r,d.basis==="in"?100n+r:100n,d.rounding);
+     subtotal+=base;tax+=t;
+     return {rate,base:String(base),tax:String(t)};
+   });
+   return {schema:"fortress.totals.v1",lines,groups,subtotal:String(subtotal),tax:String(tax),
+     total:String(subtotal+(d.basis==="in"?0n:tax))};
+ }
+ function calculate(d){return evaluate(d,null)}
+ // Only a preview may use the source document's verified line rounding.
+ function previewEstimate(d,lineRounding){return evaluate(d,{lineRounding})}
+ function issue(d,ledger=[]){
+   const totals=calculate(d);
+   check(string(d.number,40)&&d.number===d.number.trim()&&/^[A-Za-z0-9_-]+$/.test(d.number),"番号は半角英数字、ハイフン、下線で指定してください。");
+   check(!ledger.some(x=>x.number.toUpperCase()===d.number.toUpperCase()),"使用済み番号です。取消後も再利用できません。");
+   check(date(d.issued)&&date(d.due)&&d.issued<=d.due,"発行日と支払期限を確認してください。");
+   check(string(d.to)&&string(d.issuer?.name)&&/^T\d{13}$/.test(d.issuer.reg),"宛先、自社名、登録番号（T＋13桁）を確認してください。");
+   check(/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(d.issuer.seal||""),"印影を登録・保存してください。");
+   check(d.checked===true,"取引日ごとの税率、区分、金額を確認してください。");
+   if(d.draftId)check(!ledger.some(x=>!x.cancelled&&x.draftId===d.draftId),"発行済みの下書きです。訂正は取消後に行ってください。");
+   const used=new Set(ledger.filter(x=>!x.cancelled).flatMap(x=>x.lines.filter(l=>l.sourceId).map(l=>JSON.stringify([l.sourceType,l.sourceId]))));
+   for(const l of totals.lines){
+     if(l.sourceType!=="manual"){
+       check(["worklog","estimate","contract"].includes(l.sourceType)&&string(l.sourceId)&&Number.isSafeInteger(l.sourceRevision)&&l.sourceRevision>0,"参照元が不正です。");
+       check(!used.has(JSON.stringify([l.sourceType,l.sourceId])),"発行済みの元データを含みます。");
+     }
+   }
+   const copy={...pick(d,"draftId number issued due to toAddress basis rounding"),
+     issuer:pick(d.issuer,"name brand zip address contact bank reg seal"),...totals,schema:"fortress.issued.v1"};
+   return JSON.parse(JSON.stringify(copy));
+ }
+ return Object.freeze({schema,calculate,previewEstimate,issue});
+});
+
+}],
+"integration/unified-backup.cjs":[{"../_src/dist/store.js":"_src/dist/store.js","../_src/dist/storage-validation.js":"_src/dist/storage-validation.js","./restore-lab.cjs":"integration/restore-lab.cjs"},function(require,module,exports){
+'use strict';
+// The two v1 exports are opaque UTF-8 JSON strings. Preserve their exact
+// contents (including history, masters, drafts and cancelled originals).
+const { decodeBackup } = require('../_src/dist/store.js');
+const { canonical } = require('../_src/dist/storage-validation.js');
+const { readBilling, schema } = require('./restore-lab.cjs');
+class BackupError extends Error {}
+const format = 'tcs-unified-backup';
+const version = 1;
+const fields = ['format','version','id','createdAt','source','epoch','coreGeneration','billingVersion','core','billing'];
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const counter = x => Number.isSafeInteger(x) && x >= 0;
+const identifier = x => typeof x === 'string' && uuid.test(x);
+
+function requireShape(data) {
+  if (!data || data.format !== format || data.version !== version)
+    throw new BackupError('対応する統合バックアップを選択してください。');
+  const time = new Date(typeof data.createdAt === 'string' ? data.createdAt : NaN);
+  if (!['current','archive'].includes(data.source) || !identifier(data.id) || !identifier(data.epoch) || !counter(data.coreGeneration) ||
+      !counter(data.billingVersion) || !Number.isFinite(time.getTime()) ||
+      time.toISOString() !== data.createdAt ||
+      typeof data.core !== 'string' || typeof data.billing !== 'string')
+    throw new BackupError('バックアップの構成が不正です。');
+}
+
+// A fixed-order tuple binds both components to the same export metadata.
+// This detects accidental changes. It does not authenticate an author.
+async function checksum(data) {
+  const bytes = new TextEncoder().encode(JSON.stringify(fields.map(key => data[key])));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2,'0')).join('');
+}
+
+function inspect(data) {
+  const workspace = decodeBackup(data.core);
+  if (data.coreGeneration !== workspace.generation) throw new BackupError('現場の保存世代が一致しません。');
+  readBilling(data.billing);
+}
+
+async function encodeSnapshot({files, token}, createdAt = new Date().toISOString(), source = 'current') {
+  const record = {format, version, id:crypto.randomUUID(), createdAt,
+    source, epoch:token.epoch, coreGeneration:token.core, billingVersion:token.billing,
+    core:files.core, billing:files.billing};
+  requireShape(record);
+  inspect(record);
+  const json = JSON.stringify({...record, sha256:await checksum(record)});
+  const date = record.createdAt.slice(0,19).replace(/[-:]/g,'');
+  const prefix = source === 'archive' ? 'TCS-before-restore-' : 'TCS-';
+  return {json, createdAt, name:prefix + date + 'Z-' + record.id.slice(0,8) + '.json'};
+}
+
+async function decodeSnapshot(json) {
+  const data = JSON.parse(json);
+  requireShape(data);
+  if (Object.keys(data).length !== fields.length + 1 ||
+      ![...fields,'sha256'].every(k => Object.hasOwn(data,k)) ||
+      typeof data.sha256 !== 'string' || data.sha256 !== await checksum(data))
+    throw new BackupError('バックアップの内容が一致しません。別の控えを選択してください。');
+  inspect(data);
+  return {kind:'unified', source:data.source, id:data.id, createdAt:data.createdAt,
+    files:{core:data.core, billing:data.billing}};
+}
+
+async function selectFiles(selected) {
+  if (selected.length !== 1 && selected.length !== 2)
+    throw new BackupError('統合ファイル1点、または旧形式の現場と日報の2点を選択してください。');
+  const read = async f => new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+  if (selected.length === 1) return decodeSnapshot(await read(selected[0]));
+  // Never extract just one component from a unified backup, even when the
+  // other selection is valid. Identify legacy formats by content, not name.
+  const files = {}, names = {};
+  for (const file of selected) {
+    const json = await read(file);
+    const header = JSON.parse(json);
+    const key = header?.format === 'fortress-core-backup' ? 'core' :
+      header?.schema === schema ? 'billing' : null;
+    if (!key || Object.hasOwn(files,key)) throw new BackupError('旧形式は現場と日報を1点ずつ選択してください。');
+    files[key] = json;
+    names[key] = file.name;
+  }
+  return {kind:'legacy', names, files};
+}
+
+// Both billing payloads have already passed the trial's validation. Compare
+// originals by invoice number even when each side has the same invoice count.
+function invoiceChanges(before, incoming) {
+  const ledger = raw => JSON.parse(raw).model.ledger ?? [];
+  const byNumber = new Map(ledger(incoming).map(s => [s.number, s]));
+  const normalize = s => canonical({cancelled:false, ...s});
+  const missing = [], changed = [];
+  for (const prior of ledger(before)) {
+    const next = byNumber.get(prior.number);
+    if (!next) missing.push(prior.number);
+    else if (normalize(prior) !== normalize(next)) changed.push(prior.number);
+  }
+  return {missing, changed};
+}
+
+function summary(workspace, model) {
+  const projects = workspace.projects, removed = workspace.deletedProjects ?? [];
+  const dates = model.entries.map(e => e.workDate).sort();
+  const ledger = model.ledger ?? [];
+  return {
+    company:model.company?.name || model.company?.brand || '',
+    clientNames:model.clients.slice(0,3).map(c => c.formal || c.label),
+    names:projects.slice(0,3).map(p => p.current.project.name),
+    projects:projects.length, deleted:removed.length, masters:workspace.masters.length,
+    revisions:[...projects,...removed].reduce((n,r) => n + r.history.length,0),
+    entries:dates.length, start:dates[0] ?? '', end:dates.at(-1) ?? '',
+    clients:model.clients.length, issued:ledger.filter(x => !x.cancelled).length,
+    cancelled:ledger.filter(x => x.cancelled).length, draft:!!model.draft
+  };
+}
+
+module.exports = {BackupError, encodeSnapshot, decodeSnapshot, selectFiles, summary, invoiceChanges};
+
+}],
+"integration/backup-panel.cjs":[{"../_src/dist/store.js":"_src/dist/store.js","./unified-backup.cjs":"integration/unified-backup.cjs"},function(require,module,exports){
+'use strict';
+// Synthetic data only. All labels from storage and files are text.
+const { ConflictError } = require('../_src/dist/store.js');
+
+const { BackupError } = require('./unified-backup.cjs');
+
+function mountBackup(root, lab, {sampleOnly = false, onRestore} = {}) {
+  root.innerHTML = `
+    <style>
+      #backup-lab{font:16px/1.55 system-ui,sans-serif;color:#f2f5f6;background:#191d20;
+        margin:auto;max-width:34rem;padding:20px;overflow-wrap:anywhere;color-scheme:dark}
+      #backup-lab *{box-sizing:border-box}
+      #backup-lab #cancel,#backup-lab a{margin-top:.6rem}
+      #backup-lab td{padding-left:.3rem}
+      #backup-lab #origin{font-variant-numeric:tabular-nums}
+      #backup-lab #links{line-height:1.7}
+      #backup-lab #review{margin-top:1rem}
+      #backup-lab #review label{line-height:1.45}
+      #backup-lab h1{font-size:1.42rem;margin:.3em 0 .7em}
+      #backup-lab h2{font-size:1.07rem;margin:0}
+      #backup-lab small,#backup-lab p{color:#b7c1c6;font-size:.88rem}
+      #backup-lab section{border-top:1px solid #495156;padding:1.1rem 0}
+      #backup-lab p{margin:.5rem 0 .85rem;white-space:pre-line}
+      #backup-lab button,#backup-lab a,#backup-lab label[for]{display:block;padding:.7em .9em;cursor:pointer;
+        text-align:center;font:inherit;font-weight:600;width:100%;color:inherit;background:#2d353a;
+        border:1px solid #58646b;border-radius:8px;text-decoration:none}
+      #backup-lab .primary{background:#b7d6cb;color:#152922;border-color:transparent}
+      #backup-lab button:disabled{opacity:.45;cursor:default}
+      #backup-lab label:not([for],[hidden]){display:flex;gap:.6rem;align-items:center;padding:.75rem 0}
+      #backup-lab input[type=checkbox]{width:22px;height:22px;flex-shrink:0;accent-color:#aed0c4}
+      #backup-lab .pick{position:relative}
+      #backup-lab input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+      #backup-lab .pick:focus-within{outline:2px solid #fff}
+      #backup-lab table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+      #backup-lab th,#backup-lab td{text-align:right;padding:.38rem 0;border-bottom:1px solid #3a4247}
+      #backup-lab th:first-child{text-align:left;font-weight:500;width:42%}
+      #backup-lab td:last-child,#backup-lab small{color:#b7d6cb}
+      #backup-lab .warning{color:#ffd08c}
+      #backup-lab [hidden]{display:none}
+    </style>
+    <main id="backup-lab">
+      <small>TC’s System　／　架空データ専用</small>
+      <h1>バックアップと復元</h1>
+      <section><h2>現場・日報・請求をまとめる</h2>
+        <p>保存済みのデータと印影を含む JSON です。暗号化されていません。</p>
+        <button id="make" class="primary">バックアップを作成</button>
+        <a id="save" class="primary" hidden>ファイルをダウンロード</a>
+        <p id="export-note" role="status"></p>
+      </section>
+      <section><h2>ファイルから復元</h2>
+        <p id="instructions">統合ファイルを1点選択します。旧形式の場合は現場と日報の2点を一緒に選択してください。</p>
+        <div class="pick"><label for="files">ファイルを選択</label>
+          <input type="file" id="files" accept=".json,application/json" multiple></div>
+        <p id="status" role="status"></p>
+        <div id="previous" hidden>
+          <button id="copy">復元直前の控えをファイルにする</button>
+          <a id="old-save" hidden>復元直前の控えをダウンロード</a>
+        </div>
+        <div id="review" hidden>
+          <h2>復元前の確認</h2><p id="origin"></p>
+          <table><thead><tr><th>項目</th><th>現在</th><th>復元後</th></tr></thead><tbody></tbody></table>
+          <p id="links" class="warning"></p>
+          <label id="old"><input id="pair" type="checkbox">同じ事業者・時点の旧ファイル2点を選びました</label>
+          <label id="overwrite"><input id="replace" type="checkbox">現在のデータを控えに残して全件置き換えます</label>
+          <button id="apply" class="primary" disabled>復元する</button>
+          <button id="cancel">キャンセル</button>
+        </div>
+      </section>
+    </main>`;
+  const get = id => root.querySelector('#' + id);
+  const input = get('files'), status = get('status'), save = get('save');
+  if (sampleOnly) {
+    input.multiple = false;
+    get('instructions').textContent =
+      'この試用画面で作った見本ファイルを1点選んでください。';
+  }
+  const stamp = iso => new Date(iso).toLocaleString('ja-JP', {timeZone:'Asia/Tokyo'}) + '（日本時間）';
+  let pending, previous, busy = false;
+
+  function releaseLink(link) {
+    if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
+    link.removeAttribute('href');
+    link.hidden = true;
+  }
+
+  function offer(link, file) {
+    releaseLink(link);
+    link.href = URL.createObjectURL(new Blob([file.json], {type:'application/json'}));
+    link.download = file.name;
+    link.hidden = false;
+  }
+
+  function release() {
+    releaseLink(save);
+    get('make').hidden = false;
+    get('make').textContent = 'バックアップを作成';
+    get('export-note').textContent = '';
+  }
+
+  function reset(message = '') {
+    pending = null;
+    get('review').hidden = true;
+    get('pair').checked = get('replace').checked = false;
+    get('apply').disabled = true;
+    input.value = '';
+    status.className = '';
+    status.textContent = message;
+  }
+
+  async function run(action) {
+    if (busy) return;
+    busy = true;
+    const wasDisabled = get('make').disabled;
+    input.disabled = get('make').disabled = get('copy').disabled = get('cancel').disabled = true;
+    try {
+      await action();
+    } catch (err) {
+      let message = 'ファイルを読み込めません。形式や内容を確認してください。';
+      if (err instanceof ConflictError) message = '別の画面で更新されました。ファイルを選び直してください。';
+      else if (err.name === 'QuotaExceededError') message = '空き容量が不足しています。復元を中止しました。';
+      else if (err instanceof BackupError) message = err.message;
+      reset(message);
+      status.className = 'warning';
+    } finally {
+      busy = false;
+      input.disabled = get('copy').disabled = get('cancel').disabled = false;
+      get('make').disabled = wasDisabled;
+    }
+  }
+
+  get('make').onclick = () => run(async () => {
+    release();
+    reset();
+    const file = await lab.backup();
+    offer(save, file);
+    get('make').hidden = true;
+    get('export-note').textContent = stamp(file.createdAt) + ' に作成しました。保存先でファイルを確認してください。';
+  });
+  save.onclick = () => { get('make').hidden = false; get('make').textContent = '最新のデータで作り直す'; };
+
+  get('copy').onclick = () => run(async () => {
+    offer(get('old-save'), await lab.backup(previous));
+    get('copy').hidden = true;
+  });
+
+  function update() {
+    get('apply').disabled = !pending || (pending.legacy && !get('pair').checked) ||
+      (!!pending.current && !get('replace').checked);
+  }
+
+  function review(plan) {
+    const {current, incoming, legacy, names, links} = plan;
+    get('origin').textContent = legacy ?
+      '旧形式のため、組み合わせは自動判定できません。\n現場　' + names.core + '\n日報　' + names.billing :
+      (plan.archive ? '復元前の控え　' : '統合ファイル　') + stamp(plan.createdAt) + ' 作成';
+    const body = root.querySelector('tbody');
+    body.replaceChildren();
+    const fields = sampleOnly ? {
+      自社:'company', 取引先:'clientNames', 現場名:'names', 日報:'entries', 発行済み:'issued'
+    } : {
+      自社:'company', 現場:'projects', '現場名（先頭3件）':'names', 削除済み現場:'deleted',
+      履歴:'revisions', マスター:'masters', 取引先:'clients', 日報:'entries',
+      最初の作業日:'start', 最後の作業日:'end', 発行済み:'issued', 取消済み:'cancelled', 請求下書き:'draft'
+    };
+    for (const [label,field] of Object.entries(fields)) {
+      const row = body.insertRow(), title = document.createElement('th');
+      title.scope = 'row';
+      title.textContent = label;
+      row.append(title);
+      for (const side of [current,incoming]) {
+        const value = side?.[field];
+        row.insertCell().textContent = Array.isArray(value) ? value.join('、') || '—' :
+          typeof value === 'boolean' ? (value ? 'あり' : 'なし') : value === '' ? '—' : value ?? '—';
+      }
+    }
+    const missing = links.filter(x => x.reason === 'project_not_found').length;
+    const warnings = [];
+    if (current) warnings.push('復元元にない変更は引き継がれません。古い控えに戻す場合は請求済みの明細にご注意ください。');
+    if (plan.invoices) {
+      const {missing, changed} = plan.invoices;
+      for (const [label, numbers] of [['復元後に残らない請求原本',missing],['内容が変わる請求原本',changed]]) {
+        if (numbers.length) warnings.push(label + ' ' + numbers.length + '件（' +
+          numbers.slice(0,3).join('、') + (numbers.length > 3 ? ' ほか' : '') + '）');
+      }
+    }
+    if (links.length) warnings.push('紐付けの確認が必要な日報は' + links.length + '件です（参照先なし' + missing + '件）。');
+    get('links').textContent = warnings.join('\n');
+    get('old').hidden = !legacy;
+    get('overwrite').hidden = !current;
+    pending = plan;
+    get('review').hidden = false;
+    status.textContent = '';
+    update();
+  }
+
+  input.onclick = () => reset();
+  input.onchange = () => run(async () => {
+    const selected = Array.from(input.files);
+    release();
+    reset('ファイルを確認しています…');
+    review(await lab.previewFiles(selected));
+  });
+  get('pair').onchange = get('replace').onchange = update;
+  get('cancel').onclick = () => reset('復元をキャンセルしました。');
+  get('apply').onclick = () => run(async () => {
+    const plan = pending;
+    const pairConfirmed = get('pair').checked, replaceConfirmed = get('replace').checked;
+    reset('復元しています…');
+    const result = await plan.commit({pairConfirmed,replaceConfirmed});
+    previous = result.previous;
+    releaseLink(get('old-save'));
+    get('copy').hidden = false;
+    get('previous').hidden = !previous;
+    reset(result.previous ? '復元しました。変更前の控えもこのブラウザに残しました。' : '復元しました。');
+    onRestore?.();
+  });
+  return () => {
+    release();
+    reset();
+  };
+}
+
+module.exports = {mountBackup};
+
+}],
+"integration/party-master.cjs":[{"../_src/dist/store.js":"_src/dist/store.js","../_src/dist/output.js":"_src/dist/output.js","../labs/billing/_source/worklog":"labs/billing/_source/worklog.js","../labs/billing/_source/adapter":"labs/billing/_source/adapter.js","./restore-lab.cjs":"integration/restore-lab.cjs"},function(require,module,exports){
+'use strict';
+// Phase 3A. Read-only projections of ONE reviewed Phase 2 snapshot. No storage or UI.
+const { ConflictError, decodeBackup } = require('../_src/dist/store.js');
+const { createQuote, readQuote } = require('../_src/dist/output.js');
+const { review } = require('../labs/billing/_source/worklog');
+const { rows } = require('../labs/billing/_source/adapter');
+const { readBilling } = require('./restore-lab.cjs');
+
+function field(value, required = false) {
+  if (value === undefined && !required) return '';
+  if (typeof value !== 'string' || (required && !value.trim())) throw Error('マスターの項目を確認してください。');
+  return value.trim();
+}
+function identity(id) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) throw Error('IDを確認してください。');
+  return id;
+}
+
+// Legacy company records have no ID. Never infer one from a registration
+// number, label or address. Standalone quote and invoice APIs remain unchanged.
+function directory(view) {
+  const {epoch, billing} = view.token;
+  identity(epoch);
+  if (!Number.isSafeInteger(billing) || billing < 0) throw new ConflictError();
+  const {company, clients, entries} = readBilling(view.files.billing);
+  const companyId = identity(company?.id);
+  const byId = new Map(clients.map(c => [identity(c.id), c]));
+  const core = view.files.core;
+  function client(id) {
+    const c = byId.get(identity(id));
+    if (!c) throw Error('取引先を選び直してください。');
+    return c;
+  }
+  function select(clientId) {
+    client(clientId);
+    return Object.freeze({companyId, clientId, epoch, billing});
+  }
+  function lookup(ref) {
+    if (ref?.epoch !== epoch || ref.billing !== billing || ref.companyId !== companyId)
+      throw new ConflictError();
+    return client(ref.clientId);
+  }
+  function recipient(c) {
+    return [field(c.formal) || field(c.label, true), field(c.salute)].filter(Boolean).join(' ');
+  }
+  function worklogDefaults(ref) {
+    const c = lookup(ref);
+    const missing = c.rate === undefined || c.rate === '';
+    if (!missing && (typeof c.rate !== 'string' || !/^(0|[1-9]\d{0,11})$/.test(c.rate)))
+      throw Error('基本単価を確認してください。');
+    return {clientId:c.id, label:field(c.label,true), unitRateYen:missing ? null : c.rate};
+  }
+  function quoteHeader(ref) {
+    return {recipient:recipient(lookup(ref)), issuer:field(company.name,true)};
+  }
+  function invoiceHeader(ref) {
+    const c = lookup(ref);
+    const issuer = {name:field(company.name,true)};
+    for (const k of ['brand','zip','address','contact','bank','reg','seal']) issuer[k] = field(company[k]);
+    return {to:recipient(c), toAddress:field(c.address), issuer};
+  }
+  function worklogDraft(ref, scope) {
+    const header = invoiceHeader(ref);
+    if (scope?.clientId !== ref.clientId) throw new ConflictError();
+    const {clientId,start,end} = scope;
+    // Rebuild from the same stored days. Do not accept lines or excluded IDs from callers.
+    return {...header, lines:rows(review(entries, {clientId,start,end}))};
+  }
+  function quoteCopy(ref, projectId, revision, options) {
+    const header = quoteHeader(ref);
+    const data = decodeBackup(core).projects.find(p => p.current.project.id === projectId)?.current;
+    if (!data || data.project.revision !== revision) throw new ConflictError();
+    const built = createQuote(data, options);
+    if (built.status !== 'ok') throw Error('見積の単価・税区分・端数処理を確認してください。');
+    // Detached public fields only. Never attach a client row or a reference to a document.
+    return {header, quote:readQuote(JSON.stringify(built.value))};
+  }
+  return Object.freeze({select, worklogDefaults, quoteHeader, invoiceHeader, worklogDraft, quoteCopy});
+}
+module.exports = {directory};
+
+}],
+"_src/dist/output.js":[{"./decimal.js":"_src/dist/decimal.js","./connection.js":"_src/dist/connection.js","./model.js":"_src/dist/model.js","./storage-validation.js":"_src/dist/storage-validation.js"},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.createQuote = createQuote;
+exports.readQuote = readQuote;
+exports.quoteJSON = quoteJSON;
+exports.quoteCSV = quoteCSV;
+exports.quoteSummaryCSV = quoteSummaryCSV;
+exports.quoteHTML = quoteHTML;
+exports.quantityCSV = quantityCSV;
+exports.takeoffCSV = takeoffCSV;
+const decimal_js_1 = require("./decimal.js");
+const connection_js_1 = require("./connection.js");
+const model_js_1 = require("./model.js");
+const storage_validation_js_1 = require("./storage-validation.js");
+const categories = ['standard10', 'reduced8', 'exempt', 'outOfScope'];
+const rounding = ['floor', 'halfUp', 'ceil'];
+const taxLabel = Object.freeze({ standard10: '10%', reduced8: '8%', exempt: '非課税', outOfScope: '対象外' });
+exports.quoteTaxLabels = taxLabel;
+const japanDate = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+// Keep the instant in the snapshot. Only the displayed business date is local.
+function quoteDate(createdAt) {
+    const parts = japanDate.formatToParts(new Date(createdAt));
+    return ['year', 'month', 'day'].map(type => parts.find(p => p.type === type).value).join('-');
+}
+exports.quoteDate = quoteDate;
+const nonblank = (v) => typeof v === 'string' && v.trim().length > 0;
+function yen(v) {
+    const n = v.number();
+    if (v.n % v.d !== 0n || !Number.isSafeInteger(n) || n < 0)
+        throw new RangeError('whole yen required');
+    return n;
+}
+function round(v, mode) {
+    const q = v.n / v.d, r = v.n % v.d;
+    const n = Number(q + (mode === 'ceil' && r > 0n || mode === 'halfUp' && r * 2n >= v.d ? 1n : 0n));
+    if (!Number.isSafeInteger(n) || n < 0)
+        throw new RangeError('tax out of range');
+    return n;
+}
+function totals(lines, basis, mode) {
+    const taxBreakdown = [];
+    for (const category of categories) {
+        const ls = lines.filter(l => l.taxCategory === category);
+        if (!ls.length)
+            continue;
+        const amount = ls.reduce((a, l) => a.add((0, decimal_js_1.D)(l.amount)), (0, decimal_js_1.D)(0));
+        const rate = category === 'standard10' ? 10 : category === 'reduced8' ? 8 : 0;
+        const tax = round(amount.mul((0, decimal_js_1.D)(rate)).div((0, decimal_js_1.D)(basis === 'exclusive' ? 100 : 100 + rate)), mode);
+        const net = yen(basis === 'exclusive' ? amount : amount.sub((0, decimal_js_1.D)(tax)));
+        const gross = yen(basis === 'exclusive' ? amount.add((0, decimal_js_1.D)(tax)) : amount);
+        taxBreakdown.push({ category, net, tax, gross });
+    }
+    const sum = (key) => yen(taxBreakdown.reduce((a, t) => a.add((0, decimal_js_1.D)(t[key])), (0, decimal_js_1.D)(0)));
+    return { taxBreakdown, net: sum('net'), tax: sum('tax'), gross: sum('gross') };
+}
+function lineWidth(l,s){
+ if(s.status!=='ok'||!l.sourceKeys.length||l.unit!=='m')return '';
+ const refs=l.sourceKeys.map(k=>s.value.lines.find(x=>x.key===k)),w=refs[0]?.widthMm,d=refs[0]?.depthMm;
+ if(w==null||!refs.every(x=>x?.widthMm===w))return '';
+ return d!=null&&refs.every(x=>x?.depthMm===d)?w+'×'+d+'mm':w+'mm';
+}
+/** Creates a detached public snapshot. No cost data, source keys, or private settings are copied. */
+function createQuote(p, o) {
+    (0, storage_validation_js_1.validateProjectData)(p);
+    if (!nonblank(o.documentId) || !nonblank(o.createdAt) || !Number.isFinite(Date.parse(o.createdAt)) || !rounding.includes(o.taxRounding) || (o.lineRounding!==undefined&&!rounding.includes(o.lineRounding)) || !nonblank(o.projectName ?? p.project.name))
+        return (0, model_js_1.invalid)('quoteOptions');
+    const s = (0, connection_js_1.resolveSources)(p);
+    if (s.status !== 'ok')
+        return s;
+    const sales = (0, connection_js_1.evaluateSales)(s.value, p.sales);
+    if (sales.revenue.amount.status !== 'ok')
+        return sales.revenue.amount;
+    const basis = sales.revenue.basis;
+    if (basis === 'unspecified')
+        return (0, model_js_1.missing)('priceBasis');
+    if (!sales.lines.length)
+        return (0, model_js_1.missing)('salesLines');
+    if (sales.lines.some(l => l.taxCategory === 'unspecified'))
+        return (0, model_js_1.missing)('taxCategory');
+    const lines = [];
+    try {
+        for (const l of sales.lines) {
+            if (l.quantity.status !== 'ok' || l.amount.status !== 'ok' || l.unitPrice === null || l.unit === null)
+                return (0, model_js_1.missing)('salesLine');
+            const label = o.labels && Object.hasOwn(o.labels, l.id) ? o.labels[l.id] : undefined;
+            const name = label?.name ?? l.name;
+            const specification = label?.specification ?? lineWidth(l, s);
+            if (!nonblank(name) || typeof specification !== 'string')
+                return (0, model_js_1.invalid)('label');
+            const exact=(0,decimal_js_1.D)(l.quantity.value).mul((0,decimal_js_1.D)(l.unitPrice));
+            const amount=o.lineRounding===undefined?yen(exact):round(exact,o.lineRounding);
+            if (o.lineRounding===undefined&&amount !== l.amount.value)
+                return (0, model_js_1.invalid)('amountMismatch');
+            lines.push({ name, specification, quantity: l.quantity.value, unit: l.unit, unitPrice: l.unitPrice, amount, taxCategory: l.taxCategory });
+        }
+        return (0, model_js_1.ok)({ format: 'fortress-quote', version: 1, documentId: o.documentId, createdAt: o.createdAt, sourceRevision: p.project.revision, projectName: o.projectName ?? p.project.name, priceBasis: basis, taxRounding: o.taxRounding, ...(o.lineRounding===undefined?{}:{lineRounding:o.lineRounding}), lines, ...totals(lines, basis, o.taxRounding) });
+    }
+    catch {
+        return (0, model_js_1.invalid)('fractionalYenOrNumericRange');
+    }
+}
+/** Validate and reconstruct a public snapshot; rejects extra properties so private data cannot hitchhike. */
+function readQuote(json) {
+    const q = JSON.parse(json);
+    const keys = (v, expected) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === expected.length && expected.every(k => Object.hasOwn(v, k));
+    if (!keys(q, ['format', 'version', 'documentId', 'createdAt', 'sourceRevision', 'projectName', 'priceBasis', 'taxRounding', 'lines', 'taxBreakdown', 'net', 'tax', 'gross', ...(Object.hasOwn(q??{},'lineRounding')?['lineRounding']:[])]) || (Object.hasOwn(q,'lineRounding')&&!rounding.includes(q.lineRounding)) || q.format !== 'fortress-quote' || q.version !== 1 || !nonblank(q.documentId) || !nonblank(q.projectName) || !nonblank(q.createdAt) || !Number.isFinite(Date.parse(q.createdAt)) || !Number.isSafeInteger(q.sourceRevision) || q.sourceRevision < 0 || !['exclusive', 'inclusive'].includes(q.priceBasis) || !rounding.includes(q.taxRounding) || !Array.isArray(q.lines) || !q.lines.length)
+        throw Error('Invalid quote snapshot');
+    for (const l of q.lines) {
+        if (!keys(l, ['name', 'specification', 'quantity', 'unit', 'unitPrice', 'amount', 'taxCategory']) || !nonblank(l.name) || typeof l.specification !== 'string' || !nonblank(l.unit) || !categories.includes(l.taxCategory) || ![l.quantity, l.unitPrice].every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0) || l.amount !== (q.lineRounding===undefined?yen((0, decimal_js_1.D)(l.quantity).mul((0, decimal_js_1.D)(l.unitPrice))):round((0,decimal_js_1.D)(l.quantity).mul((0,decimal_js_1.D)(l.unitPrice)),q.lineRounding)))
+            throw Error('Invalid quote line');
+    }
+    const t = totals(q.lines, q.priceBasis, q.taxRounding);
+    if (q.net !== t.net || q.tax !== t.tax || q.gross !== t.gross || !Array.isArray(q.taxBreakdown) || q.taxBreakdown.length !== t.taxBreakdown.length || q.taxBreakdown.some((v, i) => !keys(v, ['category', 'net', 'tax', 'gross']) || v.category !== t.taxBreakdown[i]?.category || v.net !== t.taxBreakdown[i]?.net || v.tax !== t.taxBreakdown[i]?.tax || v.gross !== t.taxBreakdown[i]?.gross))
+        throw Error('Invalid quote totals');
+    return q;
+}
+function quoteJSON(q) { return JSON.stringify(readQuote(JSON.stringify(q)), null, 2); }
+// Text fields are formula-injection guarded; numeric fields are emitted as numbers.
+const cell = (v) => {
+    if (typeof v === 'number')
+        return String(v);
+    const safe = /^[\s\uFEFF\u200B]*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(v) ? "'" + v : v;
+    return '"' + safe.replaceAll('"', '""') + '"';
+};
+function quoteCSV(snapshot) {
+    const q = readQuote(JSON.stringify(snapshot));
+    const rows = [['現場名', '品目', '仕様', '数量', '単位', '施工単価', '金額', '税区分', '価格区分']];
+    const basis = q.priceBasis === 'exclusive' ? '税抜' : '税込';
+    for (const l of q.lines)
+        rows.push([q.projectName, l.name, l.specification, l.quantity, l.unit, l.unitPrice, l.amount, taxLabel[l.taxCategory], basis]);
+    return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}
+function quoteSummaryCSV(snapshot) { const q = readQuote(JSON.stringify(snapshot)); const rows = [['現場名', '区分', '税抜金額', '消費税額', '税込金額'], ...q.taxBreakdown.map(t => [q.projectName, taxLabel[t.category], t.net, t.tax, t.gross]), [q.projectName, '合計', q.net, q.tax, q.gross]]; return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'; }
+const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const fmt = (n) => n.toLocaleString('ja-JP', { maximumFractionDigits: 20 });
+/** Print-ready HTML, no scripts, external resources or private information. Browser PDF printing is optional. */
+function quoteHTML(snapshot, header={}) { const q = readQuote(JSON.stringify(snapshot)); const recipient=typeof header.recipient==='string'?header.recipient.trim():'',issuer=typeof header.issuer==='string'?header.issuer.trim():'',validity=typeof header.validity==='string'?header.validity.trim():''; const rows = q.lines.map(l => `<tr><td>${esc(l.name)}</td><td>${esc(l.specification)}</td><td class="n">${fmt(l.quantity)}</td><td>${esc(l.unit)}</td><td class="n">${fmt(l.unitPrice)}</td><td class="n">${fmt(l.amount)}</td><td>${taxLabel[l.taxCategory]}</td></tr>`).join(''); const taxes = q.taxBreakdown.map(t => `<tr><td>${taxLabel[t.category]}</td><td class="n">${fmt(t.net)}</td><td class="n">${fmt(t.tax)}</td><td class="n">${fmt(t.gross)}</td></tr>`).join(''); return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>見積明細 - ${esc(q.projectName)}</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;margin:0;font-size:12px;line-height:1.6}main{max-width:850px;margin:auto;padding:18px}h1{font-size:26px;letter-spacing:.08em;margin:8px 0}h2{font-size:15px;margin-top:26px}small{color:#526579}.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.meta{text-align:right;overflow-wrap:anywhere}.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px}.total strong{font-size:26px;margin-left:15px}table{border-collapse:collapse;width:100%;table-layout:auto}thead{display:table-header-group}th{background:#263b50;color:white;font-weight:500}td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}tr{break-inside:avoid}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sum{margin-top:18px;text-align:right;font-size:14px}footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}@media print{main{padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media screen and (max-width:600px){.scroll{overflow:auto}table{min-width:540px}}</style></head><body><main><div class="top"><div><small>TC's System / Fortress Core</small><h1>${recipient&&issuer?'御見積書':'見積明細'}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:'' }<div>${esc(q.projectName)}</div></div><div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:'' }<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div><div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div><h2>施工明細（${q.priceBasis === 'exclusive' ? '税抜' : '税込'}・円）</h2><div class="scroll"><table><thead><tr><th>品目</th><th>仕様</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区分</th></tr></thead><tbody>${rows}</tbody></table></div><h2>税区分別集計（円）</h2><div class="scroll"><table><thead><tr><th>税区分</th><th class="n">税抜金額</th><th class="n">消費税</th><th class="n">税込金額</th></tr></thead><tbody>${taxes}</tbody></table></div><div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div><footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer></main></body></html>`; }
+/** Independent quantity export: no prices, material settings or tax attributes required. */
+function quantityCSV(p, projectName = p.project.name) {
+    (0, storage_validation_js_1.validateProjectData)(p);
+    if (!nonblank(projectName))
+        return (0, model_js_1.invalid)('projectName');
+    const s = (0, connection_js_1.resolveSources)(p);
+    if (s.status !== 'ok')
+        return s;
+    if (!s.value.complete)
+        return (0, model_js_1.missing)('incompleteSource');
+    if (!s.value.lines.length)
+        return (0, model_js_1.missing)('quantityLines');
+    const rows = [['現場名', '品目', '仕様', '数量', '単位']];
+    for (const l of s.value.lines) {
+        if (l.quantity === null)
+            return (0, model_js_1.missing)('quantity');
+        rows.push([projectName, l.name, l.widthMm === null ? (l.depthMm == null ? '' : `深さ ${l.depthMm}mm`) : l.depthMm == null ? `${l.widthMm}mm` : `${l.widthMm}×${l.depthMm}mm`, l.quantity, l.unit]);
+    }
+    return (0, model_js_1.ok)('\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n');
+}
+/** Forces the Takeoff source, independently of the active Calc mode. */
+function takeoffCSV(p, projectName = p.project.name) { return quantityCSV({ ...p, calc: { ...p.calc, mode: 'linked' } }, projectName); }
+
+}],
+"_src/dist/decimal.js":[{},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.D = exports.Decimal = void 0;
+/** Decimal arithmetic for finite JS numeric inputs; avoid float errors at container boundaries. */
+class Decimal {
+    n;
+    d;
+    constructor(n, d) {
+        this.n = n;
+        this.d = d;
+    }
+    static from(x) {
+        if (!Number.isFinite(x))
+            throw new RangeError('non-finite');
+        const [mantissa, exp = '0'] = String(x).toLowerCase().split('e');
+        const [whole, frac = ''] = mantissa.split('.');
+        const shift = Number(exp) - frac.length;
+        const digits = BigInt(whole + frac);
+        return shift >= 0 ? new Decimal(digits * 10n ** BigInt(shift), 1n) : new Decimal(digits, 10n ** BigInt(-shift));
+    }
+    static reduce(n, d) {
+        if (d === 0n)
+            throw new RangeError('division by zero');
+        if (d < 0n) {
+            n = -n;
+            d = -d;
+        }
+        let a = n < 0n ? -n : n, b = d;
+        while (b) {
+            const r = a % b;
+            a = b;
+            b = r;
+        }
+        return new Decimal(n / a, d / a);
+    }
+    add(b) { return Decimal.reduce(this.n * b.d + b.n * this.d, this.d * b.d); }
+    sub(b) { return Decimal.reduce(this.n * b.d - b.n * this.d, this.d * b.d); }
+    mul(b) { return Decimal.reduce(this.n * b.n, this.d * b.d); }
+    div(b) { return Decimal.reduce(this.n * b.d, this.d * b.n); }
+    ceil() {
+        const q = this.n / this.d;
+        const r = this.n % this.d;
+        const v = Number(q + (r > 0n ? 1n : 0n));
+        if (!Number.isSafeInteger(v))
+            throw new RangeError('container count overflow');
+        return v;
+    }
+    number() {
+        const v = Number(this.n) / Number(this.d);
+        if (!Number.isFinite(v) || (v === 0 && this.n !== 0n))
+            throw new RangeError('numeric overflow/underflow');
+        return v;
+    }
+}
+exports.Decimal = Decimal;
+exports.D = Decimal.from;
+
+}],
+"_src/dist/connection.js":[{"./decimal.js":"_src/dist/decimal.js","./takeoff.js":"_src/dist/takeoff.js","./calc.js":"_src/dist/calc.js","./model.js":"_src/dist/model.js","./storage-validation.js":"_src/dist/storage-validation.js"},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.manualKey = void 0;
+exports.resolveSources = resolveSources;
+exports.resolveSettings = resolveSettings;
+exports.setSalesPlan = setSalesPlan;
+exports.updateSalesLine = updateSalesLine;
+exports.evaluateSales = evaluateSales;
+exports.createSalesDraft = createSalesDraft;
+exports.evaluateProject = evaluateProject;
+const decimal_js_1 = require("./decimal.js");
+const takeoff_js_1 = require("./takeoff.js");
+const calc_js_1 = require("./calc.js");
+const model_js_1 = require("./model.js");
+const storage_validation_js_1 = require("./storage-validation.js");
+const manualKey = (id) => JSON.stringify(['manual', id]);
+exports.manualKey = manualKey;
+function resolveSources(p) {
+    if (p.calc.mode === 'manual')
+        return (0, model_js_1.ok)({ mode: 'manual', complete: p.calc.manualLines.every(l => l.quantity !== null), takeoff: null, lines: p.calc.manualLines.map(l => ({ key: (0, exports.manualKey)(l.id), name: l.itemName, widthMm: l.widthMm, ...(l.depthMm != null ? {depthMm:l.depthMm} : {}), ...(l.materialSpec ? {materialSpec:structuredClone(l.materialSpec)} : {}), quantity: l.quantity, unit: l.unit.trim(), sourceIds: [l.id] })) });
+    const s = (0, takeoff_js_1.aggregateProject)(p.project, p.groups, p.counters);
+    if (s.status !== 'ok')
+        return s;
+    const lines = s.value.lines.map(l => ({ key: l.key, name: l.itemName, widthMm: l.widthMm, ...(l.depthMm != null ? { depthMm: l.depthMm } : {}), ...(l.materialSpec ? {materialSpec:structuredClone(l.materialSpec)} : {}), quantity: l.quantity, unit: l.unit, sourceIds: l.sourceIds }));
+    // A previously configured counter that reaches zero remains a zero-quantity source, not a stale/deleted source.
+    const retained = new Set([...p.calc.overrides.map(o => o.aggregateKey), ...(p.sales?.mode === 'linked' ? [...p.sales.lines.flatMap(x => x.sourceKeys), ...p.sales.excludedKeys] : [])]);
+    for (const c of p.counters) {
+        if (c.count !== 0 || s.value.issues.some(x => x.counterId === c.id))
+            continue;
+        const r = (0, takeoff_js_1.measure)(c);
+        if (r.status !== 'ok')
+            continue;
+        const key = (0, takeoff_js_1.counterAggregateKey)(c, r.value.unit);
+        if (!retained.has(key))
+            continue;
+        const found = lines.find(l => l.key === key);
+        if (found) {
+            found.sourceIds.push(c.id);
+            continue;
+        }
+        lines.push({ key, name: c.itemName, widthMm: c.widthMm, ...(r.value.unit === 'm' && c.depthMm != null ? { depthMm: c.depthMm } : {}), ...(c.materialSpec && [c.materialSpec.type,c.materialSpec.color,c.materialSpec.capacityMl,c.materialSpec.lossPercent].some(x=>x!=null) ? {materialSpec:structuredClone(c.materialSpec)} : {}), quantity: 0, unit: r.value.unit, sourceIds: [c.id] });
+    }
+    return (0, model_js_1.ok)({ mode: 'linked', complete: s.value.complete, takeoff: s.value, lines });
+}
+/** Resolve missing override keys by inheritance; explicit null clears the inherited value. */
+// Legacy manual projects with actual manual lines keep a snapshot of their old defaults.
+function calcDefaults(p, mode = p.calc.mode) {
+    if (mode !== 'manual') return p.calc.defaults;
+    return p.calc.manualDefaults ?? (p.calc.manualLines.length ? p.calc.defaults : {depthMm:null,material:null,primer:null});
+}
+exports.calcDefaults = calcDefaults;
+function separateCalcDefaults(p) {
+    if (!p.calc.manualDefaults) p.calc.manualDefaults = structuredClone(calcDefaults(p,'manual'));
+    return p;
+}
+exports.separateCalcDefaults = separateCalcDefaults;
+// Suggested length is a snapshot of the active calculation mode; individual units are excluded.
+function subcontractLength(p){
+ const r=resolveSources(p);if(r.status!=='ok')return r;
+ return sourceLength(r.value);
+}
+function sourceLength(source){
+ const lines=source.lines.filter(l=>l.unit==='m'&&l.quantity!=null);
+ if(!lines.length)return (0,model_js_1.missing)('lengthM');
+ try{return (0,model_js_1.ok)(lines.reduce((sum,l)=>sum.add((0,decimal_js_1.D)(l.quantity)),(0,decimal_js_1.D)(0)).number());}
+ catch{return (0,model_js_1.invalid)('numericRange');}
+}
+exports.subcontractLength=subcontractLength;
+function resolveSettings(p, key) {
+    const o = p.calc.overrides.find(x => x.aggregateKey === key)?.settings;
+    return structuredClone({ ...calcDefaults(p), ...o });
+}
+const combine = (results) => {
+    const bad = results.find(x => x.status === 'invalid') ?? results.find(x => x.status === 'missing');
+    if (bad)
+        return bad;
+    try {
+        return (0, model_js_1.ok)(results.reduce((a, x) => a.add((0, decimal_js_1.D)(x.value)), (0, decimal_js_1.D)(0)).number());
+    }
+    catch {
+        return (0, model_js_1.invalid)('numericRange');
+    }
+};
+const sumMoney = (entries, fallback) => {
+    const basis = entries[0]?.basis ?? fallback;
+    return { basis, amount: (0, calc_js_1.sumMoney)(entries, basis) };
+};
+/** Both Calc and future Output edit the same plan; no mutation of Takeoff or costs. */
+function setSalesPlan(p,plan){
+ const next=structuredClone(p);
+ if(next.sales&&next.sales.mode!==plan.mode)next.salesArchive=next.sales;
+ else if(next.salesArchive?.mode===plan.mode)delete next.salesArchive;
+ next.sales=structuredClone(plan);
+ (0,storage_validation_js_1.validateProjectData)(next);return next;
+}
+function switchSalesMode(p,mode){
+ if(!['linked','manual'].includes(mode))throw Error('Invalid calculation mode');
+ const plans=[p.sales,p.salesArchive].filter(Boolean);
+ const active=plans.find(x=>x.mode===mode),inactive=plans.find(x=>x.mode!==mode);
+ if(active)p.sales=structuredClone(active);else delete p.sales;
+ if(inactive)p.salesArchive=structuredClone(inactive);else delete p.salesArchive;
+ p.calc.mode=mode;return p;
+}
+exports.switchSalesMode=switchSalesMode;
+// Reconcile explicitly before saving: never attach an old price to a different source.
+function prepareSalesPlan(p){
+ const src=resolveSources(p);if(src.status!=='ok')throw Error('Cannot resolve sales sources');
+ const sources=src.value,byKey=new Map(sources.lines.map(l=>[l.key,l]));
+ const old=[p.sales,p.salesArchive].find(x=>x?.mode===sources.mode);
+ const basis=old?.lines.length&&old.lines.every(l=>l.priceBasis===old.lines[0].priceBasis)?old.lines[0].priceBasis:old?.lines.length?'unspecified':'exclusive';
+ const plan={mode:sources.mode,lines:[],excludedKeys:[]};
+ const used=new Set(),ids=new Set(old?.lines.map(l=>l.id)??[]);let changed=false;
+ if(old){
+  for(const k of old.excludedKeys){if(byKey.has(k)){plan.excludedKeys.push(k);used.add(k);}else changed=true;}
+  for(const l of old.lines){
+   const refs=l.sourceKeys.filter(k=>byKey.has(k)&&!used.has(k));
+   if(!refs.length&&l.sourceKeys.length){changed=true;continue;}
+   if(l.pricing==='unit'&&(!refs.length||refs.some(k=>byKey.get(k).unit!==byKey.get(refs[0]).unit))){changed=true;continue;}
+   const partial=refs.length!==l.sourceKeys.length;
+   if(partial)changed=true;
+   plan.lines.push({...structuredClone(l),sourceKeys:refs,unitPrice:partial?null:l.unitPrice});refs.forEach(k=>used.add(k));
+  }
+ }
+ for(const l of sources.lines)if(!used.has(l.key)){
+  let id=JSON.stringify(['sale',l.key]);while(ids.has(id))id+='-new';ids.add(id);
+  plan.lines.push({id,sourceKeys:[l.key],name:l.name,pricing:'unit',unitPrice:null,priceBasis:basis,taxCategory:'unspecified'});changed=true;
+ }
+ return {plan,changed:!!old&&changed,source:sources};
+}
+exports.prepareSalesPlan=prepareSalesPlan;
+function updateSalesLine(p, id, patch) {
+    if (!p.sales || !p.sales.lines.some(l => l.id === id))
+        throw new Error('Sales line not found');
+    const { name, unitPrice, priceBasis, taxCategory } = patch;
+    const changes = { ...(name !== undefined ? { name } : {}), ...(unitPrice !== undefined ? { unitPrice } : {}), ...(priceBasis !== undefined ? { priceBasis } : {}), ...(taxCategory !== undefined ? { taxCategory } : {}) };
+    return setSalesPlan(p, { ...p.sales, lines: p.sales.lines.map(l => l.id === id ? { ...l, ...changes } : l) });
+}
+// Preserve identity, without reinterpreting existing unit prices or unit usage.
+function replaceManualLine(p,line){
+ const i=p.calc.manualLines.findIndex(x=>x.id===line.id);
+ if(i<0)throw Error('Manual line not found');
+ const before=p.calc.manualLines[i],key=(0,exports.manualKey)(line.id);
+ const unitChanged=before.unit.trim()!==line.unit.trim();
+ // Only an explicit source edit may rename a matching, single-source default sale.
+ for(const plan of [p.sales,p.salesArchive]){
+  if(plan?.mode!=='manual')continue;
+  for(const sale of plan.lines){
+   if(sale.pricing!=='unit'||!sale.sourceKeys.includes(key))continue;
+   if(unitChanged)sale.unitPrice=null;
+   if(before.itemName!==line.itemName&&sale.sourceKeys.length===1&&sale.name===before.itemName)
+    sale.name=line.itemName;
+  }
+ }
+ if(unitChanged){
+  const o=p.calc.overrides.find(x=>x.aggregateKey===key);
+  if(o){delete o.settings.mlPerUnit;delete o.settings.quantityCostExcluded;if(!Object.keys(o.settings).length)p.calc.overrides=p.calc.overrides.filter(x=>x!==o);}
+ }
+ p.calc.manualLines[i]=structuredClone(line);return p;
+}
+exports.replaceManualLine=replaceManualLine;
+function discardStaleOverrides(p,keys){
+ const e=evaluateProject(p);if(e.status!=='ok')throw Error('Cannot resolve overrides');
+ const allowed=new Set(e.value.issues.relevantStale),selected=new Set(keys);
+ if([...selected].some(k=>!allowed.has(k)))throw Error('Override is not stale in active mode');
+ p.calc.overrides=p.calc.overrides.filter(o=>!selected.has(o.aggregateKey));return p;
+}
+exports.discardStaleOverrides=discardStaleOverrides;
+function evaluateSales(s, plan) {
+    const lines = [];
+    const issues = [];
+    const used = new Set();
+    const sources = new Map(s.lines.map(l => [l.key, l]));
+    if (!plan || plan.mode !== s.mode)
+        return { lines, issues: [!plan ? 'salesPlanMissing' : 'salesModeMismatch'], revenue: { amount: (0, model_js_1.missing)('salesPlan'), basis: 'unspecified' } };
+    for (const key of plan.excludedKeys) {
+        if (used.has(key))
+            issues.push('duplicateSource:' + key);
+        used.add(key);
+        if (!sources.has(key))
+            issues.push('staleExclusion:' + key);
+    }
+    for (const l of plan.lines) {
+        const refs = [];
+        let broken = false;
+        for (const key of l.sourceKeys) {
+            if (used.has(key)) {
+                issues.push('duplicateSource:' + key);
+                broken = true;
+            }
+            used.add(key);
+            const src = sources.get(key);
+            if (!src) {
+                issues.push('staleSource:' + key);
+                broken = true;
+            }
+            else
+                refs.push(src);
+        }
+        const mixed = l.pricing === 'unit' && (l.sourceKeys.length === 0 || refs.some(x => x.unit !== refs[0]?.unit));
+        if (mixed) {
+            issues.push('mixedOrMissingUnit:' + l.id);
+            broken = true;
+        }
+        const qty = broken ? (0, model_js_1.invalid)('salesSource') : l.pricing === 'lump' ? (0, model_js_1.ok)(1) : combine(refs.map(x => x.quantity === null ? (0, model_js_1.missing)('quantity') : (0, model_js_1.ok)(x.quantity)));
+        const amount = qty.status === 'ok' ? (0, calc_js_1.calculateLineAmount)(qty.value, l.unitPrice) : qty;
+        lines.push({ id: l.id, name: l.name, sourceKeys: [...l.sourceKeys], quantity: qty, unit: l.pricing === 'lump' ? '式' : refs[0]?.unit ?? null, unitPrice: l.unitPrice, amount, priceBasis: l.priceBasis, taxCategory: l.taxCategory });
+    }
+    for (const key of sources.keys())
+        if (!used.has(key))
+            issues.push('unassignedSource:' + key);
+    if (!s.complete)
+        issues.push('incompleteSource');
+    const money = sumMoney(lines.map(l => ({ amount: l.amount, basis: l.priceBasis })), 'unspecified');
+    if (issues.length)
+        money.amount = issues.some(x => x.startsWith('duplicate') || x.startsWith('mixed')) ? (0, model_js_1.invalid)('salesCoverage') : (0, model_js_1.missing)('salesCoverage');
+    return { lines, issues, revenue: money };
+}
+/** Creates draft line-by-line pricing; user may then combine sources or use a lump sum. */
+function createSalesDraft(s, unitPrice = null, priceBasis = 'unspecified') {
+    return { mode: s.mode, excludedKeys: [], lines: s.lines.map(x => ({ id: JSON.stringify(['sale', x.key]), sourceKeys: [x.key], name: x.name, pricing: 'unit', unitPrice, priceBasis, taxCategory: 'unspecified' })) };
+}
+function primerPools(uses) {
+    const groups = new Map();
+    for (const x of uses) {
+        const a = groups.get(x.key) ?? [];
+        a.push(x);
+        groups.set(x.key, a);
+    }
+    return [...groups].map(([key, ls]) => {
+        const p = ls[0].primer;
+        const area = combine(ls.map(x => (0, calc_js_1.calculatePrimer)({ ...x.primer, depthMm: x.depth, lengthM: x.length, manualPackages: null }).areaM2));
+        let sum = (0, decimal_js_1.D)(0);
+        const inputs = ls.map(x => (0, calc_js_1.calculatePrimer)({ ...x.primer, depthMm: x.depth, lengthM: x.length, manualPackages: null }).volumeMl);
+        let volume = combine(inputs);
+        let auto = (0, model_js_1.missing)('capacityMl');
+        if (volume.status === 'ok')
+            try {
+                for (const x of ls)
+                    sum = sum.add((0, calc_js_1.primerVolumeDecimal)(x.depth, x.length, x.primer.rateMlPerM2, x.primer));
+                volume = (0, model_js_1.ok)(sum.number());
+                if (p.capacityMl !== null)
+                    auto = (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(p.capacityMl)).ceil());
+            }
+            catch {
+                volume = (0, model_js_1.invalid)('numericRange');
+                auto = volume;
+            }
+        else
+            auto = volume;
+        const manualConflict = ls.some(x => x.primer.manualPackages !== p.manualPackages);
+        const packages = manualConflict ? (0, model_js_1.invalid)('primerManualConflict') : p.manualPackages !== null ? (0, model_js_1.ok)(p.manualPackages) : auto;
+        const priceConflict = ls.some(x => x.primer.purchasePrice !== p.purchasePrice || x.primer.priceBasis !== p.priceBasis || x.primer.taxCategory !== p.taxCategory);
+        const cost = priceConflict ? (0, model_js_1.invalid)('priceConflict') : packages.status === 'ok' ? (0, calc_js_1.calculateLineAmount)(packages.value, p.purchasePrice) : packages;
+        return { poolId: key, productId: p.id, name: p.name, areaM2: area, volumeMl: volume, automaticPackages: auto, packages, cost, basis: p.priceBasis, reference: p.manualPackages===null&&ls.some(x=>(0,calc_js_1.usesPrimerReference)(x.primer)) };
+    });
+}
+// Material identity and geometry are independent. A new selection can calculate
+// volume/packages without price or master, but must never borrow an incompatible price.
+function resolveLineMaterial(l, base) {
+    const a = l.materialSpec;
+    if (!a || ![a.type,a.color,a.capacityMl,a.lossPercent].some(x=>x!=null)) return base;
+    const type = a.type?.trim() ?? null;
+    const typeMatches = !!base && (type === null || type === base.id || type === base.name);
+    const color = a.color?.trim() ?? (typeMatches ? base.color : null);
+    const cap = a.capacityMl ?? (typeMatches || base?.name === '共通材料' ? base.capacityMl : null);
+    const exact = typeMatches && color === base.color && cap === base.capacityMl;
+    return {
+        id: typeMatches ? base.id : type !== null ? JSON.stringify(['material-type',type]) : JSON.stringify(['unassigned-material',l.key]),
+        name: typeMatches ? base.name : type ?? '材料未指定',
+        color, capacityMl:cap,
+        purchasePrice: exact ? base.purchasePrice : null,
+        packageUnit: typeMatches && cap === base.capacityMl ? base.packageUnit : cap === 333 ? '本' : cap === 4000 || cap === 6000 ? '缶' : '容器',
+        lossPercent: a.lossPercent ?? (typeMatches || base?.name === '共通材料' ? base.lossPercent : null) ?? 0,
+        priceBasis: exact ? base.priceBasis : 'unspecified',
+        taxCategory: exact ? base.taxCategory : 'unspecified'
+    };
+}
+// Optional expenses are scoped to the active calculation mode. Old projects
+// with existing settings retain them; new optional modules begin disabled.
+function calcCostLines(p){return p.calc.mode==='manual'?(p.calc.manualCosts??(p.calc.manualLines.length?p.calc.costs:[])):p.calc.costs;}
+function calcMaterialPrices(p){return (p.calc.mode==='manual'?p.calc.manualMaterialPrices:p.calc.materialPrices)??[];}
+function calcFeatures(p){
+ const explicit=p.calc.mode==='manual'?p.calc.manualCostFeatures:p.calc.costFeatures;
+ if(explicit)return {...explicit,subcontract:explicit.subcontract??calcCostLines(p).some(x=>x.category==='subcontract')};
+ const lines=calcCostLines(p),defaults=calcDefaults(p);
+ const mode=p.calc.mode;
+ const hasPrimer=!!defaults.primer||p.calc.overrides.some(o=>{if(!o.settings.primer)return false;try{return (JSON.parse(o.aggregateKey)[0]==='manual')===(mode==='manual')}catch{return mode==='linked'}});
+ return {primer:hasPrimer,construction:lines.some(x=>x.category==='construction'),site:lines.some(x=>x.category==='site'),subcontract:lines.some(x=>x.category==='subcontract')};
+}
+function separateCostModes(p){
+ if(!p.calc.manualCosts)p.calc.manualCosts=structuredClone(p.calc.manualLines.length?p.calc.costs:[]);
+ if(!p.calc.costFeatures)p.calc.costFeatures=calcFeatures({...p,calc:{...p.calc,mode:'linked'}});
+ if(!p.calc.manualCostFeatures)p.calc.manualCostFeatures=calcFeatures({...p,calc:{...p.calc,mode:'manual'}});
+ return p;
+}
+exports.calcCostLines=calcCostLines;exports.calcMaterialPrices=calcMaterialPrices;exports.calcFeatures=calcFeatures;exports.separateCostModes=separateCostModes;
+// Separate advisory totals from strict sales/quote and accounting results.
+// Missing inputs are omitted, never saved or represented as zero.
+function knownMoney(entries,strict,blocked=false){
+ if(strict.amount.status==='ok')return {...strict,partial:false};
+ if(blocked||strict.amount.status==='invalid'||entries.some(x=>x.amount.status==='invalid'))return {...strict,partial:false};
+ const known=entries.filter(x=>x.amount.status==='ok');
+ if(!known.length)return {...strict,partial:false};
+ const basis=known[0].basis;
+ if(basis==='unspecified'||known.some(x=>x.basis!==basis))return {basis:'unspecified',amount:(0,model_js_1.missing)('commonPriceBasis'),partial:false};
+ const amount=(0,calc_js_1.sumMoney)(known,basis);
+ return {basis,amount,partial:amount.status==='ok'};
+}
+function estimateProject(sales,totalCosts,costEntries,strictProfit,blocked,reference){
+ const revenue=knownMoney(sales.lines.map(l=>({amount:l.amount,basis:l.priceBasis})),sales.revenue,sales.issues.some(x=>/^(duplicate|mixed|stale)/.test(x)));
+ const costs=knownMoney(costEntries,totalCosts,blocked);
+ let profit=strictProfit.projectProfit,margin=strictProfit.projectMargin;
+ const partial=revenue.partial||costs.partial;
+ if((partial||reference)&&!blocked&&profit.status!=='invalid'&&revenue.amount.status==='ok'&&costs.amount.status==='ok'){
+  const zero={basis:costs.basis,amount:(0,model_js_1.ok)(0)};
+  const result=(0,calc_js_1.calculateProfit)(revenue,costs,zero);
+  profit=result.projectProfit;margin=result.projectMargin;
+ }
+ return {revenue,costs,profit,margin,reference,partial:partial&&profit.status==='ok'};
+}
+function defaultPrimer(p){
+ return {id:JSON.stringify(['primer',p.project.id,p.calc.mode,'プライマー']),name:'プライマー',rateMlPerM2:null,capacityMl:500,purchasePrice:null,manualPackages:null,priceBasis:'exclusive',taxCategory:'standard10',lossPercent:0};
+}
+exports.defaultPrimer=defaultPrimer;
+function evaluateProject(p) {
+    (0, storage_validation_js_1.validateProjectData)(p);
+    const source = resolveSources(p);
+    if (source.status !== 'ok')
+        return source;
+    const s = source.value;
+    const features=calcFeatures(p),prices=calcMaterialPrices(p),costLines=calcCostLines(p);
+    const pools = [];
+    const primerUses = [];
+    const missingSeal = [];
+    const missingPrimer = [];
+    const omittedQuantity = [];
+    const excludedQuantity = [], conflictingQuantity = [];
+    const rows = s.lines.map(l => {
+        const settings = resolveSettings(p, l.key), override=p.calc.overrides.find(o=>o.aggregateKey===l.key)?.settings, pr = features.primer?(settings.primer??(override&&Object.hasOwn(override,'primer')?null:defaultPrimer(p))):null;
+        const m = resolveLineMaterial(l, settings.material);
+        if (m) m.packageUnit = m.capacityMl === 4000 || m.capacityMl === 6000 ? '缶' : m.capacityMl === 333 || (m.capacityMl != null && ['MS1','SR1'].includes(m.name)) ? '本' : m.packageUnit;
+        settings.material = m;
+        // Explicit Takeoff geometry wins; old/manual sources retain existing Calc inheritance.
+        if (l.unit === 'm' && l.depthMm != null) settings.depthMm = l.depthMm;
+        const isLength = l.unit === 'm';
+        const usage = isLength ? { kind: 'length', widthMm: l.widthMm, depthMm: settings.depthMm, lengthM: l.quantity } : { kind: 'quantity', quantity: l.quantity, mlPerUnit: settings.mlPerUnit ?? null };
+        const rowSeal = isLength ? (0, calc_js_1.calculateSealant)({ widthMm: l.widthMm, depthMm: settings.depthMm, lengthM: l.quantity, capacityMl: m?.capacityMl ?? null, lossPercent: m?.lossPercent ?? null, purchasePrice: m?.purchasePrice ?? null }) : null;
+        const quantityVolume = isLength ? null : (0, calc_js_1.calculateQuantityUsage)(l.quantity, settings.mlPerUnit ?? null);
+        if (!isLength && settings.quantityCostExcluded === true && settings.mlPerUnit != null) {
+            conflictingQuantity.push(l.key);
+        }
+        else if (!isLength && settings.quantityCostExcluded !== false && settings.mlPerUnit == null) {
+            excludedQuantity.push(l.key);
+        }
+        else if (isLength || settings.mlPerUnit != null) {
+            if (!m)
+                missingSeal.push(l.key);
+            else
+                pools.push({ sourceKey: l.key, poolId: JSON.stringify([m.id, m.color, m.capacityMl, m.packageUnit, ...(l.materialSpec && m.color === null ? [l.key] : [])]), productId: m.id, color: m.color, capacityMl: m.capacityMl, packageUnit: m.packageUnit, purchasePrice: m.purchasePrice, priceBasis: m.priceBasis, taxCategory: m.taxCategory, usage, lossPercent: m.lossPercent });
+        }
+        else
+            omittedQuantity.push(l.key);
+        if (isLength && features.primer) {
+            if (!pr)
+                missingPrimer.push(l.key);
+            else
+                primerUses.push({ key: JSON.stringify([pr.id, pr.capacityMl]), primer: pr, depth: settings.depthMm, length: l.quantity });
+        }
+        return { ...l, settings, sealant: rowSeal, quantityVolume };
+    });
+    // Price is keyed to material identity rather than copied into each measurement.
+    for(const a of pools){const price=prices.find(v=>v.poolId===a.poolId);if(price)Object.assign(a,{purchasePrice:price.purchasePrice,priceBasis:price.priceBasis,taxCategory:price.taxCategory});}
+    const materialPools = (0, calc_js_1.calculateMaterialPools)(pools).map(x => { const a = pools.find(l => l.poolId === x.poolId); const same=pools.filter(v=>v.poolId===x.poolId).every(v=>v.purchasePrice===a.purchasePrice&&v.priceBasis===a.priceBasis&&v.taxCategory===a.taxCategory);return { ...x, productId: a.productId, color: a.color, capacityMl: a.capacityMl, packageUnit: a.packageUnit, basis: a.priceBasis,purchasePrice:same?a.purchasePrice:null,taxCategory:a.taxCategory }; });
+    if(features.primer&&!s.lines.some(l=>l.unit==='m')){
+        const pr=calcDefaults(p).primer;if(pr?.manualPackages!=null)primerUses.push({key:JSON.stringify([pr.id,pr.capacityMl]),primer:pr,depth:1,length:0});
+        // No length-based work: automatic primer does not apply; explicit manual count is supported.
+    }
+    const primers = primerPools(primerUses);
+    const sales = evaluateSales(s, p.sales);
+    const enabledCosts=costLines.filter(x=>features[x.category]);
+    const materialEntries=materialPools.map(x=>({amount:x.known?.cost??x.cost,basis:x.basis}));
+    const moneyEntries=[...materialEntries,...primers.map(x=>({amount:x.cost,basis:x.basis})),...enabledCosts.map(calc_js_1.costLineAmount)];
+    const costBasis=moneyEntries.find(x=>x.basis!=='unspecified')?.basis??(sales.revenue.basis!=='unspecified'?sales.revenue.basis:'exclusive');
+    const sealantMoney = sumMoney(materialPools.map(x => ({ amount: x.cost, basis: x.basis })), costBasis);
+    const primerMoney = sumMoney(primers.map(x => ({ amount: x.cost, basis: x.basis })), costBasis);
+    if (missingSeal.length || !s.complete || omittedQuantity.length)
+        sealantMoney.amount = (0, model_js_1.missing)('unresolvedMaterialScope');
+    if (conflictingQuantity.length)
+        sealantMoney.amount = (0, model_js_1.invalid)('quantityCostConflict');
+    if (features.primer&&(missingPrimer.length || !s.complete))
+        primerMoney.amount = (0, model_js_1.missing)('unresolvedPrimerScope');
+    function categoryEntries(k){const a=enabledCosts.filter(x=>x.category===k).map(calc_js_1.costLineAmount);return features[k]&&!a.length?[{amount:(0,model_js_1.missing)('costEntry'),basis:costBasis}]:a;}
+    const legacy=categoryEntries('construction'),subcontract=categoryEntries('subcontract'),construction=[...legacy,...subcontract],site=categoryEntries('site');
+    const constructionMoney=sumMoney(construction,costBasis),siteMoney=sumMoney(site,costBasis),subcontractMoney=sumMoney(subcontract,costBasis),legacyMoney=sumMoney(legacy,costBasis);
+    // Keep individually calculable primer costs, but do not confirm a project
+    // total or profit when it relies on reference coverage.
+    const reference = primers.some(x => x.reference && x.cost.status === 'ok');
+    const strictPrimer = reference && primerMoney.amount.status === 'ok'
+        ? { basis: primerMoney.basis, amount: (0, model_js_1.missing)('primerReference') } : primerMoney;
+    const baseCosts = sumMoney([sealantMoney, strictPrimer], costBasis);
+    const totalCosts=sumMoney([sealantMoney,strictPrimer,constructionMoney,siteMoney],costBasis);
+    // Zero disabled categories do not impose a different tax basis on an otherwise valid total.
+    const profit = (0, calc_js_1.calculateProfit)(sales.revenue, sealantMoney, strictPrimer, construction,site);
+    const staleOverrides = p.calc.overrides.filter(x => !s.lines.some(l => l.key === x.aggregateKey)).map(x => x.aggregateKey);
+    // Do not silently confirm totals using defaults after a source key changed. Inactive-mode overrides are ignored for this warning.
+    const isManualKey = (k) => {
+        try {
+            const a = JSON.parse(k);
+            return Array.isArray(a) && a.length === 2 && a[0] === 'manual';
+        }
+        catch {
+            return false;
+        }
+    };
+    const relevantStale = staleOverrides.filter(k => s.mode === 'manual' ? isManualKey(k) : !isManualKey(k));
+    if (relevantStale.length) {
+        baseCosts.amount=(0,model_js_1.missing)('staleOverrides');totalCosts.amount=baseCosts.amount;
+        profit.materialProfit = (0, model_js_1.missing)('staleOverrides');
+        profit.projectProfit = (0, model_js_1.missing)('staleOverrides');
+        profit.materialMargin = (0, model_js_1.missing)('staleOverrides');
+        profit.projectMargin = (0, model_js_1.missing)('staleOverrides');
+    }
+    const advisoryCosts = strictPrimer === primerMoney ? totalCosts
+        : sumMoney([sealantMoney,primerMoney,constructionMoney,siteMoney],costBasis);
+    const blocked = relevantStale.length>0 || conflictingQuantity.length>0;
+    const estimate=estimateProject(sales,blocked?totalCosts:advisoryCosts,moneyEntries,profit,blocked,reference);
+    estimate.material=knownMoney(materialEntries,sealantMoney,blocked);
+    return (0, model_js_1.ok)({ estimate, length:sourceLength(s), source: s, rows, materialPools, primerPools: primers, materialCost: sealantMoney, primerCost: primerMoney, basicCosts: baseCosts, totalCosts, constructionCost:constructionMoney,siteCost:siteMoney,subcontractCost:subcontractMoney,legacyCost:legacyMoney,features, sales, profit, issues: { missingSeal, missingPrimer, omittedQuantity, excludedQuantity, conflictingQuantity, staleOverrides, relevantStale } });
+}
+
+}],
+"_src/dist/takeoff.js":[{"./decimal.js":"_src/dist/decimal.js","./model.js":"_src/dist/model.js"},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.measure = measure;
+exports.changeCount = changeCount;
+exports.duplicateCounter = duplicateCounter;
+exports.aggregateProject = aggregateProject;
+exports.counterAggregateKey = counterAggregateKey;
+// Preserve the original key for legacy/unspecified depth; distinguish explicitly measured depths.
+function counterAggregateKey(c, unit) {
+    const key = unit === 'm' && c.depthMm != null ? [c.itemId, c.widthMm, unit, c.depthMm] : [c.itemId, c.widthMm, unit];
+    const m = c.materialSpec;
+    // No new suffix for old records or a wholly unspecified selection.
+    if (m && [m.type, m.color, m.capacityMl, m.lossPercent].some(x => x != null))
+        key.push(['material', m.type?.trim() ?? null, m.color?.trim() ?? null, m.capacityMl ?? null, m.lossPercent ?? null]);
+    return JSON.stringify(key);
+}
+const decimal_js_1 = require("./decimal.js");
+const model_js_1 = require("./model.js");
+const nonblank = (s) => typeof s === 'string' && s.trim().length > 0;
+// Convert only a newly entered total. Existing records already store millimeters.
+function metersToMillimeters(meters) {
+    if (!Number.isFinite(meters) || meters <= 0)
+        throw new RangeError('positive length required');
+    const D = decimal_js_1.D;
+    const exact = D(meters).mul(D(1000));
+    const mm = exact.number();
+    if (exact.sub(D(mm)).n !== 0n)
+        throw new RangeError('length precision loss');
+    return mm;
+}
+exports.metersToMillimeters = metersToMillimeters;
+function measured(c) {
+    if (!Number.isSafeInteger(c.count) || c.count < 0)
+        return (0, model_js_1.invalid)('count');
+    if (c.mode === 'quantity')
+        return nonblank(c.unit) && c.unit.trim().normalize('NFKC').toLowerCase() !== 'm' ? (0, model_js_1.ok)({ amount: (0, decimal_js_1.D)(c.count), unit: c.unit.trim() }) : (0, model_js_1.invalid)('unit');
+    if (c.mode !== 'linear' && c.mode !== 'perimeter')
+        return (0, model_js_1.invalid)('mode');
+    const fields = c.mode === 'linear' ? { lengthMm: c.lengthMm } : { heightMm: c.heightMm, breadthMm: c.breadthMm };
+    const valid = (0, model_js_1.check)(fields, Object.keys(fields));
+    if (valid.status !== 'ok')
+        return valid;
+    const mm = c.mode === 'linear' ? (0, decimal_js_1.D)(c.lengthMm) : (0, decimal_js_1.D)(c.heightMm).add((0, decimal_js_1.D)(c.breadthMm)).mul((0, decimal_js_1.D)(2));
+    return (0, model_js_1.ok)({ amount: mm.mul((0, decimal_js_1.D)(c.count)).div((0, decimal_js_1.D)(1000)), unit: 'm' });
+}
+function measure(c) {
+    try {
+        const r = measured(c);
+        return r.status === 'ok' ? (0, model_js_1.ok)({ quantity: r.value.amount.number(), unit: r.value.unit }) : r;
+    }
+    catch {
+        return (0, model_js_1.invalid)('numericRange');
+    }
+}
+function changeCount(c, delta) {
+    if (!Number.isSafeInteger(c.count) || c.count < 0 || !Number.isSafeInteger(delta) || !Number.isSafeInteger(c.count + delta))
+        return (0, model_js_1.invalid)('count');
+    return (0, model_js_1.ok)({ ...c, count: Math.max(0, c.count + delta) });
+}
+function duplicateCounter(c, newId) {
+    return nonblank(newId) && newId !== c.id ? (0, model_js_1.ok)({ ...c, id: newId, count: 0 }) : (0, model_js_1.invalid)('id');
+}
+/** All counters are the current snapshot: never accumulate from previous summaries. */
+function aggregateProject(project, groups, counters) {
+    if (!nonblank(project.id) || new Set(groups.map(g => g.id)).size !== groups.length || groups.some(g => g.projectId !== project.id || !nonblank(g.id)))
+        return (0, model_js_1.invalid)('groups');
+    if (new Set(counters.map(c => c.id)).size !== counters.length || counters.some(c => !nonblank(c.id) || c.projectId !== project.id || (c.groupId !== null && !groups.some(g => g.id === c.groupId))))
+        return (0, model_js_1.invalid)('counterReferences');
+    const map = new Map();
+    const totals = new Map();
+    const issues = [];
+    try {
+        for (const c of counters) {
+            if (!nonblank(c.itemId) || !nonblank(c.itemName) || (c.widthMm !== null && (0, model_js_1.check)({ widthMm: c.widthMm }, ['widthMm']).status !== 'ok')) {
+                issues.push({ counterId: c.id, status: 'invalid', fields: ['itemOrWidth'] });
+                continue;
+            }
+            if (c.depthMm != null && (0, model_js_1.check)({ depthMm: c.depthMm }, ['depthMm']).status !== 'ok') {
+                issues.push({ counterId: c.id, status: 'invalid', fields: ['depthMm'] });
+                continue;
+            }
+            const r = measured(c);
+            if (r.status !== 'ok') {
+                issues.push({ counterId: c.id, status: r.status, fields: r.fields });
+                continue;
+            }
+            // Zero-count counters are drafts, not sales lines.
+            if (c.count === 0)
+                continue;
+            const { amount, unit } = r.value;
+            const key = counterAggregateKey(c, unit);
+            const old = map.get(key);
+            if (old) {
+                old.amount = old.amount.add(amount);
+                old.line.sourceIds.push(c.id);
+            }
+            else {
+                map.set(key, { line: { key, itemId: c.itemId, itemName: c.itemName, widthMm: c.widthMm, ...(unit === 'm' && c.depthMm != null ? { depthMm: c.depthMm } : {}), ...(c.materialSpec && [c.materialSpec.type,c.materialSpec.color,c.materialSpec.capacityMl,c.materialSpec.lossPercent].some(x=>x!=null) ? {materialSpec: structuredClone(c.materialSpec)} : {}), quantity: 0, unit, sourceIds: [c.id] }, amount });
+            }
+            totals.set(unit, (totals.get(unit) ?? (0, decimal_js_1.D)(0)).add(amount));
+        }
+        return (0, model_js_1.ok)({ lines: [...map.values()].map(({ line, amount }) => ({ ...line, quantity: amount.number() })), totalLengthM: (totals.get('m') ?? (0, decimal_js_1.D)(0)).number(), totalsByUnit: [...totals].map(([unit, amount]) => ({ unit, quantity: amount.number() })), issues, complete: issues.length === 0 });
+    }
+    catch {
+        return (0, model_js_1.invalid)('numericRange');
+    }
+}
+
+}],
+"_src/dist/model.js":[{},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.invalid = exports.missing = exports.ok = void 0;
+exports.check = check;
+const ok = (value) => ({ status: 'ok', value });
+exports.ok = ok;
+const missing = (...fields) => ({ status: 'missing', fields });
+exports.missing = missing;
+const invalid = (...fields) => ({ status: 'invalid', fields });
+exports.invalid = invalid;
+function check(fields, positive = []) {
+    const bad = [], absent = [];
+    for (const [key, value] of Object.entries(fields)) {
+        if (value === null)
+            absent.push(key);
+        else if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (positive.includes(key) && value === 0))
+            bad.push(key);
+    }
+    return bad.length ? (0, exports.invalid)(...bad) : absent.length ? (0, exports.missing)(...absent) : (0, exports.ok)(true);
+}
+
+}],
+"_src/dist/calc.js":[{"./decimal.js":"_src/dist/decimal.js","./model.js":"_src/dist/model.js"},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.calculateSealant = calculateSealant;
+exports.calculatePrimer = calculatePrimer;
+exports.primerVolumeDecimal = primerVolumeDecimal;
+exports.calculateQuantityUsage = calculateQuantityUsage;
+exports.calculateMaterialPools = calculateMaterialPools;
+exports.calculateLineAmount = calculateLineAmount;
+exports.sumMoney = sumMoney;
+exports.costLineAmount = costLineAmount;
+exports.calculateProfit = calculateProfit;
+const decimal_js_1 = require("./decimal.js");
+const model_js_1 = require("./model.js");
+function evaluate(fields, positive, fn) {
+    const v = (0, model_js_1.check)(fields, positive);
+    if (v.status !== 'ok')
+        return v;
+    try {
+        return (0, model_js_1.ok)(fn().number());
+    }
+    catch {
+        return (0, model_js_1.invalid)('numericRange');
+    }
+}
+// Reject amounts outside the safe magnitude or unable to round-trip as decimals.
+function moneyNumber(decimal) {
+    const n = decimal.number();
+    if (Math.abs(n) > Number.MAX_SAFE_INTEGER) throw new RangeError('money out of range');
+    const back = (0, decimal_js_1.D)(n);
+    if (decimal.n * back.d !== back.n * decimal.d) throw new RangeError('money precision loss');
+    return n;
+}
+function multiplyResult(a, b, field) {
+    const v = (0, model_js_1.check)({ [field]: b });
+    if (v.status !== 'ok')
+        return v;
+    if (a.status !== 'ok')
+        return a;
+    return calculateLineAmount(a.value, b);
+}
+function calculateSealant(x) {
+    const { widthMm: w, depthMm: d, lengthM: l, capacityMl: c, purchasePrice: p } = x;
+    const loss = x.lossPercent ?? 0;
+    const cross = { widthMm: w, depthMm: d };
+    const volume = evaluate({ ...cross, lengthM: l }, ['widthMm', 'depthMm'], () => (0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d)).mul((0, decimal_js_1.D)(l)));
+    const withLoss = evaluate({ ...cross, lengthM: l, lossPercent: loss }, ['widthMm', 'depthMm'], () => (0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d)).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(1).add((0, decimal_js_1.D)(loss).div((0, decimal_js_1.D)(100)))));
+    const perPackage = evaluate({ ...cross, capacityMl: c }, ['widthMm', 'depthMm', 'capacityMl'], () => (0, decimal_js_1.D)(c).div((0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d))));
+    const perPackageWithLoss = evaluate({ ...cross, capacityMl: c, lossPercent: loss }, ['widthMm', 'depthMm', 'capacityMl'], () => (0, decimal_js_1.D)(c).div((0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d)).mul((0, decimal_js_1.D)(1).add((0, decimal_js_1.D)(loss).div((0, decimal_js_1.D)(100))))));
+    // Calculate the ceiling directly from original fields, without a Number roundtrip.
+    const v = (0, model_js_1.check)({ ...cross, lengthM: l, capacityMl: c, lossPercent: loss }, ['widthMm', 'depthMm', 'capacityMl']);
+    let count = v.status === 'ok' ? (0, model_js_1.invalid)('numericRange') : v;
+    if (v.status === 'ok')
+        try {
+            count = (0, model_js_1.ok)((0, decimal_js_1.D)(w).mul((0, decimal_js_1.D)(d)).mul((0, decimal_js_1.D)(l)).mul((0, decimal_js_1.D)(1).add((0, decimal_js_1.D)(loss).div((0, decimal_js_1.D)(100)))).div((0, decimal_js_1.D)(c)).ceil());
+        }
+        catch { }
+    return { volumeMl: volume, withLossMl: withLoss, metersPerPackage: perPackage, metersPerPackageWithLoss: perPackageWithLoss, packages: count, materialCost: multiplyResult(count, p, 'purchasePrice') };
+}
+// Shared exact-decimal geometry for both single-line and pooled primer calculations.
+function primerAreaDecimal(depthMm, lengthM) {
+    return (0, decimal_js_1.D)(depthMm).mul((0, decimal_js_1.D)(lengthM)).mul((0, decimal_js_1.D)(2)).div((0, decimal_js_1.D)(1000));
+}
+// Volume rate is the legacy input. Mass rate requires a verified positive density.
+// Reference: PenguinClub general12, 500 ml / 90 m porous or 180 m nonporous, 10 mm depth, 20% loss included.
+// https://www.sho-han.com/products/catalog/general12
+// Generic budget estimate, not a product application specification.
+function usesPrimerReference(x){return x.rateMlPerM2===null&&x.massRateGPerM2==null;}
+exports.usesPrimerReference=usesPrimerReference;
+function primerRateFields(x) {
+    const mass = x.massRateGPerM2 != null;
+    const fields = mass ? { massRateGPerM2: x.massRateGPerM2, densityGPerMl: x.densityGPerMl ?? null } : usesPrimerReference(x)?{}:{ rateMlPerM2: x.rateMlPerM2 };
+    if (mass && x.rateMlPerM2 !== null) fields.rateConflict = -1;
+    if (x.lossPercent !== undefined) fields.lossPercent = x.lossPercent;
+    return fields;
+}
+// Planned volume including additive allowance; missing allowance retains legacy zero.
+function primerVolumeDecimal(depthMm, lengthM, rateMlPerM2, options = {}) {
+    const D = decimal_js_1.D;
+    // Equivalent volume reference derived directly from coverage, not from mass.
+    const ref=rateMlPerM2===null&&options.massRateGPerM2==null;
+    const sideFactor=k=>options.substrateSides?.[k]==='nonPorous'?1:2;
+    const rate=ref?D(500).div(D(180)).div(D(0.02)).mul(D(sideFactor('sideA')+sideFactor('sideB'))).div(D(2)):options.massRateGPerM2!=null?D(options.massRateGPerM2).div(D(options.densityGPerMl)):D(rateMlPerM2);
+    return primerAreaDecimal(depthMm, lengthM).mul(rate).mul(D(1).add(D(options.lossPercent ?? 0).div(D(100))));
+}
+function calculatePrimer(x) {
+    const { depthMm: d, lengthM: l, rateMlPerM2: r, capacityMl: c, manualPackages: m, purchasePrice: p } = x;
+    const area = evaluate({ depthMm: d, lengthM: l }, ['depthMm'], () => primerAreaDecimal(d, l));
+    const rateFields = primerRateFields(x);
+    const volume = evaluate({ depthMm: d, lengthM: l, ...rateFields }, ['depthMm', 'densityGPerMl'], () => primerVolumeDecimal(d, l, r, x));
+    const v = (0, model_js_1.check)({ depthMm: d, lengthM: l, ...rateFields, capacityMl: c }, ['depthMm', 'capacityMl', 'densityGPerMl']);
+    let auto = v.status === 'ok' ? (0, model_js_1.invalid)('numericRange') : v;
+    if (v.status === 'ok')
+        try {
+            auto = (0, model_js_1.ok)(primerVolumeDecimal(d, l, r, x).div((0, decimal_js_1.D)(c)).ceil());
+        }
+        catch { }
+    const count = m === null ? auto : Number.isSafeInteger(m) && m >= 0 ? (0, model_js_1.ok)(m) : (0, model_js_1.invalid)('manualPackages');
+    return { areaM2: area, volumeMl: volume, automaticPackages: auto, packages: count, primerCost: multiplyResult(count, p, 'purchasePrice') };
+}
+function calculateQuantityUsage(quantity, mlPerUnit) { return evaluate({ quantity, mlPerUnit }, [], () => (0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(mlPerUnit))); }
+function calculateMaterialPools(lines) {
+    const groups = new Map();
+    for (const l of lines) {
+        const a = groups.get(l.poolId) ?? [];
+        a.push(l);
+        groups.set(l.poolId, a);
+    }
+    return [...groups].map(([poolId, ls]) => {
+        const first = ls[0];
+        const fail = (field) => ({ poolId, volumeMl: (0, model_js_1.invalid)(field), packages: (0, model_js_1.invalid)(field), cost: (0, model_js_1.invalid)(field) });
+        if (!poolId.trim() || !first.productId.trim() || !first.packageUnit.trim() || ls.some(l => l.productId !== first.productId || l.color !== first.color || l.capacityMl !== first.capacityMl || l.packageUnit !== first.packageUnit))
+            return fail('poolIdentity');
+        let sum = (0, decimal_js_1.D)(0);
+        let status = null, knownLines = 0;
+        const omitted = [];
+        try {
+            for (const l of ls) {
+                const u = l.usage, loss = l.lossPercent ?? 0;
+                const v = u.kind === 'length' ? (0, model_js_1.check)({ widthMm: u.widthMm, depthMm: u.depthMm, lengthM: u.lengthM, lossPercent: loss }, ['widthMm', 'depthMm']) : (0, model_js_1.check)({ quantity: u.quantity, mlPerUnit: u.mlPerUnit, lossPercent: loss });
+                if (v.status !== 'ok') {
+                    omitted.push({ key: l.sourceKey, fields: v.fields });
+                    if (!status || v.status === 'invalid')
+                        status = v;
+                    continue;
+                }
+                knownLines++;
+                const raw = u.kind === 'length' ? (0, decimal_js_1.D)(u.widthMm).mul((0, decimal_js_1.D)(u.depthMm)).mul((0, decimal_js_1.D)(u.lengthM)) : (0, decimal_js_1.D)(u.quantity).mul((0, decimal_js_1.D)(u.mlPerUnit));
+                sum = sum.add(raw.mul((0, decimal_js_1.D)(1).add((0, decimal_js_1.D)(loss).div((0, decimal_js_1.D)(100)))));
+            }
+            const volume = status ?? (0, model_js_1.ok)(sum.number());
+            const cap = (0, model_js_1.check)({ capacityMl: first.capacityMl }, ['capacityMl']);
+            const count = cap.status !== 'ok' ? cap : status ?? (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(first.capacityMl)).ceil());
+            const conflict = ls.some(l => l.purchasePrice !== first.purchasePrice || l.priceBasis !== first.priceBasis || l.taxCategory !== first.taxCategory);
+            const cost = conflict ? (0, model_js_1.invalid)('priceConflict') : multiplyResult(count, first.purchasePrice, 'purchasePrice');
+            // A subset is not a second pool. Round its combined volume once and
+            // never add this advisory amount to the complete requirement.
+            let known = null;
+            if (status?.status === 'missing' && knownLines && !conflict && cap.status === 'ok') {
+                const packages = (0, model_js_1.ok)(sum.div((0, decimal_js_1.D)(first.capacityMl)).ceil());
+                known = { volumeMl: (0, model_js_1.ok)(sum.number()), packages,
+                    cost: multiplyResult(packages, first.purchasePrice, 'purchasePrice') };
+            }
+            return { poolId, volumeMl: volume, packages: count, cost, known, omitted };
+        }
+        catch {
+            return fail('numericRange');
+        }
+    });
+}
+function calculateLineAmount(quantity, unitPrice) {
+    const valid = (0, model_js_1.check)({ quantity, unitPrice });
+    if (valid.status !== 'ok') return valid;
+    try {
+        if (unitPrice > Number.MAX_SAFE_INTEGER) throw new RangeError('unit price out of range');
+        return (0, model_js_1.ok)(moneyNumber((0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(unitPrice))));
+    } catch { return (0, model_js_1.invalid)('moneyPrecision'); }
+}
+function sumMoney(lines, basis) {
+    if (basis === 'unspecified' || lines.some(l => l.basis !== basis))
+        return (0, model_js_1.missing)('commonPriceBasis');
+    const bad = lines.find(l => l.amount.status === 'invalid');
+    if (bad && bad.amount.status !== 'ok')
+        return bad.amount;
+    const absent = lines.find(l => l.amount.status === 'missing');
+    if (absent && absent.amount.status !== 'ok')
+        return absent.amount;
+    try {
+        return (0, model_js_1.ok)(moneyNumber(lines.reduce((s, l) => {
+            if (l.amount.status !== 'ok')
+                throw new Error();
+            const v = (0, model_js_1.check)({ amount: l.amount.value });
+            if (v.status !== 'ok' || l.amount.value > Number.MAX_SAFE_INTEGER)
+                throw new Error();
+            return s.add((0, decimal_js_1.D)(l.amount.value));
+        }, (0, decimal_js_1.D)(0))));
+    }
+    catch {
+        return (0, model_js_1.invalid)('moneyPrecision');
+    }
+}
+function costLineAmount(line) { return { amount: calculateLineAmount(line.quantity, line.unitPrice), basis: line.priceBasis }; }
+function calculateProfit(revenue, sealant, primer, construction = [], site = []) {
+    const basis = revenue.basis;
+    const basic = sumMoney([sealant, primer], basis), extra = sumMoney(construction, basis), siteCost = sumMoney(site, basis), total = sumMoney([sealant, primer, ...construction, ...site], basis);
+    function profit(cost) {
+        if (revenue.amount.status !== 'ok')
+            return revenue.amount;
+        if (cost.status !== 'ok')
+            return cost;
+        const valid = (0, model_js_1.check)({ revenue: revenue.amount.value });
+        if (valid.status !== 'ok')
+            return valid;
+        if (revenue.amount.value > Number.MAX_SAFE_INTEGER) return (0, model_js_1.invalid)('moneyPrecision');
+        try {
+            return (0, model_js_1.ok)(moneyNumber((0, decimal_js_1.D)(revenue.amount.value).sub((0, decimal_js_1.D)(cost.value))));
+        }
+        catch {
+            return (0, model_js_1.invalid)('numericRange');
+        }
+    }
+    const materialProfit = profit(basic), projectProfit = profit(total);
+    function margin(p) {
+        if (p.status !== 'ok')
+            return p;
+        if (revenue.amount.status !== 'ok')
+            return revenue.amount;
+        if (revenue.amount.value === 0)
+            return (0, model_js_1.missing)('nonzeroRevenue');
+        try {
+            return (0, model_js_1.ok)((0, decimal_js_1.D)(p.value).div((0, decimal_js_1.D)(revenue.amount.value)).mul((0, decimal_js_1.D)(100)).number());
+        }
+        catch {
+            return (0, model_js_1.invalid)('numericRange');
+        }
+    }
+    return { basis, basicMaterialCost: basic, constructionCost: extra, siteCost, totalCost: total, materialProfit, projectProfit, materialMargin: margin(materialProfit), projectMargin: margin(projectProfit), scope: 'entered-costs-only' };
+}
+
+}],
+"labs/transfer/_source/sample.cjs":[{"../../../_src/dist/index.js":"_src/dist/index.js","../../billing/_source/worklog":"labs/billing/_source/worklog.js","../../billing/_source/invoice":"labs/billing/_source/invoice.js","../../billing/_source/adapter":"labs/billing/_source/adapter.js","../../../integration/restore-lab.cjs":"integration/restore-lab.cjs"},function(require,module,exports){
+'use strict';
+// Closed sample set. The old invoice is built once, before any name change.
+const C = require('../../../_src/dist/index.js');
+const W = require('../../billing/_source/worklog');
+const I = require('../../billing/_source/invoice');
+const A = require('../../billing/_source/adapter');
+const {schema} = require('../../../integration/restore-lab.cjs');
+
+const clientId = 'sample_client';
+const period = {clientId, start:'2026-12-01', end:'2026-12-31'};
+const projectId = 'sample_site';
+const options = {documentId:'DEMO-Q1', createdAt:'2026-12-01T00:00:00Z',
+  lineRounding:'floor', taxRounding:'floor'};
+
+async function samples() {
+  const p = C.newProject('見本棟・外壁目地', projectId);
+  p.counters.push({projectId, groupId:null, id:'joint_1', itemId:'joint', itemName:'目地',
+    mode:'linear', lengthMm:80000, widthMm:10, count:1});
+  p.calc.defaults.depthMm = 10;
+  p.sales = C.createSalesDraft(C.resolveSources(p).value,650,'exclusive');
+  p.sales.lines[0].taxCategory = 'standard10';
+  const store = new C.FortressStore(new C.MemoryAdapter(), () => options.createdAt);
+  await store.create(p,0);
+  const core = await store.exportBackup();
+  const company = {id:'sample_issuer', name:'見本シール', reg:'T0000000000000',
+    seal:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='};
+  const client = {id:clientId,label:'見本建設',formal:'見本建設株式会社',salute:'御中',rate:'18000'};
+  const day = {schema:W.INPUT,id:'day_1',revision:1,clientId,kind:'supportLabor',
+    status:'confirmed',workDate:'2026-12-01',quantity:'1',unitRateYen:'18000',expenses:[]};
+  const invoice = I.issue({schema:I.schema,number:'DEMO-1',draftId:'example',
+    issued:'2026-12-02',due:'2027-01-31',to:client.formal + ' ' + client.salute,
+    basis:'out',rounding:'floor',checked:true,issuer:company,
+    lines:A.rows(W.review([day],period)).map(line => ({...line,rate:'10',category:'normal'}))});
+  const model = {company,clients:[client],ledger:[invoice],entries:[
+    {...day,closed:true,invoiceNo:invoice.number},
+    {...day,id:'day_2',workDate:'2026-12-15',quantity:'0.5'}
+  ]};
+  const files = () => ({core,billing:JSON.stringify({schema,model})});
+  const before = files();
+  client.formal = '見本工業株式会社';
+  company.name = '見本シール工業';
+  return [before,files()];
+}
+module.exports = {samples,clientId,period,projectId,options};
+
+}],
+"_src/dist/index.js":[{"./model.js":"_src/dist/model.js","./takeoff.js":"_src/dist/takeoff.js","./calc.js":"_src/dist/calc.js","./storage-model.js":"_src/dist/storage-model.js","./storage-validation.js":"_src/dist/storage-validation.js","./store.js":"_src/dist/store.js","./indexeddb.js":"_src/dist/indexeddb.js","./sales-model.js":"_src/dist/sales-model.js","./connection.js":"_src/dist/connection.js","./output.js":"_src/dist/output.js"},function(require,module,exports){
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+__exportStar(require("./model.js"), exports);
+__exportStar(require("./takeoff.js"), exports);
+__exportStar(require("./calc.js"), exports);
+__exportStar(require("./storage-model.js"), exports);
+__exportStar(require("./storage-validation.js"), exports);
+__exportStar(require("./store.js"), exports);
+__exportStar(require("./indexeddb.js"), exports);
+__exportStar(require("./sales-model.js"), exports);
+__exportStar(require("./connection.js"), exports);
+__exportStar(require("./output.js"), exports);
+
+}],
+"_src/dist/sales-model.js":[{},function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+
+}]};
+const cache = new Map();
+function load(id) {
+  if (cache.has(id)) return cache.get(id).exports;
+  const [links,fn] = modules[id], m = {exports:{}};
+  cache.set(id,m);
+  fn(key => load(links[key]),m,m.exports);
+  return m.exports;
+}
+load("labs/transfer/_source/app.cjs");
+})();</script>
+</body>
+</html>

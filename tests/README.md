@@ -36,6 +36,14 @@ python -uB tests/phase2_transfer.py            # Chromium から WebKit へ
 python -uB tests/phase2_transfer.py --reverse  # WebKit から Chromium へ
 ```
 
+## Phase 3A　共通マスターと端末間の引き継ぎ
+
+[共通参照](../integration/party-master.cjs) は自社 ID を明示した試験データだけに使う。旧データの自社 ID は推定しない。取引先 ID と保存時の版を照合し、見積、請求、日報ごとに必要な項目だけを返す。正式な受注版の保存と移行は未実装。
+
+- 画面を変更したら `node labs/transfer/_source/build.cjs` で再生成する。`tests/run_ci.py` が [Node の9件](phase3.test.cjs) と [画面の6件](phase3_browser.py) を実行する。URL への応答は手元の HTML に固定し、外部通信を遮断する。
+- `python -uB tests/phase3_browser.py` で Chromium と WebKit の双方向に JSON を渡す。初期状態と改名後の見本だけを受け付ける。保存先は試験専用の `tcs-transfer-sample-v1`。本体と日報試用版のバックアップは使わない。
+- 実機では、公開後に一方で見本データを作り、社名を変更して保存する。他方の「保存・復元」で選び、内容を確認して復元する。新しい宛先、請負見積57,200円、応援の請求候補9,900円、旧社名で発行済みの19,800円を再読込後にも確認する。
+
 ## WebKit での追加検証
 
 Playwright を入れた同じ仮想環境で、次のコマンドを実行する。PR の CI は従来通り Chromium が標準。WebKit でも同じ配布物、合成データ、項目、最低件数を使う。起動したエンジン名と版はログに出る。実機 Safari の操作、端末の保存容量、バックグラウンドからの復帰、印刷は別に記録する。
