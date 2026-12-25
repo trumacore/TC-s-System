@@ -72,12 +72,56 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 #out-form{grid-template-columns:minmax(0,1fr)}
 #out-file .actions button{flex:1 1 7rem}
 #out-file .note:empty{display:none}
-html:has(#out-document[open]){overflow:hidden;overscroll-behavior:none}
-#out-document[open]{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;margin:0;
+html:has(#out-document[open],#est-document[open]){overflow:hidden;overscroll-behavior:none}
+:is(#out-document,#est-document)[open]{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;margin:0;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
  display:flex;flex-direction:column;background:var(--panel);color:var(--ink);overflow:hidden;overscroll-behavior:contain}
-#out-document::backdrop{background:var(--bg)}
+:is(#out-document,#est-document)::backdrop{background:var(--bg)}
 .out-view-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;flex:none;padding:6px 10px;font-weight:600}
 .out-view-bar button{justify-self:start;text-align:center;font-size:16px;border-color:transparent;background:none;color:var(--accent)}
 .out-view-bar button:last-child{justify-self:end;color:var(--result)}
-#out-document[open] iframe{flex:1 1 0;min-height:0;min-width:0;width:100%;height:0;border:none;border-radius:0}
+:is(#out-document,#est-document)[open] iframe{flex:1 1 0;min-height:0;min-width:0;width:100%;height:0;border:none;border-radius:0}
+/* Standalone estimate editor. Keep save and preview within reach as the
+   document grows. Only the paper preview uses a modal scrolling surface. */
+.est-entry .actions button,.est-tools .actions button,.est-results .actions button{padding-inline:6px}
+#estimates{min-width:0;overflow-wrap:anywhere}
+#estimates .est-tools{position:sticky;top:env(safe-area-inset-top);padding:8px 0 10px;background:var(--bg);z-index:1;border-bottom:1px solid var(--line)}
+#estimates .est-tools .actions{margin:0}
+#estimates .est-tools [data-doc=back]{flex:0 1 24%}
+.est-tools .actions button{font-size:15px}
+#estimates .est-total{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin-top:8px;gap:6px;color:var(--muted);font-size:14px}
+#estimates .est-total strong{color:var(--result);font-size:19px}
+#estimates #est-message{margin:6px 0 0;font-size:14px}
+.est-list{display:grid;gap:10px;margin-top:15px}
+#estimates .est-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin:0;text-align:left}
+.est-row span,.est-row small{grid-column:1/-1;color:var(--muted);font-size:13px}
+.est-row b{color:var(--result)}
+#estimate-form,#estimate-form fieldset{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#estimate-form fieldset{border:0;margin:0;padding:0}
+#estimate-form .section-head{margin:10px 0 0}
+#estimate-form input,#estimate-form textarea,#estimate-form select{min-width:0;max-width:100%;width:100%;scroll-margin-block:150px;color:var(--ink);font-size:16px;padding:10px}
+#estimate-form label{min-width:0;align-content:start}
+#estimate-form textarea{font-family:inherit;background:#111418;border:1px solid #59616a;border-radius:4px;resize:vertical;min-height:48px;line-height:1.45}
+#estimate-form fieldset[disabled] :is(input,textarea,select){opacity:1;-webkit-text-fill-color:var(--ink)}
+.est-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}
+.est-wide{grid-column:1/-1}
+#estimates .est-line{margin:0;scroll-margin-top:155px;min-width:0}
+#estimates .est-line+.est-line{margin-top:10px}
+.est-line summary{cursor:pointer;min-height:44px;line-height:1.5;padding:10px 0}
+.est-line summary b{float:right;color:var(--result);margin-left:8px}
+.est-line .est-grid{margin:10px 0 14px}
+.est-line .actions button{font-size:14px;padding-inline:3px}
+.est-line [data-doc=remove]{color:var(--warn)}
+.est-amount{display:grid;text-align:right;gap:6px}
+.est-amount small{color:var(--muted)}
+.est-amount strong{line-height:48px;font-size:19px}
+#estimates .est-results{margin-top:14px}
+.est-tax{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.est-tax :nth-child(even){text-align:right}
+#est-document .out-view-bar{grid-template-columns:auto 1fr auto;gap:4px;padding:6px 5px}
+#est-document .out-view-bar span{font-size:12px;text-align:center;color:var(--muted)}
+#est-document .out-view-bar button{padding:7px;font-size:14px}
+#est-document .est-output{display:flex;gap:4px}
+#est-document .est-output button.primary{color:#12171c;background:var(--accent)}
+@media(max-width:365px){#est-document .out-view-bar span{display:none}#est-document .est-output{justify-self:end}}
+@media(min-width:620px){.est-tax{grid-template-columns:.6fr 1fr 1fr 1fr}.est-tax span{text-align:right}}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.14</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.15</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -73,18 +73,62 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 #out-form{grid-template-columns:minmax(0,1fr)}
 #out-file .actions button{flex:1 1 7rem}
 #out-file .note:empty{display:none}
-html:has(#out-document[open]){overflow:hidden;overscroll-behavior:none}
-#out-document[open]{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;margin:0;
+html:has(#out-document[open],#est-document[open]){overflow:hidden;overscroll-behavior:none}
+:is(#out-document,#est-document)[open]{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;margin:0;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
  display:flex;flex-direction:column;background:var(--panel);color:var(--ink);overflow:hidden;overscroll-behavior:contain}
-#out-document::backdrop{background:var(--bg)}
+:is(#out-document,#est-document)::backdrop{background:var(--bg)}
 .out-view-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;flex:none;padding:6px 10px;font-weight:600}
 .out-view-bar button{justify-self:start;text-align:center;font-size:16px;border-color:transparent;background:none;color:var(--accent)}
 .out-view-bar button:last-child{justify-self:end;color:var(--result)}
-#out-document[open] iframe{flex:1 1 0;min-height:0;min-width:0;width:100%;height:0;border:none;border-radius:0}
+:is(#out-document,#est-document)[open] iframe{flex:1 1 0;min-height:0;min-width:0;width:100%;height:0;border:none;border-radius:0}
+/* Standalone estimate editor. Keep save and preview within reach as the
+   document grows. Only the paper preview uses a modal scrolling surface. */
+.est-entry .actions button,.est-tools .actions button,.est-results .actions button{padding-inline:6px}
+#estimates{min-width:0;overflow-wrap:anywhere}
+#estimates .est-tools{position:sticky;top:env(safe-area-inset-top);padding:8px 0 10px;background:var(--bg);z-index:1;border-bottom:1px solid var(--line)}
+#estimates .est-tools .actions{margin:0}
+#estimates .est-tools [data-doc=back]{flex:0 1 24%}
+.est-tools .actions button{font-size:15px}
+#estimates .est-total{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin-top:8px;gap:6px;color:var(--muted);font-size:14px}
+#estimates .est-total strong{color:var(--result);font-size:19px}
+#estimates #est-message{margin:6px 0 0;font-size:14px}
+.est-list{display:grid;gap:10px;margin-top:15px}
+#estimates .est-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin:0;text-align:left}
+.est-row span,.est-row small{grid-column:1/-1;color:var(--muted);font-size:13px}
+.est-row b{color:var(--result)}
+#estimate-form,#estimate-form fieldset{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#estimate-form fieldset{border:0;margin:0;padding:0}
+#estimate-form .section-head{margin:10px 0 0}
+#estimate-form input,#estimate-form textarea,#estimate-form select{min-width:0;max-width:100%;width:100%;scroll-margin-block:150px;color:var(--ink);font-size:16px;padding:10px}
+#estimate-form label{min-width:0;align-content:start}
+#estimate-form textarea{font-family:inherit;background:#111418;border:1px solid #59616a;border-radius:4px;resize:vertical;min-height:48px;line-height:1.45}
+#estimate-form fieldset[disabled] :is(input,textarea,select){opacity:1;-webkit-text-fill-color:var(--ink)}
+.est-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}
+.est-wide{grid-column:1/-1}
+#estimates .est-line{margin:0;scroll-margin-top:155px;min-width:0}
+#estimates .est-line+.est-line{margin-top:10px}
+.est-line summary{cursor:pointer;min-height:44px;line-height:1.5;padding:10px 0}
+.est-line summary b{float:right;color:var(--result);margin-left:8px}
+.est-line .est-grid{margin:10px 0 14px}
+.est-line .actions button{font-size:14px;padding-inline:3px}
+.est-line [data-doc=remove]{color:var(--warn)}
+.est-amount{display:grid;text-align:right;gap:6px}
+.est-amount small{color:var(--muted)}
+.est-amount strong{line-height:48px;font-size:19px}
+#estimates .est-results{margin-top:14px}
+.est-tax{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.est-tax :nth-child(even){text-align:right}
+#est-document .out-view-bar{grid-template-columns:auto 1fr auto;gap:4px;padding:6px 5px}
+#est-document .out-view-bar span{font-size:12px;text-align:center;color:var(--muted)}
+#est-document .out-view-bar button{padding:7px;font-size:14px}
+#est-document .est-output{display:flex;gap:4px}
+#est-document .est-output button.primary{color:#12171c;background:var(--accent)}
+@media(max-width:365px){#est-document .out-view-bar span{display:none}#est-document .est-output{justify-self:end}}
+@media(min-width:620px){.est-tax{grid-template-columns:.6fr 1fr 1fr 1fr}.est-tax span{text-align:right}}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.14</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.15</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
 </script><script>(()=>{'use strict';const modules={"dist/calc.js":function(require,module,exports){
 "use strict";
@@ -797,6 +841,259 @@ exports.Decimal = Decimal;
 exports.D = Decimal.from;
 
 },
+"dist/document-store.js":function(require,module,exports){
+"use strict";
+// Document records have their own lifetime. Opening this database never opens,
+// upgrades or writes the project workspace. No storage fallback on failure.
+const {canonical} = require("./storage-validation.js");
+const conflict = "別の画面で書類が更新されています。保存済みの一覧から開き直してください。";
+const duplicate = "この見積番号は発行済みです。別の番号で発行してください。";
+const table = "documents";
+
+function connect() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open("tcs-output", 1);
+        request.onupgradeneeded = () => {
+            const store = request.result.createObjectStore(table,{keyPath:"id"});
+            store.createIndex("issuedKey","issuedKey",{unique:true});
+        };
+        let blocked = false;
+        request.onblocked = () => {
+            blocked = true;
+            reject(Error("他の画面を閉じてから書類を開き直してください。"));
+        };
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+            const db = request.result;
+            if (blocked) return db.close();
+            db.onversionchange = () => db.close();
+            resolve(db);
+        };
+    });
+}
+async function transaction(mode, start) {
+    const db = await connect();
+    try {
+        return await new Promise((resolve,reject) => {
+            const tx = db.transaction(table, mode);
+            const store = tx.objectStore(table);
+            let result, failure;
+            tx.oncomplete = () => resolve(result);
+            tx.onabort = () => {
+                const error = failure || tx.error;
+                reject(error?.name==="ConstraintError" ? Error(duplicate) : error || Error("書類を保存できませんでした。"));
+            };
+            start(store, (request, handle) => {
+                request.onsuccess = () => {
+                    try { result = handle(request.result); }
+                    catch (error) { failure=error; tx.abort(); }
+                };
+            });
+        });
+    } finally { db.close(); }
+}
+function documents(codec, trial) {
+    const memory = trial ? new Map() : null;
+    function same(current, prior) {
+        if (current !== undefined) codec.validate(current);
+        if (prior ? !current || canonical(current)!==canonical(prior) : current!==undefined)
+            throw Error(conflict);
+        return current;
+    }
+    async function list() {
+        const rows = memory ? structuredClone([...memory.values()]) :
+            await transaction("readonly",(store,read)=>read(store.getAll(), rows=>rows));
+        const found = [];
+        let invalid = 0;
+        for (const row of rows) {
+            if (row?.kind!==codec.kind) continue;
+            try { found.push(codec.validate(row)); } catch { invalid++; }
+        }
+        found.sort((a,b)=>b.modifiedAt.localeCompare(a.modifiedAt));
+        return {found,invalid};
+    }
+    async function current(prior) {
+        if (!prior) return;
+        if (memory) return same(memory.get(prior.id),prior);
+        return transaction("readonly",(store,read)=>read(store.get(prior.id), value=>same(value,prior)));
+    }
+    async function save(prior, next) {
+        // Clone before the first await. Both the comparison and the write
+        // happen in a single transaction, including the unique number check.
+        prior = structuredClone(prior);
+        next = codec.validate(structuredClone(next));
+        if (prior && (prior.id!==next.id || prior.status!=="draft") || next.revision!==(prior?.revision??0)+1)
+            throw Error(conflict);
+        if (memory) {
+            same(memory.get(next.id),prior);
+            if (next.issuedKey && [...memory.values()].some(x=>x.issuedKey===next.issuedKey))
+                throw Error(duplicate);
+            memory.set(next.id,next);
+            return structuredClone(next);
+        }
+        return transaction("readwrite",(store,read)=>read(store.get(next.id), value=>{
+            same(value,prior);
+            if (prior) store.put(next);
+            else store.add(next);
+            return next;
+        }));
+    }
+    return {list,current,save};
+}
+exports.documents = documents;
+
+},
+"dist/estimate.js":function(require,module,exports){
+"use strict";
+// Estimate v1 uses text for editable fields (even incomplete drafts), and
+// fortress-quote v1 for validated public prices before per-line deductions.
+const output = require("./output.js");
+const {D} = require("./decimal.js");
+const {canonical} = require("./storage-validation.js");
+
+const kind = "estimate";
+const header = {number:80, date:10, projectName:180, recipient:240, issuer:500, validity:120, notes:2000};
+const line = {name:240, specification:300, quantity:40, unit:40, unitPrice:40, discount:20};
+const rounding = ["floor","halfUp","ceil"];
+const categories = Object.keys(output.quoteTaxLabels);
+
+function check(ok, message="見積の保存形式を確認できません。", field) {
+    if (!ok) throw Object.assign(Error(message), {field});
+}
+function keys(obj, expected) {
+    check(obj && typeof obj === "object" && !Array.isArray(obj)
+        && Object.keys(obj).length === expected.length && expected.every(k => Object.hasOwn(obj,k)));
+}
+function fields(obj, limits, extra) {
+    keys(obj, [...Object.keys(limits), ...extra]);
+    for (const [name, max] of Object.entries(limits)) {
+        const s = obj[name];
+        check(typeof s === "string" && s.length <= max && !s.includes("\0") &&
+            (["notes","issuer","recipient"].includes(name) || !/[\r\n]/.test(s)), "入力形式・文字数を確認してください。", name);
+    }
+}
+function validDay(s) {
+    return /^\d{4}-\d\d-\d\d$/.test(s) && s >= "1900-01-01" &&
+        Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10) === s;
+}
+function validateInputs(input) {
+    fields(input, header, ["priceBasis","lineRounding","taxRounding","sourceRevision","lines"]);
+    check(!input.date || validDay(input.date), "実在する日付を入力してください。", "date");
+    check(input.sourceRevision===null || (Number.isSafeInteger(input.sourceRevision) && input.sourceRevision>=0));
+    check(["exclusive","inclusive"].includes(input.priceBasis));
+    check(rounding.includes(input.lineRounding) && rounding.includes(input.taxRounding));
+    check(Array.isArray(input.lines) && input.lines.length>0);
+    for (const row of input.lines) {
+        fields(row, line, ["taxCategory"]);
+        check(categories.includes(row.taxCategory));
+    }
+    return input;
+}
+function newLine() {
+    return {name:"", specification:"", quantity:"1", unit:"式", unitPrice:"", discount:"", taxCategory:"standard10"};
+}
+function blank(number, date) {
+    return {number,date,projectName:"",recipient:"",issuer:"",validity:"",notes:"",
+        priceBasis:"exclusive",lineRounding:"floor",taxRounding:"floor",sourceRevision:null,lines:[newLine()]};
+}
+function fromCalc(snapshot, {issuer,recipient,validity}, number) {
+    const q = output.readQuote(JSON.stringify(snapshot));
+    const input = validateInputs({...blank(number,output.quoteDate(q.createdAt)),
+        issuer,recipient,validity,projectName:q.projectName,sourceRevision:q.sourceRevision,
+        priceBasis:q.priceBasis,taxRounding:q.taxRounding,lineRounding:q.lineRounding ?? "floor",
+        lines:q.lines.map(l=>({name:l.name,specification:l.specification,
+            quantity:plain(l.quantity),unit:l.unit,unitPrice:plain(l.unitPrice),discount:"",taxCategory:l.taxCategory}))});
+    const copy = calculate(input);
+    check(canonical(copy.snapshot.lines)===canonical(q.lines) && canonical(copy.summary.taxBreakdown)===canonical(q.taxBreakdown),
+        "元の見積の行または金額を再現できません。");
+    return input;
+}
+function plain(n) {
+    return n.toLocaleString("en-US", {useGrouping:false,maximumFractionDigits:20});
+}
+// Do not let Number silently change an operator's decimal, including just
+// above a yen boundary. The exact multiply and rounding live in output.js.
+function numeric(text, integer, message, field) {
+    const s = text.trim();
+    check((integer ? /^\d+$/ : /^\d+(?:\.\d{1,20})?$/).test(s), message, field);
+    const n = Number(s);
+    check(Number.isFinite(n) && n<=Number.MAX_SAFE_INTEGER, message, field);
+    const [whole,frac=""] = s.split(".");
+    const decimal = D(n);
+    check(decimal.n*10n**BigInt(frac.length) === BigInt(whole+frac)*decimal.d, message, field);
+    return n;
+}
+function prices(r,i) {
+    const value = (name,label,integer=false)=>numeric(r[name],integer,
+        (i+1)+"行目の"+label+"を"+(integer?"整数円":"正確に扱える0以上の数値")+"で入力してください。", i+"."+name);
+    return {quantity:value("quantity","数量"),unitPrice:value("unitPrice","単価"),
+        discount:r.discount.trim()==="" ? 0 : value("discount","値引き",true)};
+}
+function lineAmount(input,i) {
+    const {quantity,unitPrice,discount}=prices(input.lines[i],i);
+    const amount=output.quoteLineAmount(quantity,unitPrice,input.lineRounding);
+    check(discount<=amount,"値引き額を確認してください。",i+".discount");
+    return amount-discount;
+}
+function calculate(input) {
+    validateInputs(input);
+    for (const [name,label] of [["projectName","工事名"],["number","見積番号"],["date","作成日"]])
+        check(input[name].trim(), label+"を入力してください。", name);
+    const discounts = [];
+    const rows = input.lines.map((r,i)=>{
+        const msg = (i+1)+"行目の";
+        check(r.name.trim(),msg+"品名を入力してください。",i+".name");
+        check(r.unit.trim(),msg+"単位を入力してください。",i+".unit");
+        const {quantity,unitPrice,discount}=prices(r,i);
+        discounts.push(discount);
+        return {name:r.name.trim(),specification:r.specification.trim(),unit:r.unit.trim(),quantity,unitPrice,taxCategory:r.taxCategory};
+    });
+    try {
+        const snapshot = output.quoteFromLines({documentId:input.number.trim(),
+            createdAt:input.date+"T00:00:00+09:00", sourceRevision:input.sourceRevision??0,
+            projectName:input.projectName.trim(),priceBasis:input.priceBasis,
+            lineRounding:input.lineRounding,taxRounding:input.taxRounding}, rows);
+        const {taxBreakdown,net,tax,gross} = output.adjustedQuote(snapshot,discounts);
+        const {issuer,recipient,validity,notes} = input;
+        return {snapshot,discounts,header:{issuer,recipient,validity,notes},summary:{taxBreakdown,net,tax,gross}};
+    } catch (error) {
+        if (error instanceof RangeError) throw Error("金額が大きすぎます。数量・単価を確認してください。");
+        throw error;
+    }
+}
+function render({snapshot,discounts,header}, format) {
+    if (format==="csv") return output.quoteCSV(snapshot,discounts);
+    check(format==="html");
+    return output.quoteHTML(snapshot,header,{discounts,notes:header.notes});
+}
+function validate(record) {
+    keys(record,["format","version","kind","id","revision","status","modifiedAt","inputs","original","issuedKey"]);
+    check(record.format==="tcs-document" && record.version===1 && record.kind===kind);
+    check(typeof record.id==="string" && /^[\w-]{1,100}$/.test(record.id));
+    check(Number.isSafeInteger(record.revision) && record.revision>=1);
+    check(typeof record.modifiedAt==="string" && Number.isFinite(Date.parse(record.modifiedAt))
+        && new Date(record.modifiedAt).toISOString()===record.modifiedAt);
+    validateInputs(record.inputs);
+    if (record.status==="issued") {
+        const rebuilt = calculate(record.inputs);
+        check(record.issuedKey===kind+":"+rebuilt.snapshot.documentId && canonical(record.original)===canonical(rebuilt),
+            "発行時の見積と再計算の結果が一致しません。原本の出力を停止しました。");
+    } else check(record.status==="draft" && record.original===null && record.issuedKey===null);
+    return record;
+}
+function prepare(id, prior, inputs, issue, now) {
+    if (prior) {
+        validate(prior);
+        check(prior.id===id && prior.status==="draft", "発行済みの見積は変更できません。複製してください。");
+    }
+    const original=issue ? calculate(inputs) : null;
+    return validate({format:"tcs-document",version:1,kind,id,revision:(prior?.revision??0)+1,
+        status:issue?"issued":"draft",modifiedAt:now,inputs:structuredClone(inputs),original,
+        issuedKey:issue ? kind+":"+original.snapshot.documentId : null});
+}
+module.exports = {kind,header,line,newLine,blank,fromCalc,calculate,lineAmount,render,validate,prepare};
+
+},
 "dist/index.js":function(require,module,exports){
 "use strict";
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
@@ -1035,6 +1332,42 @@ function readQuote(json) {
     return q;
 }
 function quoteJSON(q) { return JSON.stringify(readQuote(JSON.stringify(q)), null, 2); }
+// Standalone entry point. No simulated project or sales plan. Only the existing
+// v1 fields cross this boundary, even for a manually created estimate.
+function quoteLineAmount(quantity, unitPrice, lineRounding) {
+    if (!rounding.includes(lineRounding) || quantity < 0 || unitPrice < 0) throw Error('Invalid quote amount');
+    return round((0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(unitPrice)), lineRounding);
+}
+exports.quoteLineAmount = quoteLineAmount;
+function quoteFromLines(options, rows) {
+    const {documentId, createdAt, sourceRevision, projectName, priceBasis, lineRounding, taxRounding} = options;
+    const lines = rows.map(({name, specification, quantity, unit, unitPrice, taxCategory}) => {
+        const amount = quoteLineAmount(quantity, unitPrice, lineRounding);
+        return {name, specification, quantity, unit, unitPrice, amount, taxCategory};
+    });
+    return readQuote(JSON.stringify({format:'fortress-quote', version:1, documentId, createdAt, sourceRevision,
+        projectName, priceBasis, lineRounding, taxRounding, lines, ...totals(lines, priceBasis, taxRounding)}));
+}
+exports.quoteFromLines = quoteFromLines;
+
+// Never change quantity, unit price or the v1 snapshot to express a discount.
+// Deduct whole yen after rounding the line, then use the original tax rules.
+function adjustedQuote(snapshot, discounts) {
+    const q = readQuote(JSON.stringify(snapshot));
+    if (discounts === undefined) return q;
+    if (!Array.isArray(discounts) || discounts.length !== q.lines.length) throw Error('値引きの件数が一致しません。');
+    const lines = q.lines.map((line, i) => {
+        const discount = discounts[i];
+        if (!Number.isSafeInteger(discount) || discount < 0 || discount > line.amount)
+            throw Error((i+1)+'行目の値引きは明細金額以内の整数円で入力してください。');
+        return {...line, amount:line.amount - discount};
+    });
+    // Presentation only. Do not label a discounted amount as a v1 snapshot.
+    return {projectName:q.projectName, documentId:q.documentId, createdAt:q.createdAt, priceBasis:q.priceBasis,
+        lineRounding:q.lineRounding, lines, ...totals(lines, q.priceBasis, q.taxRounding)};
+}
+exports.adjustedQuote = adjustedQuote;
+
 // Text fields are formula-injection guarded; numeric fields are emitted as numbers.
 const cell = (v) => {
     if (typeof v === 'number')
@@ -1042,22 +1375,30 @@ const cell = (v) => {
     const safe = /^[\s\uFEFF\u200B]*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(v) ? "'" + v : v;
     return '"' + safe.replaceAll('"', '""') + '"';
 };
-function quoteCSV(snapshot) {
-    const q = readQuote(JSON.stringify(snapshot));
+function quoteCSV(snapshot, discounts) {
+    const q = adjustedQuote(snapshot, discounts);
     const rows = [['現場名', '品目', '仕様', '数量', '単位', '施工単価', '金額', '税区分', '価格区分']];
     const basis = q.priceBasis === 'exclusive' ? '税抜' : '税込';
-    for (const l of q.lines)
-        rows.push([q.projectName, l.name, l.specification, l.quantity, l.unit, l.unitPrice, l.amount, taxLabel[l.taxCategory], basis]);
+    const showDiscount = discounts?.some(n => n > 0);
+    if (showDiscount) rows[0].splice(6, 1, '値引き（円）', '値引後金額');
+    q.lines.forEach((l,i) => {
+        rows.push([q.projectName, l.name, l.specification, l.quantity, l.unit, l.unitPrice,
+            ...(showDiscount ? [discounts[i]] : []), l.amount, taxLabel[l.taxCategory], basis]);
+    });
     return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 function quoteSummaryCSV(snapshot) { const q = readQuote(JSON.stringify(snapshot)); const rows = [['現場名', '区分', '税抜金額', '消費税額', '税込金額'], ...q.taxBreakdown.map(t => [q.projectName, taxLabel[t.category], t.net, t.tax, t.gross]), [q.projectName, '合計', q.net, q.tax, q.gross]]; return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'; }
 const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const fmt = (n) => n.toLocaleString('ja-JP', { maximumFractionDigits: 20 });
 /** Print-ready HTML, no scripts, external resources or private information. Browser PDF printing is optional. */
-function quoteHTML(snapshot, header = {}) {
-    const q = readQuote(JSON.stringify(snapshot));
+function quoteHTML(snapshot, header = {}, adjustments) {
+    const discounts = adjustments?.discounts;
+    const q = adjustedQuote(snapshot, discounts);
     const trim = v => typeof v === 'string' ? v.trim() : '';
+    const memo = trim(adjustments?.notes);
+    const notes = memo ? '<h2>備考</h2><div style="white-space:pre-wrap">'+esc(memo)+'</div>\n' : '';
     const recipient = trim(header.recipient), issuer = trim(header.issuer), validity = trim(header.validity);
+    const party = value => adjustments ? esc(value).replace(/\r?\n/g, '<br>') : esc(value);
     const title = recipient && issuer ? '御見積書' : '見積明細';
     // A single set of cells for the phone layout and the printed tables.
     const table = (kind, labels, numeric, values) => {
@@ -1067,8 +1408,10 @@ function quoteHTML(snapshot, header = {}) {
             `<td data-label="${labels[i]}"${col(i)}>${esc(value)}</td>`).join('') + '</tr>').join('');
         return `<table class="${kind}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
     };
-    const items = table('items', ['品目','仕様','数量','単位','単価','金額','税区分'], [2,4,5],
-        q.lines.map(l => [l.name,l.specification,fmt(l.quantity),l.unit,fmt(l.unitPrice),fmt(l.amount),taxLabel[l.taxCategory]]));
+    const showDiscount = discounts?.some(n => n > 0);
+    const items = table('items', ['品目','仕様','数量','単位','単価',showDiscount?'値引後金額':'金額','税区分'], [2,4,5],
+        q.lines.map((l,i) => [l.name,l.specification,fmt(l.quantity),l.unit,fmt(l.unitPrice),
+            fmt(l.amount)+(discounts?.[i]?' （値引き '+fmt(discounts[i])+'円）':''),taxLabel[l.taxCategory]]));
     const taxes = table('taxes', ['税区分','税抜金額','消費税','税込金額'], [1,2,3],
         q.taxBreakdown.map(t => [taxLabel[t.category],fmt(t.net),fmt(t.tax),fmt(t.gross)]));
     return `<!doctype html><html lang="ja"><head><meta charset="utf-8">
@@ -1139,13 +1482,13 @@ footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3
  .sum{line-height:1.9}.sum b{font-size:17px}
 }
 </style></head><body><main>
-<div class="top"><div><small>TC's System / Fortress Core</small><h1>${title}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:''}<div>${esc(q.projectName)}</div></div>
-<div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:''}<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div>
+<div class="top"><div><small>TC's System / Fortress Core</small><h1>${title}</h1>${recipient?`<div><strong>${party(recipient)}</strong></div>`:''}<div>${esc(q.projectName)}</div></div>
+<div class="meta">${issuer?`<strong>${party(issuer)}</strong><br>`:''}<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div>
 <div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div>
 <h2>施工明細（${q.priceBasis === 'exclusive'?'税抜':'税込'}・円）</h2>${items}
 <section class="summary"><h2>税区分別集計（円）</h2>${taxes}
 <div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div></section>
-<footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer>
+${notes}<footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer>
 </main></body></html>`;
 }
 /** Independent quantity export: no prices, material settings or tax attributes required. */
@@ -1771,6 +2114,366 @@ function aggregateProject(project, groups, counters) {
 }
 
 },
+"web/estimates.js":function(require,module,exports){
+"use strict";
+const estimate = require("../dist/estimate.js");
+const {documents} = require("../dist/document-store.js");
+const {quoteDate, quoteTaxLabels} = require("../dist/output.js");
+const {canonical} = require("../dist/storage-validation.js");
+
+const $ = id => document.getElementById(id);
+const taxes = Object.entries(quoteTaxLabels);
+const basis = [["exclusive","税抜"],["inclusive","税込"]];
+const money = n => "¥"+n.toLocaleString("ja-JP");
+
+function estimates({trial,makeId,escape,select,rounding,download,preview}) {
+    const store = documents(estimate,trial);
+    const notice = trial ? "試用中のため再読み込みで見積は消えます。" :
+        "このブラウザだけに保存します。現場のバックアップには含まれません。";
+    let onCopySaved=null, prior=null, input=null, id=null, baseline="", pending=false, origin="", returnY=0;
+    const issued = () => prior?.status==="issued";
+    const active = () => !!$("estimate-form");
+    const dirty = () => active() && !issued() && canonical(input)!==baseline;
+    const today = () => quoteDate(new Date().toISOString());
+    const number = () => "Q-"+today().replaceAll("-","")+"-"+makeId().slice(0,8).toUpperCase();
+    const action = (key,label,attrs="")=>`<button type="button" data-doc="${key}" ${attrs}>${label}</button>`;
+
+    function entry() {
+        return `<section class="panel est-entry"><h2>見積書</h2>
+          <div class="actions">${action("new","＋ 新規見積",'class="primary"')}${action("list","保存した見積")}</div>
+          <p class="note">現場やマスターの登録なしで作成できます。</p>
+          <p id="est-error" class="note warning" role="alert" hidden></p></section>`;
+    }
+    function openHost() {
+        if ($("estimates").hidden) returnY=window.scrollY;
+        $("out-standard").hidden=true;
+        $("estimates").hidden=false;
+    }
+    function home() {
+        $("estimates").replaceChildren();
+        $("estimates").hidden=true;
+        $("out-standard").hidden=false;
+        prior=input=id=null;
+        window.scrollTo(0,returnY);
+    }
+    function message(text,warning=false) {
+        const box=$("est-message") || $("est-error");
+        if(!box)return;
+        box.hidden=!text;
+        box.textContent=text;
+        box.classList.toggle("warning",warning);
+        if(warning)box.scrollIntoView({block:"nearest"});
+    }
+    function statusBox(){
+        return '<p id="est-message" class="note" role="status" hidden></p>';
+    }
+    function leave() {
+        return !dirty() || window.confirm("この見積の未保存の変更を破棄しますか？");
+    }
+    window.addEventListener("beforeunload",ev=>{
+        if(dirty() || pending){ev.preventDefault();ev.returnValue=true;}
+    });
+    function item(record) {
+        const d=record.inputs;
+        let amount="入力途中";
+        try { amount=money((record.original || estimate.calculate(d)).summary.gross); }
+        catch { /* Incomplete drafts may be reopened and corrected. */ }
+        return `<button type="button" class="panel est-row" data-doc="open" data-id="${escape(record.id)}">
+           <span>${record.status==="issued"?"発行済み":"下書き"}　${escape(d.date)}　${escape(d.number)}</span>
+           <strong>${escape(d.projectName || "工事名未入力")}</strong>
+           <b>${amount}</b><small>${escape(d.recipient || "宛先未入力")}</small></button>`;
+    }
+    let records=[];
+    async function list(){
+        const {found,invalid}=await store.list();
+        openHost();
+        records=found;
+        prior=input=id=null;
+        $("estimates").innerHTML=`<div class="section-head"><h2>保存した見積</h2>${action("back","出力へ")}</div>
+          <div class="actions">${action("new","＋ 新規見積",'class="primary"')}${action("list","一覧を更新")}</div>
+          <p class="note">${notice}</p>${statusBox()}
+          <div class="est-list">${found.map(item).join("") || '<p class="muted">開ける見積はありません。</p>'}</div>`;
+        if(invalid)message(invalid+"件の保存内容を検証できないため、編集と出力を停止しました。",true);
+        window.scrollTo(0,0);
+    }
+    function field(object,key,label,options={}) {
+        const {type="text",wide=false,numeric=false,choices}=options;
+        const value=object[key], limit=(object===input?estimate.header:estimate.line)[key];
+        const attrs=`name="${key}" maxlength="${limit}" autocomplete="off"`;
+        let control;
+        if(choices)control=select(key,choices,value);
+        else if(type==="textarea")control=`<textarea ${attrs} rows="${key==="notes"?3:2}">\n${escape(value)}</textarea>`;
+        else control=`<input ${attrs} type="${type}" value="${escape(value)}" ${numeric?'inputmode="decimal"':""} ${type==="date"?'min="1900-01-01" max="9999-12-31"':""}>`;
+        return `<label class="${wide?"est-wide":""}">${label}${control}</label>`;
+    }
+    function row(r,i,expanded) {
+        const control=(key,label,disabled=false)=>action(key,label,disabled?"disabled":"");
+        return `<details class="panel est-line" data-row="${i}" ${expanded?"open":""}>
+          <summary><span>${i+1}. <strong>${escape(r.name || "品名を入力")}</strong></span><b></b></summary>
+          <div class="est-grid">
+          ${field(r,"name","品名",{wide:true})}
+          ${field(r,"specification","仕様（任意）",{wide:true})}
+          ${field(r,"quantity","数量",{numeric:true})}${field(r,"unit","単位")}
+          ${field(r,"unitPrice","単価（円）",{numeric:true})}${field(r,"discount","値引き（円・任意）",{numeric:true})}
+          ${field(r,"taxCategory","税区分",{choices:taxes})}<div class="est-amount"><small>値引き後</small><strong></strong></div>
+          </div>
+          <div class="actions">${control("up","↑ 上へ",i===0)}${control("down","↓ 下へ",i===input.lines.length-1)}${control("remove","削除")}</div>
+        </details>`;
+    }
+    function drawRows(expanded) {
+        $("est-lines").innerHTML=input.lines.map((r,i)=>row(r,i,expanded.has(r))).join("");
+    }
+    function edit(documentId,data,saved=null,source="") {
+        openHost();
+        prior=saved;
+        id=documentId;
+        input=structuredClone(data);
+        origin=source;
+        onCopySaved=null;
+        baseline=saved || !source ? canonical(input) : "";
+        const locked=issued();
+        const fromCalc=input.sourceRevision!==null;
+        const title=locked?"発行済みの見積":saved?"見積を編集":source==="copy"?"見積を複製":"見積を作成";
+        $("estimates").innerHTML=`<div class="section-head"><h2>${title}</h2><span class="mono">ESTIMATE</span></div>
+          <div class="est-tools">
+            <div class="actions">${action("back",saved?"一覧へ":"戻る")}
+            ${locked?action("copy","複製して編集"):action("save","下書き保存")}
+            ${action("preview",locked?"原本を見る":"プレビュー",'class="primary"')}</div>
+            <div class="est-total"><span id="est-state"></span><strong id="est-gross"></strong></div>${statusBox()}
+          </div>
+          <p class="note">${locked?"発行時の内容を保持しています。変更するときは複製してください。":
+            fromCalc?"材料・費用からコピーした見積です。ここでの変更は元の現場に反映されません。":"明細は自由に入力できます。下書きは入力途中でも保存できます。"}</p>
+          <form id="estimate-form" class="form" novalidate>
+            <fieldset ${locked?"disabled":""}>
+              <div class="panel est-grid">
+                ${field(input,"projectName","工事名",{wide:true})}
+                ${field(input,"recipient","宛先・敬称",{wide:true,type:"textarea"})}
+                ${field(input,"issuer","自社名・住所・連絡先",{wide:true,type:"textarea"})}
+                ${field(input,"number","見積番号",{wide:true}) }${field(input,"date","作成日",{type:"date"})}
+                ${field(input,"validity","有効期限（任意）") }${field(input,"priceBasis","単価・値引きの区分",{choices:basis,wide:true})}
+                ${field(input,"lineRounding","明細の端数",{choices:rounding})}${field(input,"taxRounding","消費税の端数",{choices:rounding})}
+              </div>
+              <div class="section-head"><h2>明細</h2><span class="muted" id="est-count"></span></div>
+              <div id="est-lines"></div>
+              ${locked?"":'<div class="actions">'+action("add","＋ 明細を追加")+'</div>'}
+              <p class="note">数量×単価の端数を処理し、値引き後の金額を税区分ごとに集計します。</p>
+              ${field(input,"notes","備考（見積書に表示）",{wide:true,type:"textarea"})}
+            </fieldset>
+          </form>
+          <section class="panel est-results">
+            <h2>見積合計</h2><div id="est-summary"></div>
+            <div class="actions">${action("preview",locked?"原本を見る":"プレビュー・発行",'class="primary"')}
+            ${action("csv","明細 CSV")}</div>
+            ${!locked?'<div class="actions" id="est-copy" '+(saved?'':'hidden')+'>'+action("copy","この見積を複製")+'</div>':""}
+            <p class="note">${notice} ファイルの保存・共有では発行は確定しません。</p>
+          </section><dialog id="est-document" aria-label="見積書のプレビュー"></dialog>`;
+        drawRows(new Set(input.lines.length===1 || !saved && !source?[input.lines[0]]:[]));
+        const form=$("estimate-form");
+        form.onsubmit=ev=>ev.preventDefault();
+        form.oninput=form.onchange=ev=>{
+            if(locked || pending)return;
+            const row=ev.target.closest("[data-row]");
+            const obj=row ? input.lines[Number(row.dataset.row)] : input;
+            if(!Object.hasOwn(obj,ev.target.name) || obj[ev.target.name]===ev.target.value)return;
+            obj[ev.target.name]=ev.target.value;
+            if(row)row.querySelector("summary strong").textContent=obj.name || "品名を入力";
+            message("");
+            refresh();
+        };
+        refresh();
+        window.scrollTo(0,0);
+    }
+    function refresh() {
+        const state=issued()?"発行済み":dirty()?"未保存":prior?"保存済み":"新規";
+        $("est-state").textContent=(trial?"試用 · ":"")+state;
+        $("est-count").textContent=input.lines.length+"件";
+        let result;
+        try {
+            result=prior?.original || estimate.calculate(input);
+            const {net,tax,gross,taxBreakdown}=result.summary;
+            $("est-gross").textContent="税込 "+money(gross);
+            $("est-summary").innerHTML=taxBreakdown.map(t=>`<div class="est-tax">
+                <strong>${quoteTaxLabels[t.category]}</strong>
+                <span>税抜 ${money(t.net)}</span><span>税 ${money(t.tax)}</span><b>税込 ${money(t.gross)}</b></div>`).join("")+
+                `<div class="est-total"><span>税抜 ${money(net)}　消費税 ${money(tax)}</span><strong>税込 ${money(gross)}</strong></div>`;
+        } catch (e) {
+            $("est-gross").textContent="合計 未算出";
+            $("est-summary").textContent=e.message;
+        }
+        $("est-lines").querySelectorAll("[data-row]").forEach((row,i)=>{
+            let amount = "—";
+            if(result) amount=money(result.snapshot.lines[i].amount-result.discounts[i]);
+            else {
+                // Missing header fields or another unfinished row must not
+                // hide the valid amounts. Never total an incomplete estimate.
+                try { amount=money(estimate.lineAmount(input,i)); } catch { /* Incomplete line. */ }
+            }
+            row.querySelector("summary b").textContent=amount;
+            row.querySelector(".est-amount strong").textContent=amount;
+        });
+    }
+    function modify(key,button) {
+        const rows=input.lines;
+        const open=new Set(Array.from($("est-lines").querySelectorAll("details[open]"),r=>rows[r.dataset.row]));
+        let pos=Number(button.closest("[data-row]")?.dataset.row);
+        if(key==="add") {
+            pos=rows.push(estimate.newLine())-1;
+        } else if(key==="remove") {
+            if(!window.confirm((pos+1)+"行目を削除しますか？"))return;
+            rows.splice(pos,1);
+            if(!rows.length)rows.push(estimate.newLine());
+            pos=Math.min(pos,rows.length-1);
+        } else {
+            const dest=pos+(key==="up"?-1:1);
+            if(!rows[dest])return;
+            [rows[pos],rows[dest]]=[rows[dest],rows[pos]];
+            pos=dest;
+        }
+        open.add(rows[pos]);
+        drawRows(open);
+        message("");refresh();
+        const row=$("est-lines").children[pos];
+        row.scrollIntoView({block:"start"});
+        if(key==="add")row.querySelector("input").focus({preventScroll:true});
+    }
+    function focusError(err){
+        if(!err.field || !active())return;
+        const [index,name]=err.field.split(".");
+        const parent=name?$("est-lines").children[Number(index)]:$("estimate-form");
+        if(name)parent.open=true;
+        const field=parent.querySelector('[name="'+(name||index)+'"]');
+        if(field){field.focus({preventScroll:true});field.scrollIntoView({block:"center"});}
+    }
+    function begin(snapshot,header,copied) {
+        const data=estimate.fromCalc(snapshot,header,number());
+        edit(makeId(),data,null,"calc");
+        onCopySaved=copied;
+    }
+    async function save(issue) {
+        const next=estimate.prepare(id,prior,input,issue,new Date().toISOString());
+        const saved=await store.save(prior,next);
+        prior=saved;
+        baseline=canonical(saved.inputs);
+        onCopySaved?.();
+        onCopySaved=null;
+        if(issue)edit(id,saved.inputs,saved);
+        else {
+            $("estimates").querySelector(".section-head h2").textContent="見積を編集";
+            $("estimates").querySelector('[data-doc=back]').textContent="一覧へ";
+            $("est-copy").hidden=false;
+            refresh();
+        }
+        message(trial?"試用中の記録です。再読み込みで消えます。":issue?"発行を確定し、原本を保存しました。":"この端末に下書きを保存しました。");
+    }
+    function fileName(ext) {
+        return input.number.trim().replace(/[^\p{L}\p{N}_-]/gu,"_")+"."+ext;
+    }
+    function shareItem(html) {
+        try {
+            const file=new File([html],"tc-"+fileName("html"),{type:"text/html"});
+            if(navigator.share && navigator.canShare?.({files:[file]}))return file;
+        } catch { /* Local file download remains available. */ }
+    }
+    function view(result,button) {
+        const data=estimate.render(result,"html"), doc=$("est-document");
+        preview({data},doc,button,bar=>{
+            const controls=document.createElement("div");
+            controls.className="est-output";
+            const item=shareItem(data);
+            controls.innerHTML=action("html","HTML保存")+(item?action("share","共有"):"")+
+                (issued()?"":action("issue",trial?"試用で確定":"発行確定",'class="primary"'));
+            bar.lastElementChild.remove();
+            bar.querySelector("span").textContent=issued()?"発行済み":"発行前";
+            bar.append(controls);
+            // Keep the displayed amount and the operation bound to the same
+            // inputs, including edits made while a preview is open.
+            const shown=canonical(result);
+            controls.onclick=e=>{
+                const b=e.target.closest("button");
+                if(!b || pending)return;
+                e.stopPropagation();
+                const key=b.dataset.doc;
+                if(key==="issue" && !window.confirm("見積番号 "+result.snapshot.documentId+"、税込 "+money(result.summary.gross)+
+                    " で発行を確定しますか？\n確定後の変更には複製が必要です。"))return;
+                doc.close();
+                run(async()=>{
+                    await store.current(prior);
+                    if(canonical(prior?.original || estimate.calculate(input))!==shown)
+                        throw Error("見積が変更されました。もう一度確認してください。");
+                    if(key==="issue")return save(true);
+                    if(key==="html")return download(data,fileName("html"),"text/html;charset=utf-8");
+                    try { await navigator.share({files:[item]}); }
+                    catch (error) {
+                        if(error.name!=="AbortError")throw Error("共有できません。プレビューからHTML保存をお試しください。");
+                    }
+                });
+            };
+        });
+    }
+    async function run(fn) {
+        if(pending)return;
+        pending=true;
+        const host=$("estimates");
+        try {
+            message("");
+            // Keep the dialog and focus usable. Only lock the form while a
+            // read/write is in flight. Never replace it after a failed write.
+            const task=fn();
+            if(task?.then){
+                const form=$("estimate-form");
+                if(form)form.inert=true;
+                host.setAttribute("aria-busy","true");
+                try { await task; }
+                finally { if(form)form.inert=false; }
+            }
+        } catch(e) {
+            message(e.name==="QuotaExceededError"?"端末の空き容量が足りません。入力は残っています。":e.message,true);
+            focusError(e);
+        } finally {
+            host.removeAttribute("aria-busy");
+            pending=false;
+        }
+    }
+    function click(button){
+        const key=button.dataset.doc;
+        const host=$("estimates");
+        if(!host || pending || $("est-document")?.open)return;
+        run(()=>{
+            if(key==="new")return edit(makeId(),estimate.blank(number(),today()));
+            if(key==="back"){
+                if(!leave())return;
+                if(prior || origin==="copy")return list();
+                return home();
+            }
+            if(key==="list")return list();
+            if(key==="open"){
+                const selected=records.find(r=>r.id===button.dataset.id);
+                if(!selected)throw Error("見積を選び直してください。");
+                return store.current(selected).then(()=>edit(selected.id,selected.inputs,selected));
+            }
+            if(!active())return;
+            if(key==="copy"){
+                if(dirty())throw Error("複製する前に下書きを保存してください。");
+                return store.current(prior).then(()=>edit(makeId(),
+                    {...structuredClone(input),number:number(),date:today()},null,"copy"));
+            }
+            if(key==="preview" || key==="csv"){
+                const result=prior?.original || estimate.calculate(input);
+                return store.current(prior).then(()=>{
+                    if(key==="preview")view(result,button);
+                    else download(estimate.render(result,"csv"),fileName("csv"),"text/csv;charset=utf-8");
+                });
+            }
+            if(issued())return;
+            if(key==="save")return save(false);
+            if(["add","remove","up","down"].includes(key))modify(key,button);
+        });
+    }
+    return {entry,begin,click,leave,active,get pending(){return pending;}};
+}
+exports.estimates=estimates;
+
+},
 "web/app.js":function(require,module,exports){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -1848,11 +2551,11 @@ function settingsScreen(record){
  const backup='<section class="panel"><h3>保存とバックアップ</h3><p class="note">'+
   (trial?'試用データはメモリ内のみ。再読み込みで消えます。復元は通常の保存環境で行ってください。':'このブラウザの端末内に保存しています。端末故障やデータ消去に備えて別の場所にも保管してください。')+
   '</p><p id="storage-size" class="muted" hidden></p><div class="actions"><button data-action="backup">JSONバックアップを出力</button></div>'+
-  '<p class="note">内部原価・履歴も含む復旧用ファイルです。社外への共有は避け、保存先でファイルを確認してください。</p>'+
+  '<p class="note">現場の内部原価・履歴も含む復旧用ファイルです。「保存した見積」の下書き・発行原本は含まれません。社外への共有は避け、保存先でファイルを確認してください。</p>'+
   '<div class="actions"><button data-action="reload">保存データを再読み込み</button></div></section>';
  const history=record?'<section class="panel"><h3>現場の編集履歴</h3><p>'+escape(record.current.project.name)+'</p><button data-action="history">履歴から復元</button></section>':'';
  const restore='<section class="panel"><h3>バックアップから復元</h3>'+
-  '<p class="note">全現場・削除済み現場・全履歴・マスターをまとめて復元します。選択時は検証だけを行い、外部に送信しません。</p>'+
+  '<p class="note">全現場・削除済み現場・全履歴・マスターをまとめて復元します。「保存した見積」は復元対象外です。選択時は検証だけを行い、外部に送信しません。</p>'+
   '<label>JSONファイルを選択<input id="restore-file" type="file" accept=".json,application/json"></label>'+
   '<div id="file-result" aria-live="polite"></div></section>';
  return '<div class="section-head"><h2>設定・データ</h2></div>'+backup+(trial?'':history+restore)+
@@ -1900,8 +2603,8 @@ function restorePreview(before,after,replace){
    index_js_1.canonical(h)!==index_js_1.canonical(next.history[i])));
  });
  const names=after.projects.slice(0,5).map(r=>escape(r.current.project.name)).join('、');
- const guard=replace?'<p class="note warning">全置換の警告：端末内の全データを置き換えます。部分的な追加はできません。<br>内容が変わる現場 '+changed.length+' 件（履歴を含む）<br>一覧から消える現場 '+missing.length+' 件</p>'+
-  '<button data-action="protect">1. 現在の全データをバックアップ</button><p id="copy-status" class="note"></p>'+
+ const guard=replace?'<p class="note warning">全置換の警告：端末内の全現場・履歴・マスターを置き換えます。「保存した見積」は変更しません。部分的な追加はできません。<br>内容が変わる現場 '+changed.length+' 件（履歴を含む）<br>一覧から消える現場 '+missing.length+' 件</p>'+
+  '<button data-action="protect">1. 全現場・履歴・マスターをバックアップ</button><p id="copy-status" class="note"></p>'+
   '<label class="ca-switch">2. 保存先でバックアップを確認しました<input type="checkbox" id="saved-copy" disabled></label>':
   '<p class="note">この端末の空の保存領域に復元します。</p>';
  return '<div id="restore-preview"><h3>復元前の確認</h3><p>fortress-core-backup · 版 1</p><p class="muted">端末内 → ファイル</p>'+
@@ -2035,7 +2738,7 @@ function render() {
     else if (view === 'takeoff') { main.innerHTML = tkScreen(p,s?.a); }
     else if (view === 'calc') { main.innerHTML = caScreen(p,s?.e); }
     else if (view === 'output') {
-        main.innerHTML=outScreen(p,s?.e);
+        main.innerHTML='<div id="out-standard">'+outScreen(p,s?.e)+'</div><div id="estimates" hidden></div>';
         if ($('out-form')) outRefresh(p,$('out-form'));
     }
     else if (view === 'projects') { main.innerHTML=projectList(workspace,activeId); }
@@ -2240,9 +2943,15 @@ function outLineFields(plan,e){
  return note+'<details class="out-options" data-out-lines><summary>明細の品目名・税区分</summary>'+
   '<p class="muted">品目名が空欄の場合は施工単価設定の名称を使います。</p>'+lines.join('')+'</details>';
 }
+// Copying the form into a saved document consumes those temporary settings.
+// Later changes in the old form still require the original discard guard.
+const savedEstimateSettings=new WeakMap();
+const estimates=require("./estimates.js").estimates({
+ trial,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
+});
 function outScreen(p,e){
- const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>';
- if(!p)return top+'<section class="panel empty"><p>先に現場を作成してください。</p><button class="primary" data-action="create">＋ 新規現場</button></section>';
+ const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry();
+ if(!p)return top+'<section class="panel empty"><p>数量や材料・費用から作る場合は、先に現場を作成してください。</p><button class="primary" data-action="create">＋ 新規現場</button></section>';
  const active=index_js_1.quantityCSV(p),takeoff=index_js_1.takeoffCSV(p);
  let html=top+'<section id="out-check" class="panel" hidden><p class="note warning" role="alert"></p><button data-action="out-reload">保存済みの内容を読み直す</button></section>'+
   '<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</p><div class="actions"><button data-view="calc">材料・費用へ</button></div></section><section class="panel"><h2>数量明細</h2><div class="actions"><button data-out="quantity" '+(active.status==='ok'?'':'disabled')+'>数量明細 CSV</button></div>'+(p.calc.mode==='manual'?'<div class="actions"><button data-out="takeoff" '+(takeoff.status==='ok'?'':'disabled')+'>数量拾い CSV</button></div>':'')+(active.status==='ok'?'':'<p class="note">確定した数量が必要です。</p>')+'</section>';
@@ -2253,7 +2962,7 @@ function outScreen(p,e){
  const fields='<label>消費税区分'+outSelect('out-tax',scopes,'original')+'</label>'+outLineFields(plan,e);
  const previous=lastQuote?.confirmed?'<p id="out-previous" class="note">前回の'+lastQuote.confirmed+' は保存を確認済みです。</p>':'';
  const reuse=lastQuote?.values?'<button type="button" data-out="reuse">前回の見積設定を使う</button>':'';
- return html+'<section class="panel"><h2>見積書</h2><form class="form" id="out-form">'+previous+reuse+fields+settings+'<div id="out-preview"></div><div class="actions"><button type="button" class="primary" data-out="html" disabled>見積書 HTML</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div><p id="out-status" class="note" role="status" hidden></p><div id="out-file" hidden></div>'+
+ return html+'<section class="panel"><h2>現場から見積</h2><form class="form" id="out-form">'+previous+reuse+fields+settings+'<div id="out-preview"></div><button type="button" data-out="edit" disabled>この内容を見積書にコピーして編集</button><div class="actions"><button type="button" class="primary" data-out="html" disabled>見積書 HTML</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div><p id="out-status" class="note" role="status" hidden></p><div id="out-file" hidden></div>'+
   '<p class="note">見積書 HTML はこの画面で確認してから共有・保存できます。保存した HTML を開くと印刷・PDF保存ができます。見積設定は元の施工単価や原価を変更しません。</p></form></section>';
 }
 function outDownload(data,extension,mime){
@@ -2314,7 +3023,7 @@ function outOfferFile(f,file){
   '「ファイルを共有」から端末に保存できます。':'共有に対応していない場合は「ファイルを保存」をお使いください。';
  box.hidden=false;
 }
-function outViewHTML(file,doc,show){
+function outViewHTML(file,doc,show,customize){
  if(doc.open)return;
  const y=window.scrollY;
  const bar=document.createElement('div'),frame=document.createElement('iframe');
@@ -2330,6 +3039,7 @@ function outViewHTML(file,doc,show){
   doc.close();
   outClick({file:share?'share':'save'});
  };
+ if(customize)customize(bar);
  frame.title='作成した見積書';
  frame.setAttribute('sandbox','');
  frame.srcdoc=file.data;
@@ -2468,7 +3178,7 @@ function outClick(d){
  if(!d.out&&!d.file&&!reload)return false;
  const p=current()?.current;
  if(view!=='output'||!p)return true;
- if(!trial&&(reload||d.file||['quantity','takeoff','html','quote'].includes(d.out))){
+ if(!trial&&(reload||d.file||['quantity','takeoff','html','quote','edit'].includes(d.out))){
   outChecked(d,p);
   return true;
  }
@@ -2493,6 +3203,14 @@ function outPerform(d){
    f.querySelector('[data-out=reuse]').remove();
    outTaxFields(f);
    outRefresh(p,f);
+   return true;
+  }
+  if(d.out==='edit'){
+   const r=outRefresh(p,f,makeId());
+   if(r.status!=='ok')throw Error(outMessage(r));
+   const fields=new Map(Array.from(f.querySelectorAll('input,select'),x=>[outFieldKey(x),x.value]));
+   estimates.begin(r.value,{recipient:caV(f,'out-recipient'),issuer:caV(f,'out-issuer'),validity:caV(f,'out-validity')},
+     ()=>savedEstimateSettings.set(f,fields));
    return true;
   }
   if(d.out!=='html'&&d.out!=='quote')return true;
@@ -2538,8 +3256,10 @@ function outChanged(form,previous){
  return false;
 }
 function outCanLeave(action,{unload=false}={}){
+ if(!estimates.leave())return false;
  const form=$('out-form');
  if(!form)return true;
+ if(savedEstimateSettings.has(form)&&!outChanged(form,savedEstimateSettings.get(form)))return true;
  // Only compare with an export made or explicitly reused on this form.
  const previous=!unload&&form.dataset.quoteApplied ? lastQuote?.values : null;
  if(!outChanged(form,previous))return true;
@@ -3560,7 +4280,9 @@ document.addEventListener('click', e => {
   }
   return;
  }
- if(busy)return;
+ if(busy||estimates.pending)return;
+ if(d.doc && view==='output'){estimates.click(b);return;}
+ if(d.action==='reload' && estimates.active() && !estimates.leave())return;
  if(d.action==='raw-copy'&&!workspace&&!trial){rawCopy(b);return;}
  if(d.view==='output'&&view==='output')return;
  if(d.view&&!outCanLeave('画面を移動'))return;

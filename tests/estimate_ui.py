@@ -1,0 +1,351 @@
+"""Offline device-sized tests of the bundled app and actual IndexedDB."""
+import copy
+import csv
+import io
+import json
+
+from playwright.sync_api import expect
+from quantity_ui import BrowserCase, HTML, URL
+from quote_ui import fixture
+from recovery_ui import file as backup_file
+
+
+class Estimates(BrowserCase):
+    def output(self, seed=None):
+        if seed:
+            self.state(seed)
+            self.page.reload()
+            self.ready()
+        self.page.tap("#nav [data-view=output]")
+        expect(self.page.locator("[data-doc=new]")).to_be_visible()
+
+    def act(self, key, page=None):
+        p = page or self.page
+        p.locator(f'[data-doc="{key}"]:visible').first.tap()
+        expect(p.locator("#estimates")).not_to_have_attribute("aria-busy", "true")
+
+    def field_in(self, key, row=None):
+        parent = "#estimate-form" if row is None else f'[data-row="{row}"]'
+        return self.page.locator(f'{parent} [name="{key}"]')
+
+    def fill(self, row=None, **values):
+        for k, v in values.items():
+            control = self.field_in(k, row)
+            if control.evaluate("el=>el.tagName==='SELECT'"):
+                control.select_option(v)
+            else:
+                control.fill(v)
+
+    def create(self):
+        self.act("new")
+        self.fill(projectName="外壁改修工事", recipient="見本工業 御中", issuer="施工店\n見本営業所",
+                  number="A-101", date="2026-12-01", validity="30日間", notes="材料支給\n既存撤去済み")
+        self.fill(0, name="打ち手間", specification="変成 10×10mm", quantity="120.5",
+                  unit="m", unitPrice="250", discount="125")
+
+    def preview(self, page=None):
+        p = page or self.page
+        self.act("preview", p)
+        expect(p.frame_locator("#est-document iframe").locator(".sum")).to_be_visible()
+        return p.get_attribute("#est-document iframe", "srcdoc")
+
+    def close(self):
+        self.page.tap("#est-document .out-view-bar > button:first-child")
+        expect(self.page.locator("#est-document")).to_be_hidden()
+
+    def issue(self):
+        html = self.preview()
+        self.act("issue")
+        expect(self.page.locator("#est-state")).to_have_text("発行済み")
+        return html
+
+    def download(self, key):
+        with self.page.expect_download() as file:
+            self.act(key)
+        return file.value.path().read_text(encoding="utf-8-sig")
+
+    def reopen(self):
+        self.page.reload()
+        self.ready()
+        self.output()
+        self.act("list")
+        self.act("open")
+
+    def test_standalone_draft_reopen_edit_issue_copy_and_reprint(self):
+        self.output()
+        self.create()
+        self.act("save")
+        self.reopen()
+        self.assertEqual(self.field_in("issuer").input_value(), "施工店\n見本営業所")
+        self.assertEqual(self.field_in("notes").input_value(), "材料支給\n既存撤去済み")
+        self.assertIn("33,000", self.page.inner_text("#est-gross"))
+        self.fill(0, quantity="121")
+        self.act("save")
+        self.reopen()
+        self.assertEqual(self.field_in("quantity", 0).input_value(), "121")
+        original = self.issue()
+        for text in ["A-101", "2026-12-01", "30日間", "見本工業 御中", "変成 10×10mm", "33,137", "既存撤去済み"]:
+            self.assertIn(text, original)
+        self.assertTrue(self.field_in("unitPrice", 0).is_disabled())
+        self.reopen()
+        self.assertEqual(self.preview(), original)
+        self.assertEqual(self.page.locator("[data-doc=issue]").count(), 0)
+        self.assertEqual(self.download("html"), original)
+        self.act("copy")
+        self.assertNotEqual(self.field_in("number").input_value(), "A-101")
+        self.fill(projectName="追加工事")
+        self.fill(0, quantity="3")
+        self.act("save")
+        self.act("back")
+        self.assertEqual(self.page.locator(".est-row").count(), 2)
+        self.page.locator(".est-row", has_text="発行済み").tap()
+        self.assertEqual(self.preview(), original)
+        self.close()
+        self.assertIsNone(self.state())
+
+    def test_partial_draft_validation_navigation_and_no_automatic_issue(self):
+        self.output()
+        self.act("new")
+        self.fill(0, name="空欄テスト", unitPrice="0")
+        self.assertIn("¥0", self.page.inner_text(".est-amount"))
+        self.act("save")
+        self.reopen()
+        self.act("preview")
+        self.assertIn("工事名", self.page.inner_text("#est-message"))
+        self.fill(projectName="確認用")
+        self.fill(0, discount="1")
+        self.act("preview")
+        self.assertIn("値引き", self.page.inner_text("#est-message"))
+        self.fill(0, discount="")
+        self.accept = False
+        self.page.tap("#nav [data-view=home]")
+        self.assertIn("未保存", self.dialogs[-1])
+        self.assertEqual(self.field_in("projectName").input_value(), "確認用")
+        self.preview()
+        self.act("issue")
+        self.assertIn("発行", self.dialogs[-1])
+        self.assertTrue(self.page.is_visible("#est-document"))
+        self.download("html")
+        self.assertIn("未保存", self.page.inner_text("#est-state"))
+        self.act("save")
+        self.reopen()
+        self.assertIn("保存済み", self.page.inner_text("#est-state"))
+        self.assertEqual(self.field_in("unitPrice", 0).input_value(), "0")
+
+    def test_reorder_delete_mixed_tax_csv_and_inclusive(self):
+        self.output()
+        self.create()
+        self.act("add")
+        self.fill(1, name="養生費", unit="式", unitPrice="101", taxCategory="reduced8")
+        self.act("add")
+        self.fill(2, name="不要な行", unitPrice="500")
+        self.page.tap('[data-row="2"] [data-doc=remove]')
+        self.page.tap('[data-row="1"] [data-doc=up]')
+        self.assertEqual(self.field_in("name", 0).input_value(), "養生費")
+        self.assertEqual(self.field_in("discount", 1).input_value(), "125")
+        self.assertIn("33,109", self.page.inner_text("#est-gross"))
+        self.fill(priceBasis="inclusive", taxRounding="ceil")
+        self.assertIn("30,101", self.page.inner_text("#est-gross"))
+        self.assertIn("消費税 ¥2,736", self.page.inner_text("#est-summary"))
+        self.act("save")
+        self.reopen()
+        exported = list(csv.reader(io.StringIO(self.download("csv"))))
+        self.assertEqual(exported[1][1:], ["養生費", "", "1", "式", "101", "0", "101", "8%", "税込"])
+        self.assertEqual(exported[2][1:], ["打ち手間", "変成 10×10mm", "120.5", "m", "250", "125", "30000", "10%", "税込"])
+        self.assertEqual(len(exported), 3)
+        self.page.tap('[data-row="0"] summary')
+        self.page.tap('[data-row="0"] [data-doc=down]')
+        self.assertEqual(self.field_in("name", 0).input_value(), "打ち手間")
+
+    def test_calc_copy_is_detached_even_after_source_and_master_change(self):
+        seed = fixture()
+        defaults = copy.deepcopy(seed["projects"][0]["current"]["calc"]["defaults"]["material"])
+        seed["masters"] = [dict(id="m1", name="検証用材料", kind="material", archived=False, defaults=defaults)]
+        self.output(seed)
+        self.page.tap("#out-form details:not([data-out-lines]) summary")
+        self.field("out-recipient").fill("見本先")
+        self.field("out-issuer").fill("試験用の発行者")
+        self.page.tap("[data-out=edit]")
+        expect(self.page.locator("#est-gross")).to_contain_text("58,300")
+        self.assertEqual(self.field_in("recipient").input_value(), "見本先")
+        self.assertEqual(self.field_in("specification", 0).input_value(), "5×10mm")
+        self.page.tap('[data-row="0"] summary')
+        self.fill(0, name="訂正項目", quantity="82", unitPrice="600")
+        self.fill(recipient="変更後の宛先", date="2026-12-02")
+        self.act("save")
+        original = self.issue()
+        exported = self.download("csv")
+        self.assertEqual(self.state(), seed)
+        self.assertEqual(len(self.dialogs), 1)
+        self.page.tap("#nav [data-view=home]")
+        self.assertEqual(len(self.dialogs), 1, "a copied and saved form must not ask twice")
+        for file in [original, exported]:
+            self.assertIn("訂正項目", file)
+            for token in ("123456", "123,456", "検証用材料", "private-material", "sourceKeys",
+                          "sourceRevision", "purchasePrice", "projectProfit", "原価", "粗利"):
+                self.assertNotIn(token, file)
+        changed = fixture()
+        changed["generation"] += 1
+        changed["projects"][0]["current"]["counters"][0]["lengthMm"] = 150000
+        changed["projects"][0]["current"]["sales"]["lines"][0]["unitPrice"] = 700
+        changed["masters"] = copy.deepcopy(seed["masters"])
+        changed["masters"][0]["defaults"]["purchasePrice"] = 56789
+        self.state(changed)
+        self.reopen()
+        self.assertEqual(self.preview(), original)
+        self.close()
+        self.assertEqual(self.download("csv"), exported)
+        self.assertEqual(self.state(), changed)
+
+    def test_copy_respects_existing_stale_project_check(self):
+        seed = fixture("manual")
+        self.output(seed)
+        changed = fixture("manual")
+        changed["projects"][0]["current"]["sales"]["lines"][0]["unitPrice"] = 999
+        self.state(changed)
+        self.page.tap("[data-out=edit]")
+        expect(self.page.locator("#out-check")).to_contain_text("別の画面")
+        self.assertFalse(self.page.is_visible("#estimate-form"))
+        self.page.tap("[data-action=out-reload]")
+        expect(self.page.locator("[data-out=edit]")).to_be_enabled()
+        self.page.tap("[data-out=edit]")
+        expect(self.field_in("unitPrice", 0)).to_have_value("999")
+
+    def test_stale_tab_cannot_issue_overwrite_or_download(self):
+        self.output()
+        self.create()
+        self.act("save")
+        other = self.page.context.new_page()
+        other.on("dialog", lambda dialog: dialog.accept())
+        other.on("pageerror", lambda e: self.errors.append(str(e)))
+        other.goto(URL)
+        other.tap("#nav [data-view=output]")
+        self.act("list", other)
+        self.act("open", other)
+        self.preview(other)
+        self.fill(0, unitPrice="400")
+        self.act("save")
+        downloads = []
+        other.on("download", lambda f: downloads.append(f.suggested_filename))
+        self.act("issue", other)
+        expect(other.locator("#est-message")).to_contain_text("別の画面")
+        for action in ("save", "preview", "csv"):
+            self.act(action, other)
+            expect(other.locator("#est-message")).to_contain_text("別の画面")
+        self.assertEqual(downloads, [])
+        self.reopen()
+        self.assertEqual(self.field_in("unitPrice", 0).input_value(), "400")
+
+    def test_duplicate_number_and_invalid_storage_do_not_replace_original(self):
+        self.output()
+        self.create()
+        original = self.issue()
+        self.act("copy")
+        self.fill(number="A-101")
+        self.preview()
+        self.act("issue")
+        expect(self.page.locator("#est-message")).to_contain_text("発行済み")
+        self.act("back")
+        self.assertEqual(self.page.locator(".est-row").count(), 1)
+        self.act("open")
+        self.assertEqual(self.preview(), original)
+        self.close()
+        self.page.evaluate("""() => new Promise((resolve,reject)=>{
+          const db=indexedDB.open("tcs-output");
+          db.onsuccess=()=>{
+            const tx=db.result.transaction("documents","readwrite");
+            const store=tx.objectStore("documents"), req=store.getAll();
+            req.onsuccess=()=>{const bad=req.result[0];bad.original.summary.gross++;store.put(bad)};
+            tx.oncomplete=()=>{db.result.close();resolve()};
+            tx.onabort=()=>reject(tx.error);
+          }
+        })""")
+        self.act("preview")
+        self.assertIn("再計算", self.page.inner_text("#est-message"))
+        self.act("back")
+        self.assertEqual(self.page.locator(".est-row").count(), 0)
+        self.assertIn("検証できない", self.page.inner_text("#est-message"))
+
+    def test_storage_failure_preserves_user_input_and_does_not_report_saved(self):
+        self.output()
+        self.create()
+        self.page.evaluate("""() => {
+            window.saveAdd = IDBObjectStore.prototype.add;
+            IDBObjectStore.prototype.add = function(){
+                throw new DOMException("simulated","QuotaExceededError")
+            };
+        }""")
+        self.act("save")
+        self.assertIn("空き容量", self.page.inner_text("#est-message"))
+        self.assertEqual(self.field_in("projectName").input_value(), "外壁改修工事")
+        self.assertEqual(self.page.inner_text("#est-state"), "未保存")
+        self.page.evaluate("() => {IDBObjectStore.prototype.add = window.saveAdd;}")
+        self.act("save")
+        self.reopen()
+        self.assertIn("33,000", self.page.inner_text("#est-gross"))
+
+    def test_phone_tablet_editor_preview_scroll_share_then_back(self):
+        self.output()
+        self.create()
+        self.page.evaluate("""() => {
+            window.shared=[];
+            Object.defineProperty(navigator, 'canShare', {value: () => true});
+            Object.defineProperty(navigator, 'share', {value: async ({files}) => shared.push(await files[0].text())});
+        }""")
+        self.fill(notes="備考<>&" * 99)
+        for width, height in ((320, 690), (393, 852), (820, 1100)):
+            self.page.set_viewport_size(dict(width=width, height=height))
+            self.page.evaluate("window.scrollTo(0,document.body.scrollHeight)")
+            self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+            preview = self.preview()
+            self.assertEqual(self.page.evaluate("shared"), [])
+            frame = self.page.frame_locator("#est-document iframe")
+            frame.locator("footer").scroll_into_view_if_needed()
+            self.assertTrue(frame.locator("body").evaluate("e=>e.scrollWidth<=e.ownerDocument.documentElement.clientWidth"))
+            self.assertTrue(self.page.locator(".out-view-bar").evaluate("e=>e.scrollWidth<=e.clientWidth"))
+            self.close()
+            self.assertTrue(self.page.locator("#nav").evaluate("e=>Math.abs(e.getBoundingClientRect().bottom-innerHeight)<2"))
+        self.preview()
+        self.act("share")
+        self.page.wait_for_function("shared.length===1")
+        self.assertEqual(self.page.evaluate("shared[0]"), preview)
+        self.assertIn("未保存", self.page.inner_text("#est-state"))
+
+    def test_existing_backup_and_restore_leave_estimates_alone(self):
+        seed = fixture()
+        self.output(seed)
+        self.create()
+        original = self.issue()
+        self.click("#settings")
+        self.assertIn("発行原本は含まれません", self.page.inner_text("#main"))
+        self.page.set_input_files("#restore-file", backup_file(fixture("manual")))
+        self.page.wait_for_selector("#restore-preview")
+        with self.page.expect_download() as file:
+            self.click("[data-action=protect]")
+        self.assertEqual(json.loads(file.value.path().read_text())["workspace"], seed)
+        self.page.check("#saved-copy")
+        self.click("[data-action=import]")
+        self.assertEqual(self.state()["projects"][0]["current"]["calc"]["mode"], "manual")
+        self.reopen()
+        self.assertEqual(self.preview(), original)
+
+    def test_trial_mode_never_reads_or_writes_live_estimates(self):
+        self.output()
+        self.create()
+        self.act("save")
+        self.page.route(URL+"?demo", lambda route: route.fulfill(body=HTML, content_type="text/html; charset=utf-8"))
+        self.page.goto(URL+"?demo")
+        self.page.wait_for_selector("#status[data-state=demo]")
+        self.page.tap("#nav [data-view=output]")
+        self.act("list")
+        self.assertEqual(self.page.locator(".est-row").count(), 0)
+        self.act("new")
+        self.fill(projectName="試用専用")
+        self.act("save")
+        self.assertIn("試用", self.page.inner_text("#est-state"))
+        self.page.goto(URL)
+        self.ready()
+        self.output()
+        self.act("list")
+        self.assertEqual(self.page.locator(".est-row").count(), 1)
+        self.assertNotIn("試用専用", self.page.inner_text("#estimates"))
