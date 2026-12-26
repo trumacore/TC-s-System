@@ -74,15 +74,15 @@ function settingsScreen(record){
  const backup='<section class="panel"><h3>保存とバックアップ</h3><p class="note">'+
   (trial?'試用データはメモリ内のみ。再読み込みで消えます。復元は通常の保存環境で行ってください。':'このブラウザの端末内に保存しています。端末故障やデータ消去に備えて別の場所にも保管してください。')+
   '</p><p id="storage-size" class="muted" hidden></p><div class="actions"><button data-action="backup">JSONバックアップを出力</button></div>'+
-  '<p class="note">現場の内部原価・履歴も含む復旧用ファイルです。「保存した見積」の下書き・発行原本は含まれません。社外への共有は避け、保存先でファイルを確認してください。</p>'+
+  '<p class="note">現場の内部原価・履歴も含む復旧用ファイルです。「保存した見積」の下書き・発行原本は含まれません。自社情報・印影・取引先も対象外です。社外への共有は避け、保存先でファイルを確認してください。</p>'+
   '<div class="actions"><button data-action="reload">保存データを再読み込み</button></div></section>';
  const history=record?'<section class="panel"><h3>現場の編集履歴</h3><p>'+escape(record.current.project.name)+'</p><button data-action="history">履歴から復元</button></section>':'';
  const restore='<section class="panel"><h3>バックアップから復元</h3>'+
-  '<p class="note">全現場・削除済み現場・全履歴・マスターをまとめて復元します。「保存した見積」は復元対象外です。選択時は検証だけを行い、外部に送信しません。</p>'+
+  '<p class="note">全現場・削除済み現場・全履歴・マスターをまとめて復元します。「保存した見積」は復元対象外です。自社情報・印影・取引先も変わりません。選択時は検証だけを行い、外部に送信しません。</p>'+
   '<label>JSONファイルを選択<input id="restore-file" type="file" accept=".json,application/json"></label>'+
   '<div id="file-result" aria-live="polite"></div></section>';
- return '<div class="section-head"><h2>設定・データ</h2></div>'+backup+(trial?'':history+restore)+
-  '<section class="panel"><h3>今後の拡張</h3><p class="note">事業者・取引先管理、ユーザー認証、Input、クラウド同期は未実装。</p></section>'+
+ return '<div class="section-head"><h2>設定・データ</h2></div>'+estimates.master.settings()+backup+(trial?'':history+restore)+
+  '<section class="panel"><h3>今後の拡張</h3><p class="note">ユーザー認証、Input、クラウド同期は未実装。</p></section>'+
   '<div class="actions"><button data-view="home">ホームに戻る</button></div>';
 }
 async function storageHint(el){
@@ -262,7 +262,7 @@ function render() {
     else if (view === 'calc') { main.innerHTML = caScreen(p,s?.e); }
     else if (view === 'output') {
         main.innerHTML='<div id="out-standard">'+outScreen(p,s?.e)+'</div><div id="estimates" hidden></div>';
-        if ($('out-form')) outRefresh(p,$('out-form'));
+        if ($('out-form')){outRefresh(p,$('out-form'));estimates.populate($('out-form'));}
     }
     else if (view === 'projects') { main.innerHTML=projectList(workspace,activeId); }
     else if (view === 'create' || view === 'rename') {
@@ -294,7 +294,7 @@ function render() {
         $('nav').inert=true;$('settings').inert=true;$('app-update').inert=true;
     }else{$('nav').inert=false;$('settings').inert=false;$('app-update').inert=false;}
     if (busy)
-        main.querySelectorAll('button,input,select').forEach(x => x.disabled = true);
+        main.querySelectorAll('button,input,select,textarea').forEach(x => x.disabled = true);
 }
 // Only the HTML is fetched again. No persistent storage or cache deletion.
 function appVersion(html){
@@ -382,6 +382,9 @@ const outTax=Object.entries(index_js_1.quoteTaxLabels);
 const outRound=[['floor','切り捨て'],['halfUp','四捨五入'],['ceil','切り上げ']];
 // Local to this tab and this exact project snapshot. Never part of the backup.
 let lastQuote=null;
+// The read-only CSV preview is in the form but never an editable setting.
+const outFields=form=>form.querySelectorAll('input,select,textarea[name]');
+const outValues=form=>new Map(Array.from(outFields(form),field=>[outFieldKey(field),field.value]));
 function outFieldKey(field){
  const row=field.closest('[data-out-id]');
  return row ? field.tagName+':'+row.dataset.outId : field.name;
@@ -481,11 +484,15 @@ function outScreen(p,e){
  const plan=p.sales?.mode===p.calc.mode?p.sales:null;
  if(!plan||!plan.lines.length)return html+'<section class="panel"><h2>見積書</h2><p class="note">材料・費用で施工単価を設定してください。</p><div class="actions"><button class="primary" data-out="sales">施工単価を設定</button></div></section>';
  const scopes=[['original','元の税区分を使用'],['keep','明細ごとに指定'],...outTax.map(([v,n])=>[v,'全明細を'+n+'にする'])];
- const settings='<details class="out-options"><summary>見積設定</summary>'+tkInput('宛先（任意）','out-recipient','','maxlength="120"')+tkInput('発行者（任意）','out-issuer','','maxlength="120"')+tkInput('有効期限（任意）','out-validity','','maxlength="120"')+'<label>明細金額の端数処理'+outSelect('out-line-round',outRound,'floor')+'</label><label>消費税の端数処理'+outSelect('out-tax-round',outRound,'floor')+'</label></details>';
+ const settings='<details class="out-options"><summary>見積設定</summary>'+estimates.master.picker()+
+   '<label>宛先（任意）<textarea name="out-recipient" rows="2" maxlength="240"></textarea></label>'+
+   '<label>発行者（任意）<textarea name="out-issuer" rows="3" maxlength="500"></textarea></label>'+
+   '<p class="note">会社印は「この内容を見積書にコピーして編集」から個別に押印できます。</p>'+
+   tkInput('有効期限（任意）','out-validity','','maxlength="120"')+'<label>明細金額の端数処理'+outSelect('out-line-round',outRound,'floor')+'</label><label>消費税の端数処理'+outSelect('out-tax-round',outRound,'floor')+'</label></details>';
  const fields='<label>消費税区分'+outSelect('out-tax',scopes,'original')+'</label>'+outLineFields(plan,e);
  const previous=lastQuote?.confirmed?'<p id="out-previous" class="note">前回の'+lastQuote.confirmed+' は保存を確認済みです。</p>':'';
  const reuse=lastQuote?.values?'<button type="button" data-out="reuse">前回の見積設定を使う</button>':'';
- return html+'<section class="panel"><h2>現場から見積</h2><form class="form" id="out-form">'+previous+reuse+fields+settings+'<div id="out-preview"></div><button type="button" data-out="edit" disabled>この内容を見積書にコピーして編集</button><div class="actions"><button type="button" class="primary" data-out="html" disabled>見積書 HTML</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div><p id="out-status" class="note" role="status" hidden></p><div id="out-file" hidden></div>'+
+ return html+'<section class="panel"><h2>現場から見積</h2><form class="form" id="out-form">'+previous+reuse+fields+settings+'<p class="note warning party-warning" hidden>自社情報を読み込めません。見積設定を確認してください。</p>'+'<div id="out-preview"></div><button type="button" data-out="edit" disabled>この内容を見積書にコピーして編集</button><div class="actions"><button type="button" class="primary" data-out="html" disabled>見積書 HTML</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div><p id="out-status" class="note" role="status" hidden></p><div id="out-file" hidden></div>'+
   '<p class="note">見積書 HTML はこの画面で確認してから共有・保存できます。保存した HTML を開くと印刷・PDF保存ができます。見積設定は元の施工単価や原価を変更しません。</p></form></section>';
 }
 function outDownload(data,extension,mime){
@@ -652,7 +659,7 @@ function outFileAction(f,p,action){
 // revision number). A save to a different project does not invalidate this one.
 async function outChecked(d,p){
  const box=$('out-check'),form=$('out-form');
- const fields=form&&new Map(Array.from(form.querySelectorAll('input,select'),x=>[outFieldKey(x),x.value]));
+ const fields=form&&outValues(form);
  const reload=d.action==='out-reload';
  if(reload&&!outCanLeave('保存済みの内容を読み直す',{unload:true}))return;
  busy=true;
@@ -723,7 +730,7 @@ function outPerform(d){
   if(d.out==='reuse'){
    if(!lastQuote?.values||lastQuote.source!==p||outChanged(f))return true;
    outClearFile(f);
-   for(const field of f.querySelectorAll('input,select')){
+   for(const field of outFields(f)){
     const value=lastQuote.values.get(outFieldKey(field));
     if(value!==undefined)field.value=value;
    }
@@ -736,9 +743,12 @@ function outPerform(d){
   if(d.out==='edit'){
    const r=outRefresh(p,f,makeId());
    if(r.status!=='ok')throw Error(outMessage(r));
-   const fields=new Map(Array.from(f.querySelectorAll('input,select'),x=>[outFieldKey(x),x.value]));
+   const fields=outValues(f);
    estimates.begin(r.value,{recipient:caV(f,'out-recipient'),issuer:caV(f,'out-issuer'),validity:caV(f,'out-validity')},
-     ()=>savedEstimateSettings.set(f,fields));
+     ()=>savedEstimateSettings.set(f,fields),["issuer","validity"].filter(k=>{
+       const el=f.elements.namedItem("out-"+k);
+       return !el.value && (el.dataset.touched || f.dataset.quoteApplied);
+     }));
    return true;
   }
   if(d.out!=='html'&&d.out!=='quote')return true;
@@ -748,7 +758,7 @@ function outPerform(d){
   const html=d.out==='html';
   const file={
    source:p,changed:outChanged(f),
-   values:new Map(Array.from(f.querySelectorAll('input,select'),field=>[outFieldKey(field),field.value])),
+   values:outValues(f),
    label:html?'見積書 HTML':'見積明細 CSV',
    extension:html?'quote.html':'quote.csv',
    mime:html?'text/html;charset=utf-8':'text/csv;charset=utf-8',
@@ -775,7 +785,7 @@ function outRefresh(p,f,documentId='preview'){
  return r;
 }
 function outChanged(form,previous){
- for(const field of form.querySelectorAll('input,select')){
+ for(const field of outFields(form)){
   const initial=previous ? previous.get(outFieldKey(field)) : field.tagName==='SELECT'
    ? (field.querySelector('option[selected]')??field.options[0]).value
    : field.defaultValue;
@@ -802,6 +812,7 @@ function outTaxFields(f){
 function outInput(e){
  const f=e.target.form,p=current()?.current;
  if(f?.id!=='out-form'||!p)return;
+ if(['out-issuer','out-validity'].includes(e.target.name))e.target.dataset.touched='true';
  if(e.target.name==='out-tax')outTaxFields(f);
  outRefresh(p,f);
 }
@@ -1809,6 +1820,14 @@ document.addEventListener('click', e => {
   return;
  }
  if(busy||estimates.pending)return;
+ if(d.party){
+  if(view==='settings' && (d.party==='company'||d.party==='clients'))estimates.master.open(d.party);
+  if(view==='output' && d.party==='pick'){
+   const form=$('estimate-form')||$('out-form');
+   estimates.master.choose(form.elements.namedItem(form.id==='estimate-form'?'recipient':'out-recipient'));
+  }
+  return;
+ }
  if(d.doc && view==='output'){estimates.click(b);return;}
  if(d.action==='reload' && estimates.active() && !estimates.leave())return;
  if(d.action==='raw-copy'&&!workspace&&!trial){rawCopy(b);return;}

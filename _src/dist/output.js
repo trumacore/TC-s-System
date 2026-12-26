@@ -103,22 +103,29 @@ function createQuote(p, o) {
 }
 /** Validate and reconstruct a public snapshot; rejects extra properties so private data cannot hitchhike. */
 function readQuote(json) {
+    return parseQuote(json, false);
+}
+// Output can omit a unit. Such rows have a separate local format so that
+// an exported/imported fortress-quote v1 still has a real unit on every row.
+const localLines = 'tcs-estimate-lines';
+function parseQuote(json, editing) {
     const q = JSON.parse(json);
+    const local = editing && q?.format === localLines;
     const keys = (v, expected) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === expected.length && expected.every(k => Object.hasOwn(v, k));
-    if (!keys(q, ['format', 'version', 'documentId', 'createdAt', 'sourceRevision', 'projectName', 'priceBasis', 'taxRounding', 'lines', 'taxBreakdown', 'net', 'tax', 'gross', ...(Object.hasOwn(q??{},'lineRounding')?['lineRounding']:[])]) || (Object.hasOwn(q,'lineRounding')&&!rounding.includes(q.lineRounding)) || q.format !== 'fortress-quote' || q.version !== 1 || !nonblank(q.documentId) || !nonblank(q.projectName) || !nonblank(q.createdAt) || !Number.isFinite(Date.parse(q.createdAt)) || !Number.isSafeInteger(q.sourceRevision) || q.sourceRevision < 0 || !['exclusive', 'inclusive'].includes(q.priceBasis) || !rounding.includes(q.taxRounding) || !Array.isArray(q.lines) || !q.lines.length)
+    if (!keys(q, ['format', 'version', 'documentId', 'createdAt', 'sourceRevision', 'projectName', 'priceBasis', 'taxRounding', 'lines', 'taxBreakdown', 'net', 'tax', 'gross', ...(Object.hasOwn(q??{},'lineRounding')?['lineRounding']:[])]) || (Object.hasOwn(q,'lineRounding')&&!rounding.includes(q.lineRounding)) || (!local && q.format !== 'fortress-quote') || q.version !== 1 || !nonblank(q.documentId) || !nonblank(q.projectName) || !nonblank(q.createdAt) || !Number.isFinite(Date.parse(q.createdAt)) || !Number.isSafeInteger(q.sourceRevision) || q.sourceRevision < 0 || !['exclusive', 'inclusive'].includes(q.priceBasis) || !rounding.includes(q.taxRounding) || !Array.isArray(q.lines) || !q.lines.length)
         throw Error('Invalid quote snapshot');
     for (const l of q.lines) {
-        if (!keys(l, ['name', 'specification', 'quantity', 'unit', 'unitPrice', 'amount', 'taxCategory']) || !nonblank(l.name) || typeof l.specification !== 'string' || !nonblank(l.unit) || !categories.includes(l.taxCategory) || ![l.quantity, l.unitPrice].every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0) || l.amount !== (q.lineRounding===undefined?yen((0, decimal_js_1.D)(l.quantity).mul((0, decimal_js_1.D)(l.unitPrice))):round((0,decimal_js_1.D)(l.quantity).mul((0,decimal_js_1.D)(l.unitPrice)),q.lineRounding)))
+        if (!keys(l, ['name', 'specification', 'quantity', 'unit', 'unitPrice', 'amount', 'taxCategory']) || !nonblank(l.name) || typeof l.specification !== 'string' || !(nonblank(l.unit) || (local && l.unit === '')) || !categories.includes(l.taxCategory) || ![l.quantity, l.unitPrice].every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0) || l.amount !== (q.lineRounding===undefined?yen((0, decimal_js_1.D)(l.quantity).mul((0, decimal_js_1.D)(l.unitPrice))):round((0,decimal_js_1.D)(l.quantity).mul((0,decimal_js_1.D)(l.unitPrice)),q.lineRounding)))
             throw Error('Invalid quote line');
     }
+    if (local && !q.lines.some(l => l.unit === '')) throw Error('Invalid local quote lines');
     const t = totals(q.lines, q.priceBasis, q.taxRounding);
     if (q.net !== t.net || q.tax !== t.tax || q.gross !== t.gross || !Array.isArray(q.taxBreakdown) || q.taxBreakdown.length !== t.taxBreakdown.length || q.taxBreakdown.some((v, i) => !keys(v, ['category', 'net', 'tax', 'gross']) || v.category !== t.taxBreakdown[i]?.category || v.net !== t.taxBreakdown[i]?.net || v.tax !== t.taxBreakdown[i]?.tax || v.gross !== t.taxBreakdown[i]?.gross))
         throw Error('Invalid quote totals');
     return q;
 }
 function quoteJSON(q) { return JSON.stringify(readQuote(JSON.stringify(q)), null, 2); }
-// Standalone entry point. No simulated project or sales plan. Only the existing
-// v1 fields cross this boundary, even for a manually created estimate.
+// Standalone entry point. No simulated project or sales plan.
 function quoteLineAmount(quantity, unitPrice, lineRounding) {
     if (!rounding.includes(lineRounding) || quantity < 0 || unitPrice < 0) throw Error('Invalid quote amount');
     return round((0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(unitPrice)), lineRounding);
@@ -130,15 +137,16 @@ function quoteFromLines(options, rows) {
         const amount = quoteLineAmount(quantity, unitPrice, lineRounding);
         return {name, specification, quantity, unit, unitPrice, amount, taxCategory};
     });
-    return readQuote(JSON.stringify({format:'fortress-quote', version:1, documentId, createdAt, sourceRevision,
-        projectName, priceBasis, lineRounding, taxRounding, lines, ...totals(lines, priceBasis, taxRounding)}));
+    const format = lines.some(l => l.unit === '') ? localLines : 'fortress-quote';
+    return parseQuote(JSON.stringify({format, version:1, documentId, createdAt, sourceRevision,
+        projectName, priceBasis, lineRounding, taxRounding, lines, ...totals(lines, priceBasis, taxRounding)}), true);
 }
 exports.quoteFromLines = quoteFromLines;
 
 // Never change quantity, unit price or the v1 snapshot to express a discount.
 // Deduct whole yen after rounding the line, then use the original tax rules.
 function adjustedQuote(snapshot, discounts) {
-    const q = readQuote(JSON.stringify(snapshot));
+    const q = parseQuote(JSON.stringify(snapshot), discounts !== undefined);
     if (discounts === undefined) return q;
     if (!Array.isArray(discounts) || discounts.length !== q.lines.length) throw Error('値引きの件数が一致しません。');
     const lines = q.lines.map((line, i) => {
@@ -183,7 +191,9 @@ function quoteHTML(snapshot, header = {}, adjustments) {
     const memo = trim(adjustments?.notes);
     const notes = memo ? '<h2>備考</h2><div style="white-space:pre-wrap">'+esc(memo)+'</div>\n' : '';
     const recipient = trim(header.recipient), issuer = trim(header.issuer), validity = trim(header.validity);
-    const party = value => adjustments ? esc(value).replace(/\r?\n/g, '<br>') : esc(value);
+    const party = value => esc(value).replace(/\r?\n/g, '<br>');
+    const seal = header.seal ? require("./parties.js").validSeal(header.seal) : "";
+    if (seal && !issuer) throw Error("押印する場合は自社名を入力してください。");
     const title = recipient && issuer ? '御見積書' : '見積明細';
     // A single set of cells for the phone layout and the printed tables.
     const table = (kind, labels, numeric, values) => {
@@ -201,27 +211,44 @@ function quoteHTML(snapshot, header = {}, adjustments) {
         q.taxBreakdown.map(t => [taxLabel[t.category],fmt(t.net),fmt(t.tax),fmt(t.gross)]));
     return `<!doctype html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>見積明細 - ${esc(q.projectName)}</title><style>
+<title>${title} - ${esc(q.projectName)}</title><style>
 @page{size:A4;margin:16mm}
 *{box-sizing:border-box}
 body{font-family:-apple-system,"Noto Sans CJK JP","Hiragino Sans",sans-serif;color:#172534;background:white;margin:0;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
-main{max-width:850px;margin:auto;padding:18px}
-h1{font-size:26px;letter-spacing:.08em;margin:8px 0}
-h2{font-size:15px;margin-top:26px;break-after:avoid}
-small{color:#526579}
-.top{border-bottom:2px solid #263b50;padding-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.top>div{min-width:0;max-width:100%}
-.meta{text-align:right;margin-left:auto}
-.total{margin:24px 0;background:#edf2f6;border-left:4px solid #263b50;padding:15px;font-size:15px;break-inside:avoid}
-.total strong{font-size:26px;margin-left:15px}
+main{max-width:850px;margin:auto;padding:28px}
+.mast{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:4px solid #17364b;border-bottom:1px solid #b9cbd1;padding:13px 0}
+h1{font-size:26px;letter-spacing:.2em;margin:0;flex:none;color:#17364b}
+.mast small{font-size:11px;text-align:right;color:#43596a}
+.mast span{display:block}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6%;margin:20px 0 22px;break-inside:avoid}
+.to{border-bottom:1px solid #9bafb9;padding-bottom:6px;margin-bottom:10px}
+.to strong,.company strong{display:block;font-weight:400}
+.to strong::first-line{font-size:17px;font-weight:700}
+.project{font-size:14px;font-weight:600}
+.project::before{content:"工事名　";font-size:11px;font-weight:400;color:#43596a}
+.company{display:grid;grid-template-columns:minmax(0,1fr) 22mm;gap:7px;align-content:start;font-size:11px;line-height:1.65}
+.company strong::first-line{font-weight:700;font-size:15px}
+.stamp{width:22mm;height:22mm;display:block}
+.stamp img{display:block;width:100%;height:100%;object-fit:contain}
+.total{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;padding:8px 0;margin-top:12px;border-bottom:2px solid #28736e;color:#17364b;font-size:12px}
+.total strong{font-size:23px;letter-spacing:.02em;margin-left:auto}
+h2{color:#17364b;font-size:13px;margin:18px 0 6px;break-after:avoid}
 table{border-collapse:collapse;width:100%}
 thead{display:table-header-group}
-th{background:#263b50;color:white;font-weight:500}
-td,th{padding:9px 6px;border-bottom:1px solid #d5dce3;text-align:left;overflow-wrap:anywhere}
+th,td{padding:7px 6px;border-bottom:1px solid #d5dfe4;text-align:left;overflow-wrap:anywhere}
+th{background:#e9f0f3;color:#17364b;font-weight:600;border-top:1px solid #68828e;border-bottom:1px solid #a9bdc6}
 tr,.summary{break-inside:avoid;page-break-inside:avoid}
-.n{text-align:right;font-variant-numeric:tabular-nums}
-.sum{margin-top:18px;text-align:right;font-size:14px}
-footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3;padding-top:10px}
+.n,.total,.sum{font-variant-numeric:tabular-nums}
+.n{text-align:right}
+.summary{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 5%;align-items:start;margin-top:17px}
+.summary h2{grid-column:1;grid-row:1;margin:0 0 4px;font-size:12px}
+.taxes{grid-column:1;grid-row:2;font-size:11px}
+.taxes th,.taxes td{padding:5px 3px}
+.sum{grid-column:2;grid-row:1/3;font-size:12px;text-align:right;line-height:1.9}
+.sum div,.sum b{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.sum b{margin-top:4px;padding-top:4px;font-size:15px;color:#17364b;border-top:2px solid #28736e}
+.sum span{margin-left:auto}
+footer>h2{padding-top:10px;border-top:1px solid #b9cbd1}
 /* Keep long item names from squeezing prices and amounts into narrow columns. */
 @media print, screen and (min-width:681px){
  table{table-layout:fixed}
@@ -238,15 +265,24 @@ footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3
  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  th{color:#172534;background:#edf2f6;border-block:1px solid #526579}
  td,th{padding:7px 5px}
+ .items:has(tbody tr:nth-child(12)) td{padding-block:4px}
 }
 @media screen and (max-width:680px){
  body{font-size:14px;-webkit-text-size-adjust:100%}
  main{padding:16px}
- h1{font-size:23px}
- h2{font-size:16px;margin:22px 0 0;padding-bottom:6px;border-bottom:2px solid #263b50}
- .meta{font-size:13px}
- .total{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:12px;gap:6px;margin:16px 0;font-size:13px}
- .total strong{min-width:0;margin-left:auto;font-size:21px}
+ .mast{gap:10px;padding:10px 0}
+ .mast small{font-size:11px}
+ h1{font-size:21px;letter-spacing:.1em}
+ .top,.summary{display:block}
+ .top{margin:14px 0 18px}
+ .total{font-size:13px;margin-top:5px}
+ .total strong{font-size:21px}
+ .company{grid-template-columns:minmax(0,1fr) 68px;margin-top:16px;font-size:12px}
+ .stamp{width:68px;height:68px}
+ .company strong::first-line{font-size:15px}
+ h2,.summary h2{font-size:15px;margin:20px 0 0;padding-bottom:5px;border-bottom:2px solid #263b50}
+ .taxes{font-size:13px}.taxes td{padding:0}
+ .sum{font-size:14px;margin-top:12px}
  table,tbody{display:block}
  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  tbody tr{display:grid;align-items:baseline;gap:4px 8px;border-bottom:1px solid #c9d4df;padding:13px 0}
@@ -267,13 +303,15 @@ footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3
  .sum{line-height:1.9}.sum b{font-size:17px}
 }
 </style></head><body><main>
-<div class="top"><div><small>TC's System / Fortress Core</small><h1>${title}</h1>${recipient?`<div><strong>${party(recipient)}</strong></div>`:''}<div>${esc(q.projectName)}</div></div>
-<div class="meta">${issuer?`<strong>${party(issuer)}</strong><br>`:''}<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div>
-<div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div>
+<div class="mast"><h1>${title}</h1><div class="meta"><small><span class="date">作成日 ${esc(quoteDate(q.createdAt))}</span><span class="number">見積番号 ${esc(q.documentId)}</span>${validity?`<span class="validity">有効期限 ${esc(validity)}</span>`:''}</small></div></div>
+<div class="top"><div>${recipient?`<div class="to"><strong>${party(recipient)}</strong></div>`:''}
+<div class="project">${esc(q.projectName)}</div>
+<section class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></section></div>
+${issuer?`<div class="company meta"><strong>${party(issuer)}</strong><div class="stamp">${seal?`<img src="${seal}" alt="印影">`:""}</div></div>`:""}</div>
 <h2>施工明細（${q.priceBasis === 'exclusive'?'税抜':'税込'}・円）</h2>${items}
-<section class="summary"><h2>税区分別集計（円）</h2>${taxes}
-<div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div></section>
-${notes}<footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer>
+<footer><section class="summary"><h2>税区分別集計（円）</h2>${taxes}
+<div class="sum"><div>税抜小計 <span>¥${fmt(q.net)}</span></div><div>消費税 <span>¥${fmt(q.tax)}</span></div><b>税込合計 <span>¥${fmt(q.gross)}</span></b></div></section>
+${notes}</footer>
 </main></body></html>`;
 }
 /** Independent quantity export: no prices, material settings or tax attributes required. */
