@@ -2,6 +2,7 @@
 // Document records have their own lifetime. Opening this database never opens,
 // upgrades or writes the project workspace. No storage fallback on failure.
 const {canonical} = require("./storage-validation.js");
+const parties = require("./parties.js");
 const conflict = "別の画面で書類が更新されています。保存済みの一覧から開き直してください。";
 const duplicate = "この見積番号は発行済みです。別の番号で発行してください。";
 const table = "documents";
@@ -94,31 +95,37 @@ function documents(codec, trial) {
             return next;
         }));
     }
-    function checkedDefaults(row) {
-        return row===undefined ? null : codec.validateDefaults(row);
-    }
-    async function readDefaults() {
-        if(memory)return checkedDefaults(structuredClone(memory.get(codec.defaultsId)));
-        return transaction("readonly",(store,read)=>read(store.get(codec.defaultsId),checkedDefaults));
-    }
-    async function saveDefaults(prior,values) {
+    // A named record is validated before both reading and replacing it.
+    // Clearing a record retains its revision so a stale tab cannot resurrect it.
+    function settings(id,validate,prepare,conflictText) {
+      const checked=row=>row===undefined ? null : validate(row);
+      async function load() {
+        if(memory)return checked(structuredClone(memory.get(id)));
+        return transaction("readonly",(store,read)=>read(store.get(id),checked));
+      }
+      async function save(prior,values) {
         const expected=canonical(prior);
-        const next=codec.prepareDefaults(prior,values);
+        const next=prepare(prior,values);
         function compare(row) {
-            if(canonical(checkedDefaults(row))!==expected)
-                throw Error("別の画面で初期値が変わりました。見積を開き直してから設定してください。");
+            if(canonical(checked(row))!==expected)throw Error(conflictText);
         }
         if(memory){
-            compare(memory.get(codec.defaultsId));
-            memory.set(codec.defaultsId,next);
+            compare(memory.get(id));
+            memory.set(id,next);
             return structuredClone(next);
         }
-        return transaction("readwrite",(store,read)=>read(store.get(codec.defaultsId), row=>{
+        return transaction("readwrite",(store,read)=>read(store.get(id), row=>{
             compare(row);
             store.put(next);
             return next;
         }));
+      }
+      return {load,save};
     }
-    return {list,current,save,readDefaults,saveDefaults};
+    const profile=settings(codec.defaultsId,codec.validateDefaults,codec.prepareDefaults,
+        "別の画面で初期値が変わりました。自社情報を開き直してください。");
+    const clients=settings(parties.id,parties.validate,parties.prepare,
+        "別の画面で取引先が変わりました。取引先を開き直してください。");
+    return {list,current,save,readDefaults:profile.load,saveDefaults:profile.save,clients};
 }
 exports.documents = documents;

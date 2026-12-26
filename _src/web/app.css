@@ -129,3 +129,33 @@ html:has(#out-document[open],#est-document[open]){overflow:hidden;overscroll-beh
 #est-document .est-output button.primary{color:#12171c;background:var(--accent)}
 @media(max-width:365px){#est-document .out-view-bar span{display:none}#est-document .est-output{justify-self:end}}
 @media(min-width:620px){.est-tax{grid-template-columns:.6fr 1fr 1fr 1fr}.est-tax span{text-align:right}}
+
+/* Shared issuer and client dialogs. */
+html:has(#party-dialog[open]){overflow:hidden;overscroll-behavior:none}
+#party-dialog{width:min(560px,calc(100% - 20px));max-width:none;max-height:88vh;max-height:88dvh;margin:auto;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;overscroll-behavior:contain;overflow:auto}
+#party-dialog::backdrop{background:#06090cca}
+.party-head{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+.party-head h2{margin:0;font-size:18px}
+.party-head button,.party-pick{color:var(--accent);font-weight:600;font-size:15px}
+.party-body{padding:16px;display:grid;gap:14px}
+.party-body>*{min-width:0}
+#party-message{margin:12px 16px}
+.party-body .actions,.party-body .note{margin:0}
+.party-body .actions button{font-size:15px;padding-inline:6px}
+.party-body label{display:grid;gap:6px;min-width:0}
+.party-body :is(input,textarea,select),#out-form textarea{box-sizing:border-box;min-width:0;width:100%;max-width:100%;border:1px solid var(--line);border-radius:4px;background:#111418;padding:11px;font:inherit;color:var(--ink);font-size:16px;line-height:1.45;scroll-margin-top:85px}
+#party-stamp,#est-stamp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#party-stamp:empty,#est-stamp:empty{display:none}
+#party-stamp img,#est-stamp img{width:78px;height:78px;object-fit:contain;background:white;border-radius:4px;padding:4px}
+#est-stamp small{color:var(--muted)}
+.party-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.party-row>div{min-width:0}
+.party-row strong,.party-row small{display:block;white-space:pre-line;overflow-wrap:anywhere}
+.party-row small{font-size:13px;color:var(--muted);margin-top:4px}
+.party-row button[data-party=use]{text-align:left;width:100%;min-width:0}
+.party-row button:not([data-party=use]){flex:none;font-size:15px}
+.party-choice{margin-bottom:-6px}
+.party-pick{padding:7px 10px;min-height:44px}
+#out-form .party-pick{margin-bottom:8px}
+#party-dialog [data-party=archive]{color:var(--warn);font-size:15px}
+#party-dialog[aria-busy=true] .party-body{opacity:.7}

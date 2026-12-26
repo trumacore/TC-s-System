@@ -165,3 +165,114 @@ test("settings are isolated from documents and use compare-and-swap even after c
     assert.deepEqual(await storage.list(),{found:[record()],invalid:0});
     assert.equal(await documents(E,true).readDefaults(),null);
 });
+
+const P=require("../_src/dist/parties.js");
+// Synthetic 2 x 2 pixels, red and transparent.
+const seal="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8AARAxgEswAACvmA/0Sp46gAAAAAElFTkSuQmCC";
+
+test("client book keeps separate identities, private labels and archived records",async()=>{
+    const store=documents(E,true);
+    const entry={formal:"共通商事",id:"north",salute:"御中",archived:false,address:"北支店",label:"社内略称"};
+    const rows=[entry,{...entry,id:"south",address:"南支店",salute:""}];
+    const prior=await store.clients.save(null,rows);
+    rows[0].address="changed";
+    assert.equal(P.recipient(prior.clients[0]),"共通商事 御中\n北支店");
+    assert.equal(P.recipient(prior.clients[1]),"共通商事\n南支店");
+    const edited=structuredClone(prior.clients);
+    edited[0].archived=true;
+    await store.clients.save(prior,edited);
+    await assert.rejects(store.clients.save(prior,rows),/別の画面/);
+    await assert.rejects(store.clients.save(null,rows),/別の画面/);
+    assert.deepEqual((await store.clients.load()).clients,edited);
+    assert.deepEqual(await store.list(),{found:[],invalid:0});
+    assert.equal(await store.readDefaults(),null);
+    for(const change of [{formal:""},{formal:"宛先 御中"},{id:"south"},{salute:"不明"},{id:"x<"},{private:3},
+                         {address:"x".repeat(101)},{label:"\n"},{archived:0}]){
+        assert.throws(()=>P.prepare(prior,[{...entry,...change},rows[1]]));
+    }
+});
+
+test("stamping is explicit and isolated from v1 snapshots, CSV and mutable settings",async()=>{
+    const store=documents(E,true);
+    const issuer="施工店\n本店",validity="1か月";
+    const first=await store.saveDefaults(null,{issuer,validity});
+    assert.equal(first.version,1);
+    const profile=await store.saveDefaults(first,{issuer,validity,seal});
+    assert.equal(profile.version,2);
+    const values=E.withDefaults({...input(),issuer:""},profile);
+    assert.equal(values.issuer,issuer);
+    assert.equal(Object.hasOwn(values,"seal"),false);
+    const draft=record(values,null,false);
+    assert.equal(draft.version,1);
+    const issued=record({...values,seal},draft);
+    assert.equal(issued.version,2);
+    assert.equal(issued.original.header.seal,seal);
+    assert.deepEqual(E.calculate(values).snapshot,issued.original.snapshot);
+    assert.equal(E.render(E.calculate(values),"csv"),E.render(issued.original,"csv"));
+    assert.ok(!E.render(issued.original,"csv").includes("data:image"));
+    const cleared=await store.saveDefaults(profile,{issuer:"新しい屋号",validity,seal:null});
+    assert.equal(cleared.version,1);
+    assert.equal(Object.hasOwn(cleared,"seal"),false);
+    assert.ok(E.render(E.validate(issued).original,"html").includes(seal));
+    assert.throws(()=>E.validate({...issued,version:1}));
+    assert.throws(()=>E.validate({...draft,version:2}));
+    delete issued.original.header.seal;
+    assert.throws(()=>E.validate(issued));
+});
+
+test("invalid image, corrupt PNG contents, missing issuer and external URLs are rejected",()=>{
+    const raw=Buffer.from(seal.split(",")[1],"base64");
+    raw[44]^=1;
+    for(const data of ["https://example.invalid/1.png","data:image/svg+xml;base64,AAAA","data:image/png;base64,"+raw.toString("base64"),
+                       seal+'"><script>',seal.slice(0,-4),"x".repeat(650000)]){
+        assert.throws(()=>record({...input(),seal:data}));
+        assert.throws(()=>E.prepareDefaults(null,{issuer:"屋号",validity:"",seal:data}));
+        assert.throws(()=>O.quoteHTML(sample,{issuer:"屋号",seal:data}));
+    }
+    assert.throws(()=>E.prepareDefaults(null,{issuer:" ",validity:"",seal}));
+    assert.throws(()=>record({...input(),issuer:"",seal}));
+});
+
+test("both HTML paths omit editor instructions and internal details while keeping typed notes",()=>{
+    const rec=E.calculate({...input(),issuer:"屋号\n部門",recipient:"<A> 御中\n本店",notes:"自由記入 <確認>"});
+    const html=E.render(rec,"html");
+    assert.match(html,/屋号<br>部門/);
+    assert.match(html,/&lt;A&gt; 御中<br>本店/);
+    assert.match(html,/自由記入 &lt;確認&gt;/);
+    for(const text of [html,O.quoteHTML(sample),O.quoteHTML(sample,{issuer:"発行元"})]){
+        assert.doesNotMatch(text,/指定の端数処理|簡易見積明細|確認用|設定してください|<img|data:image|<script|粗利|原価/);
+        assert.match(text,/税区分別集計/);
+    }
+});
+
+test("optional units stay empty for Output only, without weakening the public v1 contract",()=>{
+    const d=input();
+    d.lines.push({...E.newLine(),name:"養生 1式",unitPrice:"28000"});
+    const draft=record(d,null,false);
+    assert.equal(draft.version,1);
+    const issued=record(d,draft);
+    assert.equal(issued.version,2);
+    const {snapshot,summary}=E.validate(issued).original;
+    assert.equal(summary.gross,63800);
+    assert.deepEqual(snapshot.lines.map(r=>r.unit),["m",""]);
+    assert.equal(snapshot.format,"tcs-estimate-lines");
+    assert.throws(()=>O.readQuote(JSON.stringify(snapshot)));
+    assert.throws(()=>O.quoteJSON(snapshot));
+    assert.throws(()=>E.fromCalc(snapshot,{},"X"));
+    assert.throws(()=>E.validate({...issued,version:1}));
+    const bad={...snapshot,format:"fortress-quote"};
+    assert.throws(()=>O.readQuote(JSON.stringify(bad)));
+    assert.throws(()=>O.adjustedQuote(bad,[125,0]));
+    for (const patch of [{amount:1},{unit:null},{unit:"  "},{quantity:""},{profit:1}]){
+        const changed=structuredClone(snapshot);
+        Object.assign(changed.lines[1],patch);
+        assert.throws(()=>O.adjustedQuote(changed,[125,0]));
+    }
+    d.lines[1].unit="式";
+    assert.equal(record(d).version,1);
+    assert.equal(record(d).original.snapshot.format,"fortress-quote");
+    d.lines[1].unit="　";
+    assert.equal(record(d).original.snapshot.lines[1].unit,"");
+    d.lines[1].quantity="";
+    assert.throws(()=>record(d),/数量/);
+});

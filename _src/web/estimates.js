@@ -11,6 +11,7 @@ const money = n => "¥"+n.toLocaleString("ja-JP");
 
 function estimates({trial,makeId,escape,select,rounding,download,preview}) {
     const store = documents(estimate,trial);
+    const master=require("./parties.js").masterUI({store,trial,makeId,escape});
     const notice = trial ? "試用中のため再読み込みで見積は消えます。" :
         "このブラウザだけに保存します。現場のバックアップには含まれません。";
     let onCopySaved=null, prior=null, input=null, id=null, baseline="", pending=false, origin="", returnY=0;
@@ -97,7 +98,7 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
           <div class="est-grid">
           ${field(r,"name","品名",{wide:true})}
           ${field(r,"specification","仕様（任意）",{wide:true})}
-          ${field(r,"quantity","数量",{numeric:true})}${field(r,"unit","単位")}
+          ${field(r,"quantity","数量",{numeric:true})}${field(r,"unit","単位（任意）")}
           ${field(r,"unitPrice","単価（円）",{numeric:true})}${field(r,"discount","値引き（円・任意）",{numeric:true})}
           ${field(r,"taxCategory","税区分",{choices:taxes})}<div class="est-amount"><small>値引き後</small><strong></strong></div>
           </div>
@@ -107,12 +108,15 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
     function drawRows(expanded) {
         $("est-lines").innerHTML=input.lines.map((r,i)=>row(r,i,expanded.has(r))).join("");
     }
-    async function openEditor(documentId,data,saved=null,source="") {
+    async function openEditor(documentId,data,saved=null,source="",keepBlank=[]) {
         if(saved?.status==="issued")return edit(documentId,data,saved);
         try {
             defaults=await store.readDefaults();
             // Reopening and duplication preserve deliberate blanks, too.
-            if(!saved && source!=="copy")data=estimate.withDefaults(data,defaults);
+            if(!saved && source!=="copy"){
+                data=estimate.withDefaults(data,defaults);
+                for(const key of keepBlank)data[key]="";
+            }
         } catch {
             defaults=undefined;
         }
@@ -120,15 +124,15 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
         if(defaults===undefined)message("見積の初期値を読み込めません。自社情報と有効期限をご確認ください。",true);
     }
     function defaultsPanel(){
-        if(defaults===undefined)return "";
+        if(defaults===undefined || defaults?.seal)return "";
         return `<details class="est-wide est-defaults">
-          <summary>自社情報・有効期限の初期値</summary>
-          <p class="note">新規見積と、現場からコピーした見積の空欄に使います。個別の編集で初期値は変わりません。${trial?"試用中は再読み込みで消えます。":"このブラウザのみに保存します。"}</p>
+          <summary>この見積から自社情報を登録</summary>
+          <p class="note">設定の自社情報と有効期限を更新します。会社印は「設定」から登録できます。${trial?"試用中は再読み込みで消えます。":"このブラウザのみに保存します。"}</p>
           <div class="actions">${action("defaults","この2項目を登録")}${action("clear-defaults","登録を解除",defaults?.issuer||defaults?.validity?"":"hidden")}</div>
         </details>`;
     }
     async function updateDefaults(clear){
-        if(defaults===undefined)return;
+        if(defaults===undefined || defaults?.seal)return;
         const values=clear?{issuer:"",validity:""}:{issuer:input.issuer.trim(),validity:input.validity.trim()};
         if(!clear && !values.issuer && !values.validity)
             throw Error("自社情報か有効期限を入力してください。");
@@ -139,6 +143,26 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
         defaults=await store.saveDefaults(defaults,values);
         $("estimate-form").querySelector('[data-doc=clear-defaults]').hidden=clear;
         message(clear?"初期値を解除しました。":"次回の見積の初期値を登録しました。");
+    }
+    function sealPanel(){
+        if(input.seal)return `<img src="${input.seal}" alt="この見積の印影">
+            ${issued()?"押印済み":action("stamp","印影を外す")}
+            <small>この見積のHTMLには印影画像が含まれます。</small>`;
+        return !issued() && defaults?.seal ? action("stamp","この見積に押印する"):"";
+    }
+    async function stamp(){
+        if(input.seal)delete input.seal;
+        else{
+            if(!defaults?.seal)return;
+            if(!input.issuer.trim())throw Object.assign(Error("自社名を入力してください。"),{field:"issuer"});
+            if(canonical(defaults)!==canonical(await store.readDefaults()))
+                throw Error("自社情報が変わりました。下書きを保存してから開き直してください。");
+            if(input.issuer.trim()!==defaults.issuer.trim() &&
+                !window.confirm("この見積の自社情報は登録内容と異なります。登録した会社印を使用しますか？"))return;
+            input.seal=defaults.seal;
+        }
+        $("est-stamp").innerHTML=sealPanel();
+        refresh();
     }
     function edit(documentId,data,saved=null,source="") {
         openHost();
@@ -164,8 +188,10 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
             <fieldset ${locked?"disabled":""}>
               <div class="panel est-grid">
                 ${field(input,"projectName","工事名",{wide:true})}
+                ${locked?"":'<div class="est-wide party-choice">'+master.picker()+'</div>'}
                 ${field(input,"recipient","宛先・敬称",{wide:true,type:"textarea"})}
                 ${field(input,"issuer","自社名・住所・連絡先",{wide:true,type:"textarea"})}
+                <div class="est-wide" id="est-stamp">${sealPanel()}</div>
                 ${field(input,"number","見積番号",{wide:true}) }${field(input,"date","作成日",{type:"date"})}
                 ${field(input,"validity","有効期限（任意）") }
                 ${locked?"":defaultsPanel()}
@@ -197,6 +223,11 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
             obj[ev.target.name]=ev.target.value;
             if(row)row.querySelector("summary strong").textContent=obj.name || "品名を入力";
             message("");
+            if(ev.target.name==="issuer" && input.seal){
+                delete input.seal;
+                $("est-stamp").innerHTML=sealPanel();
+                message("自社情報を変更したため印影を外しました。",true);
+            }
             refresh();
         };
         refresh();
@@ -263,10 +294,10 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
         const field=parent.querySelector('[name="'+(name||index)+'"]');
         if(field){field.focus({preventScroll:true});field.scrollIntoView({block:"center"});}
     }
-    function begin(snapshot,header,copied) {
+    function begin(snapshot,header,copied,keepBlank) {
         const data=estimate.fromCalc(snapshot,header,number());
         run(async()=>{
-            await openEditor(makeId(),data,null,"calc");
+            await openEditor(makeId(),data,null,"calc",keepBlank);
             onCopySaved=copied;
         });
     }
@@ -306,7 +337,9 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
         const style=paper.head.querySelector("style");
         const main=paper.querySelector("main");
         for(const el of [main,...main.querySelectorAll("*")]){
-            if(!el.matches("main,div,small,h1,h2,strong,b,br,table,thead,tbody,tr,th,td,section,footer") ||
+            if(el.matches(".stamp > img") && el.attributes.length===2 && el.getAttribute("alt")==="印影" &&
+                input.seal && el.getAttribute("src")===input.seal)continue;
+            if(!el.matches("main,div,span,small,h1,h2,strong,b,br,table,thead,tbody,tr,th,td,section,footer") ||
                 Array.from(el.attributes).some(a=>!["class","data-label","scope","style"].includes(a.name)))
                 throw Error("見積プレビューの書式を確認できません。");
         }
@@ -326,18 +359,13 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
                 if(ev.key==="Enter" || ev.key===" "){ev.preventDefault();jump();}
             };
         }
-        link(paper.querySelector(".top>div:first-child>div:last-child"),"projectName","工事名");
-        link(paper.querySelector(".top>div:first-child>div>strong"),"recipient","宛先");
-        link(paper.querySelector(".meta>strong"),"issuer","自社情報");
+        link(paper.querySelector(".project"),"projectName","工事名");
+        link(paper.querySelector(".to strong"),"recipient","宛先");
+        link(paper.querySelector(".company strong"),"issuer","自社情報");
         link(paper.querySelector(".summary+h2+div"),"notes","備考");
-        const meta=paper.querySelector(".meta small");
-        const keys=["date","number","validity"];
-        Array.from(meta.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).forEach((n,i)=>{
-            const span=paper.createElement("span");
-            n.replaceWith(span);
-            span.append(n);
-            link(span,keys[i],["作成日","見積番号","有効期限"][i]);
-        });
+        link(paper.querySelector(".date"),"date","作成日");
+        link(paper.querySelector(".number"),"number","見積番号");
+        link(paper.querySelector(".validity"),"validity","有効期限");
         // Amounts and tax totals are calculated, never editable.
         const columns=["name","specification","quantity","unit","unitPrice",null,"taxCategory"];
         paper.querySelectorAll(".items tbody tr").forEach((row,i)=>{
@@ -347,7 +375,7 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
         });
         const hint=document.createElement("small");
         hint.className="est-hint";
-        hint.textContent="宛先・品名・数量などをタップして編集";
+        hint.textContent=(input.seal?"押印済みのHTMLです。":"")+"宛先・品名・数量などをタップして編集";
         bar.append(hint);
         paper.body.replaceChildren(main);
         root.append(style,paper.body);
@@ -362,7 +390,7 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
             controls.innerHTML=action("html","HTML保存")+(item?action("share","共有"):"")+
                 (issued()?"":action("issue",trial?"試用で確定":"発行確定",'class="primary"'));
             bar.lastElementChild.remove();
-            bar.querySelector("span").textContent=issued()?"発行済み":"発行前";
+            bar.querySelector("span").textContent=issued()?(input.seal?"発行済み・印影あり":"発行済み"):"発行前";
             bar.append(controls);
             // Keep the displayed amount and the operation bound to the same
             // inputs, including edits made while a preview is open.
@@ -434,8 +462,9 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
             if(!active())return;
             if(key==="copy"){
                 if(dirty())throw Error("複製する前に下書きを保存してください。");
-                return store.current(prior).then(()=>openEditor(makeId(),
-                    {...structuredClone(input),number:number(),date:today()},null,"copy"));
+                const copy={...structuredClone(input),number:number(),date:today()};
+                delete copy.seal;
+                return store.current(prior).then(()=>openEditor(makeId(),copy,null,"copy"));
             }
             if(key==="preview" || key==="csv"){
                 const result=prior?.original || estimate.calculate(input);
@@ -445,11 +474,24 @@ function estimates({trial,makeId,escape,select,rounding,download,preview}) {
                 });
             }
             if(issued())return;
+            if(key==="stamp")return stamp();
             if(key==="defaults" || key==="clear-defaults")return updateDefaults(key==="clear-defaults");
             if(key==="save")return save(false);
             if(["add","remove","up","down"].includes(key))modify(key,button);
         });
     }
-    return {entry,begin,click,leave,active,get pending(){return pending;}};
+    async function populate(form){
+        try {
+            const profile=await store.readDefaults();
+            if(!profile || !form.isConnected || form.dataset.quoteApplied)return;
+            for(const key of ["issuer","validity"]){
+                const el=form.elements.namedItem("out-"+key);
+                if(!el.value && !el.dataset.touched)el.defaultValue=el.value=profile[key];
+            }
+        }catch{
+            if(form.isConnected)form.querySelector(".party-warning").hidden=false;
+        }
+    }
+    return {entry,begin,click,leave,active,master,populate,get pending(){return pending;}};
 }
 exports.estimates=estimates;
