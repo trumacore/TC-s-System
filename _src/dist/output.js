@@ -117,6 +117,42 @@ function readQuote(json) {
     return q;
 }
 function quoteJSON(q) { return JSON.stringify(readQuote(JSON.stringify(q)), null, 2); }
+// Standalone entry point. No simulated project or sales plan. Only the existing
+// v1 fields cross this boundary, even for a manually created estimate.
+function quoteLineAmount(quantity, unitPrice, lineRounding) {
+    if (!rounding.includes(lineRounding) || quantity < 0 || unitPrice < 0) throw Error('Invalid quote amount');
+    return round((0, decimal_js_1.D)(quantity).mul((0, decimal_js_1.D)(unitPrice)), lineRounding);
+}
+exports.quoteLineAmount = quoteLineAmount;
+function quoteFromLines(options, rows) {
+    const {documentId, createdAt, sourceRevision, projectName, priceBasis, lineRounding, taxRounding} = options;
+    const lines = rows.map(({name, specification, quantity, unit, unitPrice, taxCategory}) => {
+        const amount = quoteLineAmount(quantity, unitPrice, lineRounding);
+        return {name, specification, quantity, unit, unitPrice, amount, taxCategory};
+    });
+    return readQuote(JSON.stringify({format:'fortress-quote', version:1, documentId, createdAt, sourceRevision,
+        projectName, priceBasis, lineRounding, taxRounding, lines, ...totals(lines, priceBasis, taxRounding)}));
+}
+exports.quoteFromLines = quoteFromLines;
+
+// Never change quantity, unit price or the v1 snapshot to express a discount.
+// Deduct whole yen after rounding the line, then use the original tax rules.
+function adjustedQuote(snapshot, discounts) {
+    const q = readQuote(JSON.stringify(snapshot));
+    if (discounts === undefined) return q;
+    if (!Array.isArray(discounts) || discounts.length !== q.lines.length) throw Error('値引きの件数が一致しません。');
+    const lines = q.lines.map((line, i) => {
+        const discount = discounts[i];
+        if (!Number.isSafeInteger(discount) || discount < 0 || discount > line.amount)
+            throw Error((i+1)+'行目の値引きは明細金額以内の整数円で入力してください。');
+        return {...line, amount:line.amount - discount};
+    });
+    // Presentation only. Do not label a discounted amount as a v1 snapshot.
+    return {projectName:q.projectName, documentId:q.documentId, createdAt:q.createdAt, priceBasis:q.priceBasis,
+        lineRounding:q.lineRounding, lines, ...totals(lines, q.priceBasis, q.taxRounding)};
+}
+exports.adjustedQuote = adjustedQuote;
+
 // Text fields are formula-injection guarded; numeric fields are emitted as numbers.
 const cell = (v) => {
     if (typeof v === 'number')
@@ -124,22 +160,30 @@ const cell = (v) => {
     const safe = /^[\s\uFEFF\u200B]*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(v) ? "'" + v : v;
     return '"' + safe.replaceAll('"', '""') + '"';
 };
-function quoteCSV(snapshot) {
-    const q = readQuote(JSON.stringify(snapshot));
+function quoteCSV(snapshot, discounts) {
+    const q = adjustedQuote(snapshot, discounts);
     const rows = [['現場名', '品目', '仕様', '数量', '単位', '施工単価', '金額', '税区分', '価格区分']];
     const basis = q.priceBasis === 'exclusive' ? '税抜' : '税込';
-    for (const l of q.lines)
-        rows.push([q.projectName, l.name, l.specification, l.quantity, l.unit, l.unitPrice, l.amount, taxLabel[l.taxCategory], basis]);
+    const showDiscount = discounts?.some(n => n > 0);
+    if (showDiscount) rows[0].splice(6, 1, '値引き（円）', '値引後金額');
+    q.lines.forEach((l,i) => {
+        rows.push([q.projectName, l.name, l.specification, l.quantity, l.unit, l.unitPrice,
+            ...(showDiscount ? [discounts[i]] : []), l.amount, taxLabel[l.taxCategory], basis]);
+    });
     return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 function quoteSummaryCSV(snapshot) { const q = readQuote(JSON.stringify(snapshot)); const rows = [['現場名', '区分', '税抜金額', '消費税額', '税込金額'], ...q.taxBreakdown.map(t => [q.projectName, taxLabel[t.category], t.net, t.tax, t.gross]), [q.projectName, '合計', q.net, q.tax, q.gross]]; return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'; }
 const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const fmt = (n) => n.toLocaleString('ja-JP', { maximumFractionDigits: 20 });
 /** Print-ready HTML, no scripts, external resources or private information. Browser PDF printing is optional. */
-function quoteHTML(snapshot, header = {}) {
-    const q = readQuote(JSON.stringify(snapshot));
+function quoteHTML(snapshot, header = {}, adjustments) {
+    const discounts = adjustments?.discounts;
+    const q = adjustedQuote(snapshot, discounts);
     const trim = v => typeof v === 'string' ? v.trim() : '';
+    const memo = trim(adjustments?.notes);
+    const notes = memo ? '<h2>備考</h2><div style="white-space:pre-wrap">'+esc(memo)+'</div>\n' : '';
     const recipient = trim(header.recipient), issuer = trim(header.issuer), validity = trim(header.validity);
+    const party = value => adjustments ? esc(value).replace(/\r?\n/g, '<br>') : esc(value);
     const title = recipient && issuer ? '御見積書' : '見積明細';
     // A single set of cells for the phone layout and the printed tables.
     const table = (kind, labels, numeric, values) => {
@@ -149,8 +193,10 @@ function quoteHTML(snapshot, header = {}) {
             `<td data-label="${labels[i]}"${col(i)}>${esc(value)}</td>`).join('') + '</tr>').join('');
         return `<table class="${kind}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
     };
-    const items = table('items', ['品目','仕様','数量','単位','単価','金額','税区分'], [2,4,5],
-        q.lines.map(l => [l.name,l.specification,fmt(l.quantity),l.unit,fmt(l.unitPrice),fmt(l.amount),taxLabel[l.taxCategory]]));
+    const showDiscount = discounts?.some(n => n > 0);
+    const items = table('items', ['品目','仕様','数量','単位','単価',showDiscount?'値引後金額':'金額','税区分'], [2,4,5],
+        q.lines.map((l,i) => [l.name,l.specification,fmt(l.quantity),l.unit,fmt(l.unitPrice),
+            fmt(l.amount)+(discounts?.[i]?' （値引き '+fmt(discounts[i])+'円）':''),taxLabel[l.taxCategory]]));
     const taxes = table('taxes', ['税区分','税抜金額','消費税','税込金額'], [1,2,3],
         q.taxBreakdown.map(t => [taxLabel[t.category],fmt(t.net),fmt(t.tax),fmt(t.gross)]));
     return `<!doctype html><html lang="ja"><head><meta charset="utf-8">
@@ -221,13 +267,13 @@ footer{margin-top:30px;color:#526579;font-size:11px;border-top:1px solid #d5dce3
  .sum{line-height:1.9}.sum b{font-size:17px}
 }
 </style></head><body><main>
-<div class="top"><div><small>TC's System / Fortress Core</small><h1>${title}</h1>${recipient?`<div><strong>${esc(recipient)}</strong></div>`:''}<div>${esc(q.projectName)}</div></div>
-<div class="meta">${issuer?`<strong>${esc(issuer)}</strong><br>`:''}<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div>
+<div class="top"><div><small>TC's System / Fortress Core</small><h1>${title}</h1>${recipient?`<div><strong>${party(recipient)}</strong></div>`:''}<div>${esc(q.projectName)}</div></div>
+<div class="meta">${issuer?`<strong>${party(issuer)}</strong><br>`:''}<small>作成日 ${esc(quoteDate(q.createdAt))}<br>管理番号 ${esc(q.documentId)}${validity?`<br>有効期限 ${esc(validity)}`:''}</small></div></div>
 <div class="total">税込見積合計 <strong>¥${fmt(q.gross)}</strong></div>
 <h2>施工明細（${q.priceBasis === 'exclusive'?'税抜':'税込'}・円）</h2>${items}
 <section class="summary"><h2>税区分別集計（円）</h2>${taxes}
 <div class="sum">税抜小計 ¥${fmt(q.net)}<br>消費税 ¥${fmt(q.tax)}<br><b>税込合計 ¥${fmt(q.gross)}</b></div></section>
-<footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer>
+${notes}<footer>${recipient&&issuer?'':'簡易見積明細・確認用。宛先・発行者情報は必要に応じて設定してください。 '}${q.lineRounding?'明細金額・消費税は指定の端数処理により算出。':''}</footer>
 </main></body></html>`;
 }
 /** Independent quantity export: no prices, material settings or tax attributes required. */

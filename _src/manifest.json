@@ -1,10 +1,12 @@
 {
-  "app": "0.9.14",
+  "app": "0.9.15",
   "core": "0.7.8",
   "modules": [
     "dist/calc.js",
     "dist/connection.js",
     "dist/decimal.js",
+    "dist/document-store.js",
+    "dist/estimate.js",
     "dist/index.js",
     "dist/indexeddb.js",
     "dist/model.js",
@@ -14,6 +16,7 @@
     "dist/storage-validation.js",
     "dist/store.js",
     "dist/takeoff.js",
+    "web/estimates.js",
     "web/app.js"
   ]
 }
