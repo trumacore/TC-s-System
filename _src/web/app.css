@@ -105,6 +105,8 @@ html:has(#out-document[open],#est-document[open]){overflow:hidden;overscroll-beh
 #estimate-form fieldset[disabled] :is(input,textarea,select){opacity:1;-webkit-text-fill-color:var(--ink)}
 .est-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}
 .est-wide{grid-column:1/-1}
+.est-defaults summary{cursor:pointer;min-height:44px;padding:11px 0;color:var(--accent);font-size:15px}
+.est-defaults .actions button{font-size:14px;padding-inline:4px}
 #estimates .est-line{margin:0;scroll-margin-top:155px;min-width:0}
 #estimates .est-line+.est-line{margin-top:10px}
 .est-line summary{cursor:pointer;min-height:44px;line-height:1.5;padding:10px 0}
@@ -122,6 +124,8 @@ html:has(#out-document[open],#est-document[open]){overflow:hidden;overscroll-beh
 #est-document .out-view-bar span{font-size:12px;text-align:center;color:var(--muted)}
 #est-document .out-view-bar button{padding:7px;font-size:14px}
 #est-document .est-output{display:flex;gap:4px}
+#est-document .est-hint{grid-column:1/-1;text-align:center;font-size:12px;color:var(--muted);font-weight:400}
+#est-document .est-paper{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;background:white;color-scheme:light;letter-spacing:normal;text-align:left}
 #est-document .est-output button.primary{color:#12171c;background:var(--accent)}
 @media(max-width:365px){#est-document .out-view-bar span{display:none}#est-document .est-output{justify-self:end}}
 @media(min-width:620px){.est-tax{grid-template-columns:.6fr 1fr 1fr 1fr}.est-tax span{text-align:right}}

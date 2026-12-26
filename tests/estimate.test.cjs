@@ -130,3 +130,38 @@ test("a write compares the full prior record and never mutates an original",asyn
     await assert.rejects(store.save(null,other),/発行済み/);
     assert.deepEqual((await store.list()).found,[issued]);
 });
+
+test("defaults keep only issuer and validity, and respect explicit Calc values",()=>{
+    const doc={...input(),validity:"見積日より30日"};
+    const pref=E.prepareDefaults(null,doc);
+    assert.deepEqual(pref,{id:"defaults:estimate",kind:"estimate-defaults",version:1,revision:1,
+        issuer:"施工店",validity:"見積日より30日"});
+    const fresh=E.blank("NEW","2026-12-25");
+    assert.deepEqual(E.withDefaults(fresh,pref),{...fresh,issuer:doc.issuer,validity:doc.validity});
+    const calc=E.fromCalc(sample,{recipient:"宛先",issuer:"別支店",validity:""},"COPIED");
+    assert.deepEqual(E.withDefaults(calc,pref),{...calc,validity:doc.validity});
+    assert.equal(calc.validity,"");
+    for(const bad of [{version:2},{id:"test"},{revision:0},{issuer:null},{validity:"x\nx"},
+        {issuer:"x".repeat(501)},{recipient:"取引先"},{issuedKey:"estimate:1"}]){
+        assert.throws(()=>E.withDefaults(fresh,{...pref,...bad}));
+    }
+    assert.throws(()=>E.validate({...record(),id:pref.id}));
+});
+
+test("settings are isolated from documents and use compare-and-swap even after clearing",async()=>{
+    const storage=documents(E,true);
+    assert.equal(await storage.readDefaults(),null);
+    const first=await storage.saveDefaults(null,input());
+    await assert.rejects(storage.saveDefaults(null,input()),/別の画面/);
+    const old=await storage.readDefaults();
+    first.issuer="別名";
+    assert.notDeepEqual(old,first);
+    await assert.rejects(storage.saveDefaults(first,input()),/別の画面/);
+    await storage.save(null,record());
+    const cleared=await storage.saveDefaults(old,{issuer:"",validity:""});
+    assert.equal(cleared.revision,2);
+    await assert.rejects(storage.saveDefaults(old,input()),/別の画面/);
+    assert.deepEqual(await storage.readDefaults(),cleared);
+    assert.deepEqual(await storage.list(),{found:[record()],invalid:0});
+    assert.equal(await documents(E,true).readDefaults(),null);
+});

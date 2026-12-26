@@ -549,7 +549,7 @@ function outOfferFile(f,file){
 function outViewHTML(file,doc,show,customize){
  if(doc.open)return;
  const y=window.scrollY;
- const bar=document.createElement('div'),frame=document.createElement('iframe');
+ const bar=document.createElement('div');
  bar.className='out-view-bar';
  bar.innerHTML='<button type="button" autofocus>閉じる</button><span>見積書</span><button type="button"></button>';
  const close=bar.firstElementChild,send=bar.lastElementChild;
@@ -562,14 +562,19 @@ function outViewHTML(file,doc,show,customize){
   doc.close();
   outClick({file:share?'share':'save'});
  };
- if(customize)customize(bar);
- frame.title='作成した見積書';
- frame.setAttribute('sandbox','');
- frame.srcdoc=file.data;
- doc.replaceChildren(bar,frame);
+ let paper=customize?.(bar);
+ if(!paper){
+  paper=document.createElement('iframe');
+  paper.title='作成した見積書';
+  paper.setAttribute('sandbox','');
+  paper.srcdoc=file.data;
+ }
+ doc.replaceChildren(bar,paper);
+ doc.returnValue='';
  doc.onclose=()=>{
   if(doc.open||!doc.isConnected)return;
   doc.replaceChildren();
+  if(doc.returnValue==='edit')return;
   show.focus({preventScroll:true});
   window.scrollTo(0,y);
  };

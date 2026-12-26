@@ -19,8 +19,8 @@ NODE = {"core.test.cjs": 24, "recovery.test.cjs": 6}
 BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
            "field_e2e": 1, "recovery_ui": 23, "output_update_ui": 32}
 
-NODE["estimate.test.cjs"] = 9
-BROWSER["estimate_ui"] = 11
+NODE["estimate.test.cjs"] = 11
+BROWSER["estimate_ui"] = 16
 
 # Restore behavior has separate in-memory and browser regression suites.
 NODE["phase2.test.cjs"] = 7

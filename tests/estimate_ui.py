@@ -45,7 +45,24 @@ class Estimates(BrowserCase):
 
     def preview(self, page=None):
         p = page or self.page
+        # Capture the raw input to the draft viewer and compare its text
+        # with the interactive surface as well as the downloaded file.
+        p.evaluate("""() => {
+          window.draftHTML = null;
+          if (window.originalParse) return;
+          window.originalParse = DOMParser.prototype.parseFromString;
+          DOMParser.prototype.parseFromString = function(source, type) {
+            if (type === "text/html") window.draftHTML = source;
+            return window.originalParse.call(this, source, type);
+          };
+        }""")
         self.act("preview", p)
+        if p.locator("#est-document .est-paper").count():
+            doc = p.locator("#est-document .est-paper")
+            expect(doc.locator(".sum")).to_be_visible()
+            self.assertTrue(doc.evaluate("""e=>e.shadowRoot.querySelector('main').textContent ===
+                originalParse.call(new DOMParser(),draftHTML,'text/html').querySelector('main').textContent"""))
+            return p.evaluate("draftHTML")
         expect(p.frame_locator("#est-document iframe").locator(".sum")).to_be_visible()
         return p.get_attribute("#est-document iframe", "srcdoc")
 
@@ -299,9 +316,9 @@ class Estimates(BrowserCase):
             self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth<=innerWidth"))
             preview = self.preview()
             self.assertEqual(self.page.evaluate("shared"), [])
-            frame = self.page.frame_locator("#est-document iframe")
-            frame.locator("footer").scroll_into_view_if_needed()
-            self.assertTrue(frame.locator("body").evaluate("e=>e.scrollWidth<=e.ownerDocument.documentElement.clientWidth"))
+            paper = self.page.locator("#est-document .est-paper")
+            paper.locator("footer").scroll_into_view_if_needed()
+            self.assertTrue(paper.evaluate("e=>e.scrollWidth<=e.clientWidth"))
             self.assertTrue(self.page.locator(".out-view-bar").evaluate("e=>e.scrollWidth<=e.clientWidth"))
             self.close()
             self.assertTrue(self.page.locator("#nav").evaluate("e=>Math.abs(e.getBoundingClientRect().bottom-innerHeight)<2"))
@@ -332,6 +349,7 @@ class Estimates(BrowserCase):
     def test_trial_mode_never_reads_or_writes_live_estimates(self):
         self.output()
         self.create()
+        self.register()
         self.act("save")
         self.page.route(URL+"?demo", lambda route: route.fulfill(body=HTML, content_type="text/html; charset=utf-8"))
         self.page.goto(URL+"?demo")
@@ -340,7 +358,9 @@ class Estimates(BrowserCase):
         self.act("list")
         self.assertEqual(self.page.locator(".est-row").count(), 0)
         self.act("new")
-        self.fill(projectName="試用専用")
+        self.assertEqual(self.field_in("issuer").input_value(), "")
+        self.fill(projectName="試用専用", issuer="試用者")
+        self.register()
         self.act("save")
         self.assertIn("試用", self.page.inner_text("#est-state"))
         self.page.goto(URL)
@@ -349,3 +369,154 @@ class Estimates(BrowserCase):
         self.act("list")
         self.assertEqual(self.page.locator(".est-row").count(), 1)
         self.assertNotIn("試用専用", self.page.inner_text("#estimates"))
+        self.act("new")
+        self.assertEqual(self.field_in("issuer").input_value(), "施工店\n見本営業所")
+
+    def register(self, page=None, key="defaults"):
+        p = page or self.page
+        if not p.locator(".est-defaults[open]").count():
+            p.tap(".est-defaults summary")
+        self.act(key, p)
+
+    def test_explicit_defaults_only_for_fresh_estimates_never_for_duplicates_or_issued(self):
+        self.output()
+        self.create()
+        self.register()
+        expect(self.page.locator("#est-state")).to_have_text("未保存")
+        self.fill(issuer="", validity="例外の期限")
+        self.act("save")
+        self.reopen()
+        self.assertEqual(self.field_in("issuer").input_value(), "")
+        original = self.issue()
+        self.assertNotIn("見本営業所", original)
+        self.assertFalse(self.page.locator(".est-defaults").count())
+        self.act("copy")
+        self.assertEqual(self.field_in("issuer").input_value(), "")
+        self.assertEqual(self.field_in("validity").input_value(), "例外の期限")
+        self.act("back")
+        self.assertEqual(self.page.locator(".est-row").count(), 1)
+        self.act("new")
+        self.assertEqual(self.field_in("issuer").input_value(), "施工店\n見本営業所")
+        self.assertEqual(self.field_in("validity").input_value(), "30日間")
+        for k in ("recipient", "projectName", "notes"):
+            self.assertEqual(self.field_in(k).input_value(), "")
+        self.assertEqual(self.field_in("unitPrice", 0).input_value(), "")
+        self.assertNotEqual(self.field_in("number").input_value(), "A-101")
+        self.fill(issuer="新社名", validity="20日間")
+        self.register()
+        self.reopen()
+        self.assertEqual(self.preview(), original)
+        self.close()
+        self.act("back")
+        self.act("new")
+        self.assertEqual(self.field_in("issuer").input_value(), "新社名")
+        self.register(key="clear-defaults")
+        self.assertEqual(self.field_in("issuer").input_value(), "新社名")
+        self.act("back")
+        self.act("new")
+        self.assertEqual(self.field_in("issuer").input_value(), "")
+        self.assertEqual(self.field_in("validity").input_value(), "")
+
+    def test_calc_explicit_values_win_and_header_edits_are_local(self):
+        seed = fixture()
+        self.output(seed)
+        self.create()
+        self.register()
+        self.act("back")
+        self.page.tap("#out-form details:not([data-out-lines]) summary")
+        self.field("out-validity").fill("別途協議")
+        self.page.tap("[data-out=edit]")
+        expect(self.field_in("issuer")).to_have_value("施工店\n見本営業所")
+        self.assertEqual(self.field_in("validity").input_value(), "別途協議")
+        self.fill(issuer="今回限り")
+        self.act("save")
+        self.act("back")
+        self.act("new")
+        self.assertEqual(self.field_in("issuer").input_value(), "施工店\n見本営業所")
+        self.assertEqual(self.field_in("validity").input_value(), "30日間")
+        self.assertEqual(self.state(), seed)
+
+    def test_concurrent_defaults_and_cancel_do_not_replace_another_setting(self):
+        self.output()
+        self.create()
+        self.accept = False
+        self.register()
+        self.accept = True
+        other = self.page.context.new_page()
+        other.on("dialog", lambda dialog: dialog.accept())
+        other.on("pageerror", lambda e: self.errors.append(str(e)))
+        other.goto(URL)
+        other.tap("#nav [data-view=output]")
+        self.act("new", other)
+        other_issuer = other.locator("#estimate-form [name=issuer]")
+        expect(other_issuer).to_have_value("")
+        other_issuer.fill("競合する社名")
+        self.register()
+        self.register(page=other)
+        expect(other.locator("#est-message")).to_contain_text("別の画面")
+        expect(other_issuer).to_have_value("競合する社名")
+        self.act("back")
+        self.act("new")
+        self.assertEqual(self.field_in("issuer").input_value(), "施工店\n見本営業所")
+        other.close()
+
+    def test_preview_taps_return_to_exact_input_without_editing_amount_or_export(self):
+        self.output()
+        self.create()
+        self.act("add")
+        self.fill(1, name="追加工事", unitPrice="1000")
+        self.act("save")
+        self.reopen()
+        p = self.page
+        paper = p.locator("#est-document .est-paper")
+        html = self.preview()
+        self.assertNotIn("を編集", html)
+        self.assertNotIn("tabindex", html)
+        self.assertFalse(paper.locator("script, iframe").count())
+        cells = paper.locator(".items tbody tr").nth(1).locator("td")
+        expect(cells.nth(2)).to_have_attribute("role", "button")
+        self.assertIsNone(cells.nth(5).get_attribute("role"))
+        cells.nth(2).tap()
+        expect(self.field_in("quantity", 1)).to_be_focused()
+        self.fill(1, quantity="2")
+        expect(p.locator("#est-gross")).to_contain_text("35,200")
+        for selector, key in [(".top>div>div>strong", "recipient"), (".meta strong", "issuer"),
+                              (".meta small span:last-child", "validity"), (".summary+h2+div", "notes")]:
+            updated = self.preview()
+            paper.locator(selector).tap()
+            expect(self.field_in(key)).to_be_focused()
+        self.assertEqual(self.preview(), updated)
+        self.assertEqual(self.download("html"), updated)
+        self.assertEqual(self.issue(), updated)
+        self.assertEqual(self.preview(), updated)
+        self.assertEqual(p.get_attribute("#est-document iframe", "sandbox"), "")
+        frame = p.frame_locator("#est-document iframe")
+        self.assertFalse(frame.locator('[role="button"]').count())
+        self.close()
+        expect(p.locator("[data-doc=preview]").first).to_be_focused()
+
+    def test_unreadable_defaults_do_not_block_or_contaminate_manual_estimates(self):
+        self.output()
+        self.create()
+        self.register()
+        self.act("back")
+        self.page.evaluate("""() => new Promise((resolve,reject)=>{
+          const db=indexedDB.open("tcs-output");
+          db.onsuccess=()=>{
+            const tx=db.result.transaction("documents","readwrite");
+            const store=tx.objectStore("documents"), req=store.get("defaults:estimate");
+            req.onsuccess=()=>store.put({...req.result,recipient:"不要な宛先"});
+            tx.oncomplete=()=>{db.result.close();resolve()};
+            tx.onabort=()=>reject(tx.error);
+          }
+        })""")
+        self.act("new")
+        expect(self.page.locator("#est-message")).to_contain_text("読み込めません")
+        self.assertFalse(self.page.locator(".est-defaults").count())
+        self.assertEqual(self.field_in("issuer").input_value(), "")
+        self.assertEqual(self.field_in("recipient").input_value(), "")
+        self.fill(issuer="手入力")
+        self.act("save")
+        self.reopen()
+        self.assertEqual(self.field_in("issuer").input_value(), "手入力")
+        expect(self.page.locator("#est-message")).to_contain_text("読み込めません")

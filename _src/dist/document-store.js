@@ -94,6 +94,31 @@ function documents(codec, trial) {
             return next;
         }));
     }
-    return {list,current,save};
+    function checkedDefaults(row) {
+        return row===undefined ? null : codec.validateDefaults(row);
+    }
+    async function readDefaults() {
+        if(memory)return checkedDefaults(structuredClone(memory.get(codec.defaultsId)));
+        return transaction("readonly",(store,read)=>read(store.get(codec.defaultsId),checkedDefaults));
+    }
+    async function saveDefaults(prior,values) {
+        const expected=canonical(prior);
+        const next=codec.prepareDefaults(prior,values);
+        function compare(row) {
+            if(canonical(checkedDefaults(row))!==expected)
+                throw Error("別の画面で初期値が変わりました。見積を開き直してから設定してください。");
+        }
+        if(memory){
+            compare(memory.get(codec.defaultsId));
+            memory.set(codec.defaultsId,next);
+            return structuredClone(next);
+        }
+        return transaction("readwrite",(store,read)=>read(store.get(codec.defaultsId), row=>{
+            compare(row);
+            store.put(next);
+            return next;
+        }));
+    }
+    return {list,current,save,readDefaults,saveDefaults};
 }
 exports.documents = documents;
