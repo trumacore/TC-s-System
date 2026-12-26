@@ -102,6 +102,7 @@ function summary(workspace, model) {
   const ledger = model.ledger ?? [];
   return {
     company:model.company?.name || model.company?.brand || '',
+    clientNames:model.clients.slice(0,3).map(c => c.formal || c.label),
     names:projects.slice(0,3).map(p => p.current.project.name),
     projects:projects.length, deleted:removed.length, masters:workspace.masters.length,
     revisions:[...projects,...removed].reduce((n,r) => n + r.history.length,0),

@@ -1,13 +1,27 @@
 'use strict';
-// Phase 2B–2C. Synthetic browser storage only. No path to either application's DB.
+// Synthetic browser storage only. No path to either application's DB.
 const { FortressStore, ConflictError, decodeBackup, encodeBackup } = require('../_src/dist/store.js');
 const { readBilling, reviewLinks, correctRate, schema } = require('./restore-lab.cjs');
 const { BackupError, encodeSnapshot, selectFiles, summary, invoiceChanges } = require('./unified-backup.cjs');
 
 function openLab() {
   if (globalThis.location?.origin !== 'https://phase2.invalid') throw Error('test origin required');
+  return open('phase2-recovery-lab');
+}
+
+// The device rehearsal gets a separate database. Never accept a DB name
+// from the page, URL, imported backup or test harness.
+function openTransfer() {
+  const {origin,pathname} = globalThis.location;
+  const path = '/TC-s-System/labs/transfer/';
+  if (origin !== 'https://trumacore.github.io' || ![path, path+'index.html'].includes(pathname))
+    throw Error('demo path required');
+  return open('tcs-transfer-sample-v1');
+}
+
+function open(name) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('phase2-recovery-lab', 1);
+    const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => {
       for (const name of ['core', 'billing', 'archive']) request.result.createObjectStore(name);
     };
@@ -160,15 +174,33 @@ function connect(db) {
   }
 
   // Separate write scopes. A daily correction never rewrites project history.
-  function reviseRate(token, id, revision, rate) {
+  function writeBilling(token, change) {
     const expected = {...token};
     return transact(db, ['billing'], 'readwrite', ({billing}, tx) => {
       match(billing, expected, 'billing');
-      const model = correctRate(unpack('billing', billing), id, revision, rate);
+      const model = change(unpack('billing', billing));
       const version = billing.version + 1;
       if (!Number.isSafeInteger(version)) throw Error('version overflow');
       const json = JSON.stringify({schema, model});
       tx.objectStore('billing').put({epoch: billing.epoch, version, json}, 'current');
+    });
+  }
+
+  function reviseRate(token, id, revision, rate) {
+    return writeBilling(token, model => correctRate(model, id, revision, rate));
+  }
+
+  // A name change is not a restoration. Preserve the existing ledger and
+  // work records, and only advance the billing version.
+  function rename(token, companyId, clientId, name, formal) {
+    if (![companyId,clientId,name,formal].every(v => typeof v === 'string' && v.trim() === v && v))
+      throw Error('missing identity or name');
+    return writeBilling(token, model => {
+      const client = model.clients.find(c => c.id === clientId);
+      if (!client || model.company?.id !== companyId) throw new ConflictError();
+      model.company.name = name;
+      client.formal = formal;
+      return readBilling(JSON.stringify({schema, model}));
     });
   }
 
@@ -190,7 +222,7 @@ function connect(db) {
     });
     return core.save(data, expected.core);
   }
-  return Object.freeze({read, backup, previewFiles, archiveIds, archived, prepare, reviseRate, saveProject, close: () => db.close()});
+  return Object.freeze({read, backup, previewFiles, archiveIds, archived, prepare, reviseRate, rename, saveProject, close: () => db.close()});
 }
 
-module.exports = { openLab };
+module.exports = { openLab, openTransfer };

@@ -1,10 +1,10 @@
 'use strict';
-// Mounted only by offline tests. All labels from storage and files are text.
+// Synthetic data only. All labels from storage and files are text.
 const { ConflictError } = require('../_src/dist/store.js');
 
 const { BackupError } = require('./unified-backup.cjs');
 
-function mountBackup(root, lab) {
+function mountBackup(root, lab, {sampleOnly = false, onRestore} = {}) {
   root.innerHTML = `
     <style>
       #backup-lab{font:16px/1.55 system-ui,sans-serif;color:#f2f5f6;background:#191d20;
@@ -48,7 +48,7 @@ function mountBackup(root, lab) {
         <p id="export-note" role="status"></p>
       </section>
       <section><h2>ファイルから復元</h2>
-        <p>統合ファイルを1点選択します。旧形式の場合は現場と日報の2点を一緒に選択してください。</p>
+        <p id="instructions">統合ファイルを1点選択します。旧形式の場合は現場と日報の2点を一緒に選択してください。</p>
         <div class="pick"><label for="files">ファイルを選択</label>
           <input type="file" id="files" accept=".json,application/json" multiple></div>
         <p id="status" role="status"></p>
@@ -69,6 +69,11 @@ function mountBackup(root, lab) {
     </main>`;
   const get = id => root.querySelector('#' + id);
   const input = get('files'), status = get('status'), save = get('save');
+  if (sampleOnly) {
+    input.multiple = false;
+    get('instructions').textContent =
+      'この試用画面で作った見本ファイルを1点選んでください。';
+  }
   const stamp = iso => new Date(iso).toLocaleString('ja-JP', {timeZone:'Asia/Tokyo'}) + '（日本時間）';
   let pending, previous, busy = false;
 
@@ -105,6 +110,7 @@ function mountBackup(root, lab) {
   async function run(action) {
     if (busy) return;
     busy = true;
+    const wasDisabled = get('make').disabled;
     input.disabled = get('make').disabled = get('copy').disabled = get('cancel').disabled = true;
     try {
       await action();
@@ -117,7 +123,8 @@ function mountBackup(root, lab) {
       status.className = 'warning';
     } finally {
       busy = false;
-      input.disabled = get('make').disabled = get('copy').disabled = get('cancel').disabled = false;
+      input.disabled = get('copy').disabled = get('cancel').disabled = false;
+      get('make').disabled = wasDisabled;
     }
   }
 
@@ -148,11 +155,14 @@ function mountBackup(root, lab) {
       (plan.archive ? '復元前の控え　' : '統合ファイル　') + stamp(plan.createdAt) + ' 作成';
     const body = root.querySelector('tbody');
     body.replaceChildren();
-    for (const [label,field] of Object.entries({
+    const fields = sampleOnly ? {
+      自社:'company', 取引先:'clientNames', 現場名:'names', 日報:'entries', 発行済み:'issued'
+    } : {
       自社:'company', 現場:'projects', '現場名（先頭3件）':'names', 削除済み現場:'deleted',
       履歴:'revisions', マスター:'masters', 取引先:'clients', 日報:'entries',
       最初の作業日:'start', 最後の作業日:'end', 発行済み:'issued', 取消済み:'cancelled', 請求下書き:'draft'
-    })) {
+    };
+    for (const [label,field] of Object.entries(fields)) {
       const row = body.insertRow(), title = document.createElement('th');
       title.scope = 'row';
       title.textContent = label;
@@ -202,7 +212,12 @@ function mountBackup(root, lab) {
     get('copy').hidden = false;
     get('previous').hidden = !previous;
     reset(result.previous ? '復元しました。変更前の控えもこのブラウザに残しました。' : '復元しました。');
+    onRestore?.();
   });
+  return () => {
+    release();
+    reset();
+  };
 }
 
 module.exports = {mountBackup};
