@@ -5,8 +5,14 @@ const storage_validation_js_1 = require("./storage-validation.js");
 /** Browser adapter. One object-store transaction makes read/compare/write atomic. */
 class IndexedDbAdapter {
     db;
-    constructor(name = 'fortress-core', factory = globalThis.indexedDB) { this.db = new Promise((resolve, reject) => { const req = factory.open(name, 1); req.onupgradeneeded = () => { req.result.createObjectStore('workspace'); }; req.onsuccess = () => { const db = req.result; db.onversionchange = () => db.close(); resolve(db); }; req.onerror = () => reject(req.error); req.onblocked = () => reject(new Error('Database upgrade blocked')); }); }
+    // A routed read still returns IndexedDB's private structured copy. The
+    // route chooses the current database while holding the restore lock.
+    static routed(session) { return new IndexedDbAdapter(undefined,undefined,session); }
+    constructor(name = 'fortress-core', factory = globalThis.indexedDB, session) {
+        if (session) { this.session=session; return; }
+        this.db = new Promise((resolve, reject) => { const req = factory.open(name, 1); req.onupgradeneeded = () => { req.result.createObjectStore('workspace'); }; req.onsuccess = () => { const db = req.result; db.onversionchange = () => db.close(); resolve(db); }; req.onerror = () => reject(req.error); req.onblocked = () => reject(new Error('Database upgrade blocked')); }); }
     async read() {
+        if (this.session) return this.session.run(core=>core.read());
         const db = await this.db;
         return new Promise((resolve, reject) => {
             const tx = db.transaction('workspace', 'readonly');
@@ -28,6 +34,7 @@ class IndexedDbAdapter {
         });
     }
     async compareAndSwap(expected, next) {
+        if (this.session) return this.session.run(core=>core.compareAndSwap(expected,next));
         (0, storage_validation_js_1.validateWorkspace)(next);
         const db = await this.db;
         return new Promise((resolve, reject) => {
@@ -58,6 +65,6 @@ class IndexedDbAdapter {
             tx.onerror = e => reject(failure ?? tx.error ?? e.target.error);
         });
     }
-    async close() { (await this.db).close(); }
+    async close() { if (this.db) (await this.db).close(); }
 }
 exports.IndexedDbAdapter = IndexedDbAdapter;

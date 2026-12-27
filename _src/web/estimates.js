@@ -9,11 +9,11 @@ const taxes = Object.entries(quoteTaxLabels);
 const basis = [["exclusive","税抜"],["inclusive","税込"]];
 const money = n => "¥"+n.toLocaleString("ja-JP");
 
-function estimates({trial,makeId,escape,select,rounding,download,preview}) {
-    const store = documents(estimate,trial);
+function estimates({trial,session,makeId,escape,select,rounding,download,preview}) {
+    const store = documents(estimate,trial,session);
     const master=require("./parties.js").masterUI({store,trial,makeId,escape});
     const notice = trial ? "試用中のため再読み込みで見積は消えます。" :
-        "このブラウザだけに保存します。現場のバックアップには含まれません。";
+        "このブラウザだけに保存します。現場のバックアップには含まれません。設定から一括バックアップを作成できます。";
     let onCopySaved=null, prior=null, input=null, id=null, baseline="", pending=false, origin="", returnY=0;
     let defaults=null;
     const issued = () => prior?.status==="issued";

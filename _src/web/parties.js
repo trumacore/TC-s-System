@@ -31,7 +31,7 @@ async function png(file){
 
 function masterUI({store,trial,makeId,escape}){
     const button=(key,label,attrs="")=>`<button type="button" data-party="${key}" ${attrs}>${label}</button>`;
-    const storage=trial?"試用中の登録は再読み込みで消えます。":"このブラウザに保存します。現場のバックアップには含まれません。";
+    const storage=trial?"試用中の登録は再読み込みで消えます。":"このブラウザに保存します。現場のバックアップには含まれません。設定から一括バックアップを作成できます。";
     const settings=()=>`<section class="panel party-links"><h3>マスター</h3>
       <div class="actions">${button("company","自社情報")}${button("clients","取引先")}</div>
       <p id="party-notice" class="note" role="status" hidden></p>

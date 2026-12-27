@@ -7,13 +7,14 @@ const conflict = "別の画面で書類が更新されています。保存済�
 const duplicate = "この見積番号は発行済みです。別の番号で発行してください。";
 const table = "documents";
 
-function connect() {
+function createTable(db) {
+    const store = db.createObjectStore(table,{keyPath:"id"});
+    store.createIndex("issuedKey","issuedKey",{unique:true});
+}
+function connect(name="tcs-output") {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open("tcs-output", 1);
-        request.onupgradeneeded = () => {
-            const store = request.result.createObjectStore(table,{keyPath:"id"});
-            store.createIndex("issuedKey","issuedKey",{unique:true});
-        };
+        const request = indexedDB.open(name, 1);
+        request.onupgradeneeded = () => createTable(request.result);
         let blocked = false;
         request.onblocked = () => {
             blocked = true;
@@ -28,8 +29,8 @@ function connect() {
         };
     });
 }
-async function transaction(mode, start) {
-    const db = await connect();
+async function transact(mode, start, name) {
+    const db = await connect(name);
     try {
         return await new Promise((resolve,reject) => {
             const tx = db.transaction(table, mode);
@@ -49,7 +50,9 @@ async function transaction(mode, start) {
         });
     } finally { db.close(); }
 }
-function documents(codec, trial) {
+function documents(codec, trial, session) {
+    const transaction=(mode,start)=>session ?
+        session.run((core,name)=>transact(mode,start,name)) : transact(mode,start);
     const memory = trial ? new Map() : null;
     function same(current, prior) {
         if (current !== undefined) codec.validate(current);
@@ -70,7 +73,7 @@ function documents(codec, trial) {
         return {found,invalid};
     }
     async function current(prior) {
-        if (!prior) return;
+        if (!prior) return session?.run(()=>{});
         if (memory) return same(memory.get(prior.id),prior);
         return transaction("readonly",(store,read)=>read(store.get(prior.id), value=>same(value,prior)));
     }
@@ -129,3 +132,6 @@ function documents(codec, trial) {
     return {list,current,save,readDefaults:profile.load,saveDefaults:profile.save,clients};
 }
 exports.documents = documents;
+exports.createTable = createTable;
+// Backups must stop on an unknown or malformed row, even if list() filters it out.
+exports.readAll = name => transact("readonly",(store,read)=>read(store.getAll(),rows=>rows),name);

@@ -131,9 +131,9 @@ html:has(#out-document[open],#est-document[open]){overflow:hidden;overscroll-beh
 @media(min-width:620px){.est-tax{grid-template-columns:.6fr 1fr 1fr 1fr}.est-tax span{text-align:right}}
 
 /* Shared issuer and client dialogs. */
-html:has(#party-dialog[open]){overflow:hidden;overscroll-behavior:none}
-#party-dialog{width:min(560px,calc(100% - 20px));max-width:none;max-height:88vh;max-height:88dvh;margin:auto;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;overscroll-behavior:contain;overflow:auto}
-#party-dialog::backdrop{background:#06090cca}
+html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-behavior:none}
+#party-dialog,#safe-dialog{width:min(560px,calc(100% - 20px));max-width:none;max-height:88vh;max-height:88dvh;margin:auto;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;overscroll-behavior:contain;overflow:auto}
+#party-dialog::backdrop,#safe-dialog::backdrop{background:#06090cca}
 .party-head{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
 .party-head h2{margin:0;font-size:18px}
 .party-head button,.party-pick{color:var(--accent);font-weight:600;font-size:15px}
@@ -159,3 +159,17 @@ html:has(#party-dialog[open]){overflow:hidden;overscroll-behavior:none}
 #out-form .party-pick{margin-bottom:8px}
 #party-dialog [data-party=archive]{color:var(--warn);font-size:15px}
 #party-dialog[aria-busy=true] .party-body{opacity:.7}
+.safe-panel button{display:block;width:100%;margin:10px 0}
+.safe-panel button,#safe-dialog button{text-align:center;min-height:44px}
+#safe-dialog{overflow-wrap:anywhere}
+#safe-dialog [role=status]{margin:10px 16px 18px}
+#safe-dialog #safe-result{color:var(--result)}
+#safe-dialog #safe-result:empty{display:none}
+#safe-dialog [data-safe=apply]{color:var(--warn);border-color:currentColor}
+.safe-list>div,.safe-list summary{padding:12px 0;display:flex;gap:5px 10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)}
+.safe-list span{margin-left:auto;font-variant-numeric:tabular-nums}
+.safe-list summary{cursor:pointer;color:var(--accent)}
+.safe-list summary::before{content:"＋"}
+.safe-list details[open] summary::before{content:"−"}
+.safe-list small{width:100%;color:var(--warn)}
+.safe-list ul{margin:4px 0 12px;padding-left:22px}
