@@ -66,7 +66,6 @@ def issue(page, target):
         page.fill(f"#headFields [data-key={key}]", value)
     page.select_option("#basis", "out")
     page.select_option("#rounding", "floor")
-    page.fill("#lines [data-key=rate]", "10")
     page.select_option("#lines [data-key=category]", "normal")
     page.check("#checked")
     page.click("#finalInv")
