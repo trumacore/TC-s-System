@@ -3,6 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const index_js_1 = require("../dist/index.js");
 const $ = id => document.getElementById(id), main = $('main'), status = $('status'), error = $('error');
 const trial = location.protocol === 'file:' || new URLSearchParams(location.search).has('demo') || document.documentElement.dataset.preview === 'true';
+const session=trial?null:require("../dist/recovery.js").session();
+const fullBackup=require("./backup.js");
 const makeId = () => { if (globalThis.crypto?.randomUUID)
     return crypto.randomUUID(); const a = crypto.getRandomValues(new Uint8Array(16)); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128; const s = Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`; };
 let store, workspace = null, activeId = null, view = 'home', busy = false, failed = false, formName = '';
@@ -71,13 +73,13 @@ function projectList(w,selected){
 // a confirmation, or an uncommitted operation in the workspace.
 let pendingRestore=null;
 function settingsScreen(record){
- const backup='<section class="panel"><h3>保存とバックアップ</h3><p class="note">'+
+ const backup=(trial?'':fullBackup.settings())+'<section class="panel"><h3>現場のみのバックアップ</h3><p class="note">'+
   (trial?'試用データはメモリ内のみ。再読み込みで消えます。復元は通常の保存環境で行ってください。':'このブラウザの端末内に保存しています。端末故障やデータ消去に備えて別の場所にも保管してください。')+
   '</p><p id="storage-size" class="muted" hidden></p><div class="actions"><button data-action="backup">JSONバックアップを出力</button></div>'+
-  '<p class="note">現場の内部原価・履歴も含む復旧用ファイルです。「保存した見積」の下書き・発行原本は含まれません。自社情報・印影・取引先も対象外です。社外への共有は避け、保存先でファイルを確認してください。</p>'+
+  '<p class="note">このJSONは暗号化されません。現場の内部原価・履歴も含む復旧用ファイルです。「保存した見積」の下書き・発行原本は含まれません。自社情報・印影・取引先も対象外です。社外への共有は避け、保存先でファイルを確認してください。</p>'+
   '<div class="actions"><button data-action="reload">保存データを再読み込み</button></div></section>';
  const history=record?'<section class="panel"><h3>現場の編集履歴</h3><p>'+escape(record.current.project.name)+'</p><button data-action="history">履歴から復元</button></section>':'';
- const restore='<section class="panel"><h3>バックアップから復元</h3>'+
+ const restore='<section class="panel"><h3>現場JSONから復元</h3>'+
   '<p class="note">全現場・削除済み現場・全履歴・マスターをまとめて復元します。「保存した見積」は復元対象外です。自社情報・印影・取引先も変わりません。選択時は検証だけを行い、外部に送信しません。</p>'+
   '<label>JSONファイルを選択<input id="restore-file" type="file" accept=".json,application/json"></label>'+
   '<div id="file-result" aria-live="polite"></div></section>';
@@ -362,7 +364,7 @@ finally {
 async function read() { if (busy)
     return; busy = true; clearError(); setStatus(); try {
     if (!store)
-        store = new index_js_1.FortressStore(trial ? new index_js_1.MemoryAdapter() : new index_js_1.IndexedDbAdapter());
+        store = new index_js_1.FortressStore(trial ? new index_js_1.MemoryAdapter() : index_js_1.IndexedDbAdapter.routed(session));
     workspace = await store.read();
     if(view==='history')view='settings';
     selection();
@@ -473,7 +475,7 @@ function outLineFields(plan,e){
 // Later changes in the old form still require the original discard guard.
 const savedEstimateSettings=new WeakMap();
 const estimates=require("./estimates.js").estimates({
- trial,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
+ trial,session,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
 });
 function outScreen(p,e){
  const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry();
@@ -1820,6 +1822,13 @@ document.addEventListener('click', e => {
   return;
  }
  if(busy||estimates.pending)return;
+ if(d.backup && view==='settings' && !trial && workspace){
+  fullBackup.open({restore:d.backup==='restore',session,workspace,escape,download,done(next){
+   activeId=null;lastQuote=null;restored(next);clearError();render();
+   window.alert('一括復元しました。現場と保存した見積を確認してください。');
+  }});
+  return;
+ }
  if(d.party){
   if(view==='settings' && (d.party==='company'||d.party==='clients'))estimates.master.open(d.party);
   if(view==='output' && d.party==='pick'){
@@ -1837,7 +1846,9 @@ document.addEventListener('click', e => {
   window.alert('編集中の内容を保存またはキャンセルしてから設定を開いてください。');return;
  }
  if(d.action==='app-update'){appUpdate();return;} if (d.action === 'reload') {
-    if(!tkDiscard())return; read();
+    if(!tkDiscard())return;
+    if(session?.changed){location.reload();return;}
+    read();
     return;
 } if (!workspace)
     return;

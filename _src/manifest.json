@@ -1,7 +1,8 @@
 {
-  "app": "0.9.16",
+  "app": "0.9.17",
   "core": "0.7.8",
   "modules": [
+    "dist/backup.js",
     "dist/calc.js",
     "dist/connection.js",
     "dist/decimal.js",
@@ -12,11 +13,13 @@
     "dist/model.js",
     "dist/output.js",
     "dist/parties.js",
+    "dist/recovery.js",
     "dist/sales-model.js",
     "dist/storage-model.js",
     "dist/storage-validation.js",
     "dist/store.js",
     "dist/takeoff.js",
+    "web/backup.js",
     "web/estimates.js",
     "web/parties.js",
     "web/app.js"

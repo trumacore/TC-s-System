@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.16</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.17</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -132,9 +132,9 @@ html:has(#out-document[open],#est-document[open]){overflow:hidden;overscroll-beh
 @media(min-width:620px){.est-tax{grid-template-columns:.6fr 1fr 1fr 1fr}.est-tax span{text-align:right}}
 
 /* Shared issuer and client dialogs. */
-html:has(#party-dialog[open]){overflow:hidden;overscroll-behavior:none}
-#party-dialog{width:min(560px,calc(100% - 20px));max-width:none;max-height:88vh;max-height:88dvh;margin:auto;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;overscroll-behavior:contain;overflow:auto}
-#party-dialog::backdrop{background:#06090cca}
+html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-behavior:none}
+#party-dialog,#safe-dialog{width:min(560px,calc(100% - 20px));max-width:none;max-height:88vh;max-height:88dvh;margin:auto;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;overscroll-behavior:contain;overflow:auto}
+#party-dialog::backdrop,#safe-dialog::backdrop{background:#06090cca}
 .party-head{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
 .party-head h2{margin:0;font-size:18px}
 .party-head button,.party-pick{color:var(--accent);font-weight:600;font-size:15px}
@@ -160,11 +160,178 @@ html:has(#party-dialog[open]){overflow:hidden;overscroll-behavior:none}
 #out-form .party-pick{margin-bottom:8px}
 #party-dialog [data-party=archive]{color:var(--warn);font-size:15px}
 #party-dialog[aria-busy=true] .party-body{opacity:.7}
+.safe-panel button{display:block;width:100%;margin:10px 0}
+.safe-panel button,#safe-dialog button{text-align:center;min-height:44px}
+#safe-dialog{overflow-wrap:anywhere}
+#safe-dialog [role=status]{margin:10px 16px 18px}
+#safe-dialog #safe-result{color:var(--result)}
+#safe-dialog #safe-result:empty{display:none}
+#safe-dialog [data-safe=apply]{color:var(--warn);border-color:currentColor}
+.safe-list>div,.safe-list summary{padding:12px 0;display:flex;gap:5px 10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)}
+.safe-list span{margin-left:auto;font-variant-numeric:tabular-nums}
+.safe-list summary{cursor:pointer;color:var(--accent)}
+.safe-list summary::before{content:"＋"}
+.safe-list details[open] summary::before{content:"−"}
+.safe-list small{width:100%;color:var(--warn)}
+.safe-list ul{margin:4px 0 12px;padding-left:22px}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.16</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.17</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
-</script><script>(()=>{'use strict';const modules={"dist/calc.js":function(require,module,exports){
+</script><script>(()=>{'use strict';const modules={"dist/backup.js":function(require,module,exports){
+"use strict";
+// File encryption and document validation are independent of IndexedDB.
+const {validateWorkspace,canonical}=require("./storage-validation.js");
+const estimate=require("./estimate.js");
+const parties=require("./parties.js");
+const format="tcs-workspace-and-output";
+const encoder=new TextEncoder();
+const magic=encoder.encode("TCSB0001");
+const limit=64*1024*1024;
+const invalid="データの形式・版・履歴・金額を確認できません。";
+const sizeError="一括ファイルの上限は64 MBです。";
+function check(ok,message=invalid){if(!ok)throw Error(message);}
+function keys(obj,list){
+    check(obj && typeof obj==="object" && !Array.isArray(obj) &&
+        Object.keys(obj).length===list.length && list.every(k=>Object.hasOwn(obj,k)));
+}
+function validate(data){
+    keys(data,["workspace","documents"]);
+    validateWorkspace(data.workspace);
+    check(Array.isArray(data.documents));
+    const ids=new Set(), numbers=new Set();
+    for(const row of data.documents){
+        check(row && !ids.has(row.id));
+        ids.add(row.id);
+        if(row.id===estimate.defaultsId)estimate.validateDefaults(row);
+        else if(row.id===parties.id)parties.validate(row);
+        else{
+            estimate.validate(row);
+            if(row.status==="issued"){
+                check(!numbers.has(row.issuedKey),"発行済みの見積番号が重複しています。");
+                numbers.add(row.issuedKey);
+            }
+        }
+    }
+    return data;
+}
+function sameBytes(a,b){
+    return a instanceof Uint8Array && b instanceof Uint8Array && a.length===b.length &&
+        a.every((v,i)=>v===b[i]);
+}
+function password(value){
+    check(typeof value==="string" && value.length<=256 && [...value.trim()].length>=12 &&
+        new TextDecoder().decode(encoder.encode(value))===value,
+        "パスワードは前後の空白を除いて12文字以上、全体で256文字以内にしてください。");
+}
+async function key(pass,salt,usage){
+    const raw=await crypto.subtle.importKey("raw",encoder.encode(pass),"PBKDF2",false,["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},raw,
+        {name:"AES-GCM",length:256},false,[usage]);
+}
+// Header is authenticated too. Never take a cost parameter from a file.
+function params(header){
+    return {name:"AES-GCM",iv:header.subarray(24),additionalData:header,tagLength:128};
+}
+async function pack(data,pass){
+    password(pass);
+    validate(data);
+    const payload={format,version:1,createdAt:new Date().toISOString(),data};
+    const json=JSON.stringify(payload);
+    // Do not silently drop internal fields when serializing a local record.
+    check(canonical(JSON.parse(json).data)===canonical(data));
+    const clear=encoder.encode(json);
+    check(clear.length+52<=limit,sizeError);
+    const header=new Uint8Array(36);
+    header.set(magic);
+    crypto.getRandomValues(header.subarray(8));
+    const cipher=new Uint8Array(await crypto.subtle.encrypt(params(header),
+        await key(pass,header.subarray(8,24),"encrypt"),clear));
+    const file=new Uint8Array(header.length+cipher.length);
+    file.set(header);file.set(cipher,header.length);
+    return file;
+}
+async function unpack(bytes,pass){
+    check(bytes instanceof Uint8Array && bytes.length>52 &&
+        sameBytes(bytes.subarray(0,8),magic),"TCSの一括バックアップ（.tcs）を選んでください。");
+    check(bytes.length<=limit,sizeError);
+    password(pass);
+    const header=bytes.slice(0,36),body=bytes.slice(36);
+    let clear;
+    try{
+        clear=await crypto.subtle.decrypt(params(header),await key(pass,header.subarray(8,24),"decrypt"),body);
+    }catch{throw Error("パスワードが一致しないか、ファイルが破損しています。");}
+    try{
+        const json=new TextDecoder("utf-8",{fatal:true}).decode(clear);
+        const payload=JSON.parse(json);
+        keys(payload,["format","version","createdAt","data"]);
+        check(payload.format===format && payload.version===1 && JSON.stringify(payload)===json);
+        check(new Date(payload.createdAt).toISOString()===payload.createdAt);
+        validate(payload.data);
+        return payload;
+    }catch{throw Error(invalid);}
+}
+async function checkImages(data){
+    const seen=new Set();
+    for(const row of data.documents){
+        const seal=row.seal || row.inputs?.seal;
+        if(!seal || seen.has(seal))continue;
+        seen.add(seal);
+        try{
+            const img=new Image();
+            img.src=seal;
+            await img.decode();
+            check(img.naturalWidth && img.naturalHeight && Math.max(img.naturalWidth,img.naturalHeight)<=320);
+        }catch{throw Error("印影を表示できません。保存内容を確認してください。");}
+    }
+}
+function groups(data){
+    const w=data.workspace, docs=data.documents;
+    const issuer=docs.find(r=>r.id===estimate.defaultsId);
+    const entries=docs.find(r=>r.id===parties.id)?.clients||[];
+    const group=(label,values,id,display)=>({label,items:new Map(values.map(v=>[id(v),{value:v,name:display(v)}]))});
+    const project=(label,values)=>group(label,values,r=>r.current.project.id,r=>r.current.project.name);
+    const doc=(status,label)=>group(label,docs.filter(r=>r.status===status),
+        r=>r.issuedKey||r.id,r=>r.inputs.number || r.inputs.projectName || "番号なし");
+    return [
+        project("現場",w.projects),project("削除済み現場",w.deletedProjects||[]),
+        group("現場マスター",w.masters,r=>r.id,r=>r.name),
+        doc("draft","見積下書き"),doc("issued","発行原本"),
+        group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity}]:[],
+            ()=>"self",()=>"自社情報"),
+        group("登録印影",issuer?.seal?[issuer.seal]:[],()=>"seal",()=>"印影"),
+        group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal)
+    ];
+}
+function diff(before,after){
+    const old=groups(before);
+    return groups(after).map(({label,items},i)=>{
+        const previous=old[i].items;
+        const added=[],changed=[],removed=[];
+        for(const [id,item] of items){
+            if(!previous.has(id))added.push(item.name);
+            else if(canonical(item.value)!==canonical(previous.get(id).value)){
+                const oldName=previous.get(id).name;
+                changed.push(oldName===item.name ? item.name : oldName+" → "+item.name);
+            }
+        }
+        for(const [id,item] of previous)if(!items.has(id))removed.push(item.name);
+        return {label,before:previous.size,after:items.size,added,changed,removed};
+    });
+}
+// A project's generation belongs to the receiving device. Restoring a file
+// already present there must not offer another destructive replacement.
+function equivalent(a,b){
+    const records=data=>({workspace:{...data.workspace,generation:0},documents:data.documents});
+    return canonical(records(a))===canonical(records(b));
+}
+function summary(data){
+    return groups(data).map(({label,items})=>[label,items.size]);
+}
+module.exports={validate,pack,unpack,checkImages,sameBytes,password,limit,diff,equivalent,summary};
+
+},
+"dist/calc.js":function(require,module,exports){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.calculateSealant = calculateSealant;
@@ -885,13 +1052,14 @@ const conflict = "別の画面で書類が更新されています。保存済�
 const duplicate = "この見積番号は発行済みです。別の番号で発行してください。";
 const table = "documents";
 
-function connect() {
+function createTable(db) {
+    const store = db.createObjectStore(table,{keyPath:"id"});
+    store.createIndex("issuedKey","issuedKey",{unique:true});
+}
+function connect(name="tcs-output") {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open("tcs-output", 1);
-        request.onupgradeneeded = () => {
-            const store = request.result.createObjectStore(table,{keyPath:"id"});
-            store.createIndex("issuedKey","issuedKey",{unique:true});
-        };
+        const request = indexedDB.open(name, 1);
+        request.onupgradeneeded = () => createTable(request.result);
         let blocked = false;
         request.onblocked = () => {
             blocked = true;
@@ -906,8 +1074,8 @@ function connect() {
         };
     });
 }
-async function transaction(mode, start) {
-    const db = await connect();
+async function transact(mode, start, name) {
+    const db = await connect(name);
     try {
         return await new Promise((resolve,reject) => {
             const tx = db.transaction(table, mode);
@@ -927,7 +1095,9 @@ async function transaction(mode, start) {
         });
     } finally { db.close(); }
 }
-function documents(codec, trial) {
+function documents(codec, trial, session) {
+    const transaction=(mode,start)=>session ?
+        session.run((core,name)=>transact(mode,start,name)) : transact(mode,start);
     const memory = trial ? new Map() : null;
     function same(current, prior) {
         if (current !== undefined) codec.validate(current);
@@ -948,7 +1118,7 @@ function documents(codec, trial) {
         return {found,invalid};
     }
     async function current(prior) {
-        if (!prior) return;
+        if (!prior) return session?.run(()=>{});
         if (memory) return same(memory.get(prior.id),prior);
         return transaction("readonly",(store,read)=>read(store.get(prior.id), value=>same(value,prior)));
     }
@@ -1007,6 +1177,9 @@ function documents(codec, trial) {
     return {list,current,save,readDefaults:profile.load,saveDefaults:profile.save,clients};
 }
 exports.documents = documents;
+exports.createTable = createTable;
+// Backups must stop on an unknown or malformed row, even if list() filters it out.
+exports.readAll = name => transact("readonly",(store,read)=>read(store.getAll(),rows=>rows),name);
 
 },
 "dist/estimate.js":function(require,module,exports){
@@ -1235,8 +1408,14 @@ const storage_validation_js_1 = require("./storage-validation.js");
 /** Browser adapter. One object-store transaction makes read/compare/write atomic. */
 class IndexedDbAdapter {
     db;
-    constructor(name = 'fortress-core', factory = globalThis.indexedDB) { this.db = new Promise((resolve, reject) => { const req = factory.open(name, 1); req.onupgradeneeded = () => { req.result.createObjectStore('workspace'); }; req.onsuccess = () => { const db = req.result; db.onversionchange = () => db.close(); resolve(db); }; req.onerror = () => reject(req.error); req.onblocked = () => reject(new Error('Database upgrade blocked')); }); }
+    // A routed read still returns IndexedDB's private structured copy. The
+    // route chooses the current database while holding the restore lock.
+    static routed(session) { return new IndexedDbAdapter(undefined,undefined,session); }
+    constructor(name = 'fortress-core', factory = globalThis.indexedDB, session) {
+        if (session) { this.session=session; return; }
+        this.db = new Promise((resolve, reject) => { const req = factory.open(name, 1); req.onupgradeneeded = () => { req.result.createObjectStore('workspace'); }; req.onsuccess = () => { const db = req.result; db.onversionchange = () => db.close(); resolve(db); }; req.onerror = () => reject(req.error); req.onblocked = () => reject(new Error('Database upgrade blocked')); }); }
     async read() {
+        if (this.session) return this.session.run(core=>core.read());
         const db = await this.db;
         return new Promise((resolve, reject) => {
             const tx = db.transaction('workspace', 'readonly');
@@ -1258,6 +1437,7 @@ class IndexedDbAdapter {
         });
     }
     async compareAndSwap(expected, next) {
+        if (this.session) return this.session.run(core=>core.compareAndSwap(expected,next));
         (0, storage_validation_js_1.validateWorkspace)(next);
         const db = await this.db;
         return new Promise((resolve, reject) => {
@@ -1288,7 +1468,7 @@ class IndexedDbAdapter {
             tx.onerror = e => reject(failure ?? tx.error ?? e.target.error);
         });
     }
-    async close() { (await this.db).close(); }
+    async close() { if (this.db) (await this.db).close(); }
 }
 exports.IndexedDbAdapter = IndexedDbAdapter;
 
@@ -1736,6 +1916,138 @@ function validSeal(data){
     throw Error("印影のPNG画像を確認できません。");
 }
 module.exports={id,limits,salutations,recipient,validate,prepare,validSeal,dimensions};
+
+},
+"dist/recovery.js":function(require,module,exports){
+"use strict";
+const {IndexedDbAdapter}=require("./indexeddb.js");
+const {emptyWorkspace}=require("./storage-model.js");
+const {validateWorkspace,canonical}=require("./storage-validation.js");
+const documents=require("./document-store.js");
+const backup=require("./backup.js");
+
+const database="tcs-recovered";
+const tables=["workspace","documents","meta"];
+const lock="tcs-workspace-and-output";
+const conflict="確認後に端末のデータが変わりました。再読み込みして最初からやり直してください。";
+const stale="別の画面で一括復元されました。アプリを開き直してください。";
+const damaged="復元先を確認できません。データを消去せずにアプリを開き直してください。";
+function supported(){
+    return !!(globalThis.crypto?.subtle && globalThis.navigator?.locks?.request);
+}
+
+// The two legacy databases remain in use until the first explicit full restore.
+// Only the combined database can commit both domains and activation atomically.
+function open(){
+    return new Promise((resolve,reject)=>{
+        const req=indexedDB.open(database,1);
+        let blocked=false;
+        req.onupgradeneeded=()=>{
+            const db=req.result;
+            db.createObjectStore("workspace");
+            documents.createTable(db);
+            db.createObjectStore("meta");
+        };
+        req.onblocked=()=>{blocked=true;reject(Error(damaged));};
+        req.onerror=()=>reject(req.error);
+        req.onsuccess=()=>{
+            const db=req.result;
+            if(blocked)return db.close();
+            db.onversionchange=()=>db.close();
+            resolve(db);
+        };
+    });
+}
+function activeEpoch(db){
+    return new Promise((resolve,reject)=>{
+        const tx=db.transaction(tables,"readonly");
+        const meta=tx.objectStore("meta");
+        const epoch=meta.getAll("epoch");
+        const metadata=meta.count();
+        const states=tx.objectStore("workspace").count();
+        const workspace=tx.objectStore("workspace").count("state");
+        const docs=tx.objectStore("documents").count();
+        tx.onabort=()=>reject(tx.error||Error(damaged));
+        tx.oncomplete=()=>{
+            if(!metadata.result && !states.result && !docs.result)return resolve(null);
+            const token=epoch.result[0];
+            if(typeof token!=="string" || !/^[a-f0-9]{32}$/.test(token) ||
+                metadata.result!==1 || states.result!==1 || !workspace.result)
+                return reject(Error(damaged));
+            resolve(token);
+        };
+    });
+}
+function commit(db,next,epoch){
+    return new Promise((resolve,reject)=>{
+        const tx=db.transaction(tables,"readwrite",{durability:"strict"});
+        let failure;
+        tx.oncomplete=()=>resolve();
+        tx.onabort=()=>reject(failure || tx.error || Error("一括復元を中止しました。"));
+        try{
+            tx.objectStore("workspace").put(next.workspace,"state");
+            const store=tx.objectStore("documents");
+            store.clear();
+            for(const row of next.documents)store.add(row);
+            tx.objectStore("meta").put(epoch,"epoch");
+        }catch(e){
+            // A synchronous exception does not automatically cancel earlier requests.
+            failure=e;
+            tx.abort();
+        }
+    });
+}
+async function snapshot(core,name){
+    const workspace=await core.read() ?? emptyWorkspace();
+    return backup.validate({workspace,documents:await documents.readAll(name)});
+}
+function session(){
+    let connection,epoch,adapter,changed=false;
+    // Ordinary work shares this lock. A full snapshot or restore takes it
+    // exclusively across all current-version tabs, including both legacy DBs.
+    function run(task,exclusive=false){
+        async function execute(){
+            const db=await (connection??=open().catch(e=>{connection=null;throw e;}));
+            const active=await activeEpoch(db);
+            if(epoch!==undefined && active!==epoch){changed=true;throw Error(stale);}
+            epoch=active;
+            const name=active ? database : undefined;
+            adapter??=new IndexedDbAdapter(name);
+            return task(adapter,name,db);
+        }
+        if(exclusive && !supported())throw Error("この環境では一括バックアップと復元を利用できません。");
+        if(!globalThis.navigator?.locks?.request)return execute();
+        return navigator.locks.request(lock,{mode:exclusive?"exclusive":"shared"},execute);
+    }
+    async function capture(expected){
+        const data=await run(async(core,name)=>{
+            const current=await snapshot(core,name);
+            if(canonical(current.workspace)!==canonical(expected))throw Error(conflict);
+            return current;
+        },true);
+        await backup.checkImages(data);
+        return data;
+    }
+    async function restore(before,incoming){
+        const expected=canonical(backup.validate(before));
+        const next=backup.validate(structuredClone(incoming));
+        next.workspace.generation=before.workspace.generation+1;
+        validateWorkspace(next.workspace);
+        await backup.checkImages(next);
+        const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),
+            n=>n.toString(16).padStart(2,"0")).join("");
+        return run(async(core,name,db)=>{
+            if(canonical(await snapshot(core,name))!==expected)throw Error(conflict);
+            await commit(db,next,token);
+            epoch=token;
+            adapter=null;
+            core.close().catch(()=>{});
+            return next.workspace;
+        },true);
+    }
+    return {run,capture,restore,get changed(){return changed;}};
+}
+module.exports={session,supported};
 
 },
 "dist/sales-model.js":function(require,module,exports){
@@ -2337,6 +2649,184 @@ function aggregateProject(project, groups, counters) {
 }
 
 },
+"web/backup.js":function(require,module,exports){
+"use strict";
+const backup=require("../dist/backup.js");
+const {supported}=require("../dist/recovery.js");
+
+const button=(key,label,primary=false)=>
+    `<button type="button" data-safe="${key}"${primary?' class="primary"':""}>${label}</button>`;
+const scope="全現場・履歴・削除済み現場・現場マスター・保存した見積（下書きと発行原本）・自社情報・印影・取引先";
+function settings(){
+    return `<section class="panel safe-panel"><h3>一括バックアップ</h3>
+      <p class="note">${scope}を暗号化してまとめます。未保存の入力、PDF、Worklog試用版は対象外です。</p>
+      ${supported()?'<button class="primary" data-backup="create">バックアップを作成</button>'+
+        '<button data-backup="restore">ファイルを確認・復元</button>':
+        '<p class="warning">この環境では一括バックアップは使えません。最新版のSafariなどでHTTPSのTCSを開いてください。</p>'}
+      <p class="note">端末外の自分だけが使える場所にも保存してください。自動保存・同期はしません。</p></section>`;
+}
+function controls(restore){
+    const file=restore?'<label>一括ファイル（.tcs）<input id="safe-file" type="file"></label>':"";
+    const password=(id,label)=>`<label>${label}<input type="password" id="${id}" maxlength="256"
+        autocomplete="${restore?"off":"new-password"}" autocapitalize="off" spellcheck="false"></label>`;
+    return `<p class="note">${restore?
+        "自分で作成した一括ファイルを選んでください。確認だけではデータは変わりません。":
+        "内部原価・印影を含む自分用の復旧ファイルです。取引先には送らないでください。"}</p>
+      ${file}${password("safe-password",restore?"作成時のパスワード":"パスワード（12文字以上）")}
+      ${restore?"":password("safe-repeat","確認のため再入力")+
+        '<p class="note warning">忘れると復元できません。長く推測されにくいパスワードを使い、ファイルとは別に保管してください。</p>'}
+      ${button("prepare",restore?"内容を確認":"暗号化して作成",true)}`;
+}
+function changes(before,payload,escape){
+    const history=w=>[...w.projects,...w.deletedProjects||[]].reduce((n,p)=>n+p.history.length,0);
+    const row=({label,before,after,added,changed,removed})=>{
+        const lines=[["追加",added],["変更",changed],["削除",removed]].filter(([,items])=>items.length);
+        const title=`<strong>${label}</strong><span>${before} → ${after}件</span>`;
+        if(!lines.length)return `<div class="safe-line">${title}</div>`;
+        return `<details><summary>${title}<small>${lines.map(([l,a])=>l+" "+a.length+"件").join(" ／ ")}</small></summary>
+          ${lines.map(([l,a])=>`<b>${l}</b><ul>${a.map(name=>`<li>${escape(name)}</li>`).join("")}</ul>`).join("")}</details>`;
+    };
+    return `<div><strong>端末 → ファイル</strong><p class="note">作成日時　${new Date(payload.createdAt).toLocaleString("ja-JP")}</p>
+      <p class="note">変更のある項目をタップすると内訳が開きます。</p></div>
+      <div class="safe-list">${backup.diff(before,payload.data).map(row).join("")}
+        <div class="safe-line"><strong>現場の履歴</strong><span>${history(before.workspace)} → ${history(payload.data.workspace)}版</span></div>
+      </div>`;
+}
+async function readFile(file){
+    if(!file)throw Error("ファイルを選択してください。");
+    if(file.size>backup.limit)throw Error("一括ファイルの上限は64 MBです。");
+    try{
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        if(bytes.length===file.size)return bytes;
+    }catch{ /* An available file name does not guarantee local access to the bytes. */ }
+    throw Error("ファイルを読み取れません。端末にダウンロード済みか確認し、必要なら通信を戻して選び直してください。");
+}
+function open({restore,session,workspace,escape,download,done}){
+    if(!supported() || document.getElementById("safe-dialog"))return;
+    const dialog=document.createElement("dialog");
+    dialog.id="safe-dialog";
+    dialog.setAttribute("aria-labelledby","safe-title");
+    dialog.innerHTML=`<div class="party-head"><h2 id="safe-title">${restore?"確認・復元":"一括バックアップ"}</h2>
+        ${button("close","閉じる")}</div>
+        <div class="party-body">${controls(restore)}</div><p class="note warning" role="status" hidden></p>`;
+    const get=selector=>dialog.querySelector(selector);
+    const body=get(".party-body"), status=get("[role=status]");
+    let pending=false,before,incoming,bytes,file,verified=false;
+    function close(){
+        before=incoming=bytes=file=null;
+        dialog.close();
+        dialog.remove();
+    }
+    function message(text){
+        status.textContent=text;
+        status.hidden=!text;
+        if(text)status.scrollIntoView({block:"nearest"});
+    }
+    function saveActions(prefix){
+        file=new File([bytes],prefix+"-"+new Date().toISOString().replaceAll(":","-")+".tcs",
+            {type:"application/octet-stream"});
+        let share=false;
+        try{share=!!navigator.share && navigator.canShare({files:[file]});}catch{}
+        return `<p class="note">${file.name}（${Math.ceil(file.size/1024)} KB）</p>
+          ${share?button("share","共有から「ファイルに保存」",true):""}
+          ${button("download","ダウンロード",!share)}
+          <label>保存した${restore?"控え":""}ファイルを選び直して照合<input type="file" id="safe-check"></label>
+          <p class="note" id="safe-result" role="alert"></p>`;
+    }
+    async function prepare(){
+        const pass=get("#safe-password").value;
+        backup.password(pass);
+        if(!restore){
+            if(pass!==get("#safe-repeat").value)throw Error("パスワードが一致しません。");
+            const data=await session.capture(workspace);
+            bytes=await backup.pack(data,pass);
+            const included=backup.summary(data).filter(([,count])=>count)
+                .map(([label,count])=>label+" "+count+"件").join(" ／ ");
+            body.innerHTML=`<strong>暗号化したファイルを作成しました</strong>
+              <p class="note">${included || "保存されているデータはありません。"}</p>
+              <p class="note">端末の外にも保存し、保存先から選び直して照合してください。</p>${saveActions("tcs-backup")}`;
+        }else{
+            const payload=await backup.unpack(await readFile(get("#safe-file").files[0]),pass);
+            incoming=payload.data;
+            await backup.checkImages(incoming);
+            before=await session.capture(workspace);
+            let html=changes(before,payload,escape);
+            const w=before.workspace;
+            const protect=!!(w.projects.length || w.deletedProjects?.length || w.masters.length || before.documents.length);
+            if(backup.equivalent(before,incoming)){
+                html+='<strong>保存内容が一致しています。復元は不要です。</strong>';
+            }else{
+                if(protect){
+                    bytes=await backup.pack(before,pass);
+                    // Verify that the protected copy actually reopens before
+                    // offering it for download and checking the saved bytes.
+                    await backup.unpack(bytes,pass);
+                    html+=`<strong>今の端末の控えを保存</strong><p class="note">選んだファイルと同じパスワードで控えを作りました。
+                        控えを別名のまま保存し、照合すると復元できます。</p>${saveActions("tcs-before-restore")}`;
+                }
+                html+=`<p class="note warning">この端末のTCS本体の保存内容をすべて置き換えます。発行原本も対象です。
+                  ほかのTCS画面は先に閉じ、復元後は旧版を使わないでください。</p>
+                  <button type="button" data-safe="apply" ${protect?"disabled":""}>全置換して復元</button>`;
+            }
+            body.innerHTML=html;
+        }
+        dialog.scrollTop=0;
+    }
+    async function checkFile(input){
+        const apply=get("[data-safe=apply]");
+        verified=false;
+        if(apply)apply.disabled=true;
+        get("#safe-result").textContent="";
+        if(!backup.sameBytes(await readFile(input.files[0]),bytes))
+            throw Error("作成したファイルと一致しません。保存先を確認してください。");
+        verified=true;
+        get("#safe-result").textContent="保存したファイルの全内容が一致しました。";
+        if(apply)apply.disabled=false;
+    }
+    async function act(key){
+        if(key==="prepare")return prepare();
+        if(key==="check")return checkFile(get("#safe-check"));
+        if(key==="download")return download(bytes,restore?"tcs-before-restore":"tcs-backup","application/octet-stream","tcs");
+        if(key==="share")return navigator.share({files:[file]});
+        if(key==="apply" && before && incoming && (!bytes || verified)){
+            if(!confirm("この端末のTCSの全現場・見積原本・マスター・印影を置き換えます。復元しますか？"))return;
+            const next=await session.restore(before,incoming);
+            close();
+            done(next);
+        }
+    }
+    async function handle(key){
+        if(pending)return;
+        if(key==="close")return close();
+        pending=true;
+        dialog.setAttribute("aria-busy","true");
+        body.inert=true;
+        get("[data-safe=close]").disabled=true;
+        message(key==="prepare"?"内容を検証しています…":key==="apply"?"復元を確認しています…":"");
+        try{await act(key);message("");}
+        catch(e){
+            if(dialog.open)message(e?.name==="QuotaExceededError"?"端末の空き容量が不足しています。復元していません。":
+                e?.name==="AbortError"?"操作を中止しました。":e?.message || "処理に失敗しました。");
+            else throw e;
+        }finally{
+            pending=false;
+            dialog.setAttribute("aria-busy","false");
+            body.inert=false;
+            get("[data-safe=close]").disabled=false;
+        }
+    }
+    dialog.addEventListener("cancel",e=>{e.preventDefault();if(!pending)close();});
+    dialog.addEventListener("click",e=>{
+        const b=e.target.closest("button[data-safe]");
+        if(b && !b.disabled){e.stopPropagation();handle(b.dataset.safe);}
+    });
+    dialog.addEventListener("change",e=>{if(e.target.id==="safe-check")handle("check");});
+    document.body.append(dialog);
+    dialog.showModal();
+}
+module.exports={settings,open};
+
+},
 "web/estimates.js":function(require,module,exports){
 "use strict";
 const estimate = require("../dist/estimate.js");
@@ -2349,11 +2839,11 @@ const taxes = Object.entries(quoteTaxLabels);
 const basis = [["exclusive","税抜"],["inclusive","税込"]];
 const money = n => "¥"+n.toLocaleString("ja-JP");
 
-function estimates({trial,makeId,escape,select,rounding,download,preview}) {
-    const store = documents(estimate,trial);
+function estimates({trial,session,makeId,escape,select,rounding,download,preview}) {
+    const store = documents(estimate,trial,session);
     const master=require("./parties.js").masterUI({store,trial,makeId,escape});
     const notice = trial ? "試用中のため再読み込みで見積は消えます。" :
-        "このブラウザだけに保存します。現場のバックアップには含まれません。";
+        "このブラウザだけに保存します。現場のバックアップには含まれません。設定から一括バックアップを作成できます。";
     let onCopySaved=null, prior=null, input=null, id=null, baseline="", pending=false, origin="", returnY=0;
     let defaults=null;
     const issued = () => prior?.status==="issued";
@@ -2871,7 +3361,7 @@ async function png(file){
 
 function masterUI({store,trial,makeId,escape}){
     const button=(key,label,attrs="")=>`<button type="button" data-party="${key}" ${attrs}>${label}</button>`;
-    const storage=trial?"試用中の登録は再読み込みで消えます。":"このブラウザに保存します。現場のバックアップには含まれません。";
+    const storage=trial?"試用中の登録は再読み込みで消えます。":"このブラウザに保存します。現場のバックアップには含まれません。設定から一括バックアップを作成できます。";
     const settings=()=>`<section class="panel party-links"><h3>マスター</h3>
       <div class="actions">${button("company","自社情報")}${button("clients","取引先")}</div>
       <p id="party-notice" class="note" role="status" hidden></p>
@@ -3068,6 +3558,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const index_js_1 = require("../dist/index.js");
 const $ = id => document.getElementById(id), main = $('main'), status = $('status'), error = $('error');
 const trial = location.protocol === 'file:' || new URLSearchParams(location.search).has('demo') || document.documentElement.dataset.preview === 'true';
+const session=trial?null:require("../dist/recovery.js").session();
+const fullBackup=require("./backup.js");
 const makeId = () => { if (globalThis.crypto?.randomUUID)
     return crypto.randomUUID(); const a = crypto.getRandomValues(new Uint8Array(16)); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128; const s = Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`; };
 let store, workspace = null, activeId = null, view = 'home', busy = false, failed = false, formName = '';
@@ -3136,13 +3628,13 @@ function projectList(w,selected){
 // a confirmation, or an uncommitted operation in the workspace.
 let pendingRestore=null;
 function settingsScreen(record){
- const backup='<section class="panel"><h3>保存とバックアップ</h3><p class="note">'+
+ const backup=(trial?'':fullBackup.settings())+'<section class="panel"><h3>現場のみのバックアップ</h3><p class="note">'+
   (trial?'試用データはメモリ内のみ。再読み込みで消えます。復元は通常の保存環境で行ってください。':'このブラウザの端末内に保存しています。端末故障やデータ消去に備えて別の場所にも保管してください。')+
   '</p><p id="storage-size" class="muted" hidden></p><div class="actions"><button data-action="backup">JSONバックアップを出力</button></div>'+
-  '<p class="note">現場の内部原価・履歴も含む復旧用ファイルです。「保存した見積」の下書き・発行原本は含まれません。自社情報・印影・取引先も対象外です。社外への共有は避け、保存先でファイルを確認してください。</p>'+
+  '<p class="note">このJSONは暗号化されません。現場の内部原価・履歴も含む復旧用ファイルです。「保存した見積」の下書き・発行原本は含まれません。自社情報・印影・取引先も対象外です。社外への共有は避け、保存先でファイルを確認してください。</p>'+
   '<div class="actions"><button data-action="reload">保存データを再読み込み</button></div></section>';
  const history=record?'<section class="panel"><h3>現場の編集履歴</h3><p>'+escape(record.current.project.name)+'</p><button data-action="history">履歴から復元</button></section>':'';
- const restore='<section class="panel"><h3>バックアップから復元</h3>'+
+ const restore='<section class="panel"><h3>現場JSONから復元</h3>'+
   '<p class="note">全現場・削除済み現場・全履歴・マスターをまとめて復元します。「保存した見積」は復元対象外です。自社情報・印影・取引先も変わりません。選択時は検証だけを行い、外部に送信しません。</p>'+
   '<label>JSONファイルを選択<input id="restore-file" type="file" accept=".json,application/json"></label>'+
   '<div id="file-result" aria-live="polite"></div></section>';
@@ -3427,7 +3919,7 @@ finally {
 async function read() { if (busy)
     return; busy = true; clearError(); setStatus(); try {
     if (!store)
-        store = new index_js_1.FortressStore(trial ? new index_js_1.MemoryAdapter() : new index_js_1.IndexedDbAdapter());
+        store = new index_js_1.FortressStore(trial ? new index_js_1.MemoryAdapter() : index_js_1.IndexedDbAdapter.routed(session));
     workspace = await store.read();
     if(view==='history')view='settings';
     selection();
@@ -3538,7 +4030,7 @@ function outLineFields(plan,e){
 // Later changes in the old form still require the original discard guard.
 const savedEstimateSettings=new WeakMap();
 const estimates=require("./estimates.js").estimates({
- trial,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
+ trial,session,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
 });
 function outScreen(p,e){
  const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry();
@@ -4885,6 +5377,13 @@ document.addEventListener('click', e => {
   return;
  }
  if(busy||estimates.pending)return;
+ if(d.backup && view==='settings' && !trial && workspace){
+  fullBackup.open({restore:d.backup==='restore',session,workspace,escape,download,done(next){
+   activeId=null;lastQuote=null;restored(next);clearError();render();
+   window.alert('一括復元しました。現場と保存した見積を確認してください。');
+  }});
+  return;
+ }
  if(d.party){
   if(view==='settings' && (d.party==='company'||d.party==='clients'))estimates.master.open(d.party);
   if(view==='output' && d.party==='pick'){
@@ -4902,7 +5401,9 @@ document.addEventListener('click', e => {
   window.alert('編集中の内容を保存またはキャンセルしてから設定を開いてください。');return;
  }
  if(d.action==='app-update'){appUpdate();return;} if (d.action === 'reload') {
-    if(!tkDiscard())return; read();
+    if(!tkDiscard())return;
+    if(session?.changed){location.reload();return;}
+    read();
     return;
 } if (!workspace)
     return;

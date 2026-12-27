@@ -1,0 +1,175 @@
+"use strict";
+const backup=require("../dist/backup.js");
+const {supported}=require("../dist/recovery.js");
+
+const button=(key,label,primary=false)=>
+    `<button type="button" data-safe="${key}"${primary?' class="primary"':""}>${label}</button>`;
+const scope="全現場・履歴・削除済み現場・現場マスター・保存した見積（下書きと発行原本）・自社情報・印影・取引先";
+function settings(){
+    return `<section class="panel safe-panel"><h3>一括バックアップ</h3>
+      <p class="note">${scope}を暗号化してまとめます。未保存の入力、PDF、Worklog試用版は対象外です。</p>
+      ${supported()?'<button class="primary" data-backup="create">バックアップを作成</button>'+
+        '<button data-backup="restore">ファイルを確認・復元</button>':
+        '<p class="warning">この環境では一括バックアップは使えません。最新版のSafariなどでHTTPSのTCSを開いてください。</p>'}
+      <p class="note">端末外の自分だけが使える場所にも保存してください。自動保存・同期はしません。</p></section>`;
+}
+function controls(restore){
+    const file=restore?'<label>一括ファイル（.tcs）<input id="safe-file" type="file"></label>':"";
+    const password=(id,label)=>`<label>${label}<input type="password" id="${id}" maxlength="256"
+        autocomplete="${restore?"off":"new-password"}" autocapitalize="off" spellcheck="false"></label>`;
+    return `<p class="note">${restore?
+        "自分で作成した一括ファイルを選んでください。確認だけではデータは変わりません。":
+        "内部原価・印影を含む自分用の復旧ファイルです。取引先には送らないでください。"}</p>
+      ${file}${password("safe-password",restore?"作成時のパスワード":"パスワード（12文字以上）")}
+      ${restore?"":password("safe-repeat","確認のため再入力")+
+        '<p class="note warning">忘れると復元できません。長く推測されにくいパスワードを使い、ファイルとは別に保管してください。</p>'}
+      ${button("prepare",restore?"内容を確認":"暗号化して作成",true)}`;
+}
+function changes(before,payload,escape){
+    const history=w=>[...w.projects,...w.deletedProjects||[]].reduce((n,p)=>n+p.history.length,0);
+    const row=({label,before,after,added,changed,removed})=>{
+        const lines=[["追加",added],["変更",changed],["削除",removed]].filter(([,items])=>items.length);
+        const title=`<strong>${label}</strong><span>${before} → ${after}件</span>`;
+        if(!lines.length)return `<div class="safe-line">${title}</div>`;
+        return `<details><summary>${title}<small>${lines.map(([l,a])=>l+" "+a.length+"件").join(" ／ ")}</small></summary>
+          ${lines.map(([l,a])=>`<b>${l}</b><ul>${a.map(name=>`<li>${escape(name)}</li>`).join("")}</ul>`).join("")}</details>`;
+    };
+    return `<div><strong>端末 → ファイル</strong><p class="note">作成日時　${new Date(payload.createdAt).toLocaleString("ja-JP")}</p>
+      <p class="note">変更のある項目をタップすると内訳が開きます。</p></div>
+      <div class="safe-list">${backup.diff(before,payload.data).map(row).join("")}
+        <div class="safe-line"><strong>現場の履歴</strong><span>${history(before.workspace)} → ${history(payload.data.workspace)}版</span></div>
+      </div>`;
+}
+async function readFile(file){
+    if(!file)throw Error("ファイルを選択してください。");
+    if(file.size>backup.limit)throw Error("一括ファイルの上限は64 MBです。");
+    try{
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        if(bytes.length===file.size)return bytes;
+    }catch{ /* An available file name does not guarantee local access to the bytes. */ }
+    throw Error("ファイルを読み取れません。端末にダウンロード済みか確認し、必要なら通信を戻して選び直してください。");
+}
+function open({restore,session,workspace,escape,download,done}){
+    if(!supported() || document.getElementById("safe-dialog"))return;
+    const dialog=document.createElement("dialog");
+    dialog.id="safe-dialog";
+    dialog.setAttribute("aria-labelledby","safe-title");
+    dialog.innerHTML=`<div class="party-head"><h2 id="safe-title">${restore?"確認・復元":"一括バックアップ"}</h2>
+        ${button("close","閉じる")}</div>
+        <div class="party-body">${controls(restore)}</div><p class="note warning" role="status" hidden></p>`;
+    const get=selector=>dialog.querySelector(selector);
+    const body=get(".party-body"), status=get("[role=status]");
+    let pending=false,before,incoming,bytes,file,verified=false;
+    function close(){
+        before=incoming=bytes=file=null;
+        dialog.close();
+        dialog.remove();
+    }
+    function message(text){
+        status.textContent=text;
+        status.hidden=!text;
+        if(text)status.scrollIntoView({block:"nearest"});
+    }
+    function saveActions(prefix){
+        file=new File([bytes],prefix+"-"+new Date().toISOString().replaceAll(":","-")+".tcs",
+            {type:"application/octet-stream"});
+        let share=false;
+        try{share=!!navigator.share && navigator.canShare({files:[file]});}catch{}
+        return `<p class="note">${file.name}（${Math.ceil(file.size/1024)} KB）</p>
+          ${share?button("share","共有から「ファイルに保存」",true):""}
+          ${button("download","ダウンロード",!share)}
+          <label>保存した${restore?"控え":""}ファイルを選び直して照合<input type="file" id="safe-check"></label>
+          <p class="note" id="safe-result" role="alert"></p>`;
+    }
+    async function prepare(){
+        const pass=get("#safe-password").value;
+        backup.password(pass);
+        if(!restore){
+            if(pass!==get("#safe-repeat").value)throw Error("パスワードが一致しません。");
+            const data=await session.capture(workspace);
+            bytes=await backup.pack(data,pass);
+            const included=backup.summary(data).filter(([,count])=>count)
+                .map(([label,count])=>label+" "+count+"件").join(" ／ ");
+            body.innerHTML=`<strong>暗号化したファイルを作成しました</strong>
+              <p class="note">${included || "保存されているデータはありません。"}</p>
+              <p class="note">端末の外にも保存し、保存先から選び直して照合してください。</p>${saveActions("tcs-backup")}`;
+        }else{
+            const payload=await backup.unpack(await readFile(get("#safe-file").files[0]),pass);
+            incoming=payload.data;
+            await backup.checkImages(incoming);
+            before=await session.capture(workspace);
+            let html=changes(before,payload,escape);
+            const w=before.workspace;
+            const protect=!!(w.projects.length || w.deletedProjects?.length || w.masters.length || before.documents.length);
+            if(backup.equivalent(before,incoming)){
+                html+='<strong>保存内容が一致しています。復元は不要です。</strong>';
+            }else{
+                if(protect){
+                    bytes=await backup.pack(before,pass);
+                    // Verify that the protected copy actually reopens before
+                    // offering it for download and checking the saved bytes.
+                    await backup.unpack(bytes,pass);
+                    html+=`<strong>今の端末の控えを保存</strong><p class="note">選んだファイルと同じパスワードで控えを作りました。
+                        控えを別名のまま保存し、照合すると復元できます。</p>${saveActions("tcs-before-restore")}`;
+                }
+                html+=`<p class="note warning">この端末のTCS本体の保存内容をすべて置き換えます。発行原本も対象です。
+                  ほかのTCS画面は先に閉じ、復元後は旧版を使わないでください。</p>
+                  <button type="button" data-safe="apply" ${protect?"disabled":""}>全置換して復元</button>`;
+            }
+            body.innerHTML=html;
+        }
+        dialog.scrollTop=0;
+    }
+    async function checkFile(input){
+        const apply=get("[data-safe=apply]");
+        verified=false;
+        if(apply)apply.disabled=true;
+        get("#safe-result").textContent="";
+        if(!backup.sameBytes(await readFile(input.files[0]),bytes))
+            throw Error("作成したファイルと一致しません。保存先を確認してください。");
+        verified=true;
+        get("#safe-result").textContent="保存したファイルの全内容が一致しました。";
+        if(apply)apply.disabled=false;
+    }
+    async function act(key){
+        if(key==="prepare")return prepare();
+        if(key==="check")return checkFile(get("#safe-check"));
+        if(key==="download")return download(bytes,restore?"tcs-before-restore":"tcs-backup","application/octet-stream","tcs");
+        if(key==="share")return navigator.share({files:[file]});
+        if(key==="apply" && before && incoming && (!bytes || verified)){
+            if(!confirm("この端末のTCSの全現場・見積原本・マスター・印影を置き換えます。復元しますか？"))return;
+            const next=await session.restore(before,incoming);
+            close();
+            done(next);
+        }
+    }
+    async function handle(key){
+        if(pending)return;
+        if(key==="close")return close();
+        pending=true;
+        dialog.setAttribute("aria-busy","true");
+        body.inert=true;
+        get("[data-safe=close]").disabled=true;
+        message(key==="prepare"?"内容を検証しています…":key==="apply"?"復元を確認しています…":"");
+        try{await act(key);message("");}
+        catch(e){
+            if(dialog.open)message(e?.name==="QuotaExceededError"?"端末の空き容量が不足しています。復元していません。":
+                e?.name==="AbortError"?"操作を中止しました。":e?.message || "処理に失敗しました。");
+            else throw e;
+        }finally{
+            pending=false;
+            dialog.setAttribute("aria-busy","false");
+            body.inert=false;
+            get("[data-safe=close]").disabled=false;
+        }
+    }
+    dialog.addEventListener("cancel",e=>{e.preventDefault();if(!pending)close();});
+    dialog.addEventListener("click",e=>{
+        const b=e.target.closest("button[data-safe]");
+        if(b && !b.disabled){e.stopPropagation();handle(b.dataset.safe);}
+    });
+    dialog.addEventListener("change",e=>{if(e.target.id==="safe-check")handle("check");});
+    document.body.append(dialog);
+    dialog.showModal();
+}
+module.exports={settings,open};
