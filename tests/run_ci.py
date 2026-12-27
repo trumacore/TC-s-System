@@ -23,6 +23,8 @@ NODE["estimate.test.cjs"] = 16
 BROWSER["estimate_ui"] = 22
 NODE["backup.test.cjs"] = 8
 BROWSER["backup_ui"] = 13
+NODE["billing.test.cjs"] = 104
+BROWSER["closing_ui"] = 7
 
 # Restore behavior has separate in-memory and browser regression suites.
 NODE["phase2.test.cjs"] = 7
@@ -121,7 +123,7 @@ def main():
         browser = run_suites(BROWSER, run_browser)
         check_field_results(folder / "field")
     report(f"\n**合計 {build + core + browser} 件合格**"
-           f"（ビルド {build} 件、Core {core} 件、{engines[args.browser]} {browser} 件）")
+           f"（ビルド {build} 件、Node {core} 件、{engines[args.browser]} {browser} 件）")
 
 
 if __name__ == "__main__":
