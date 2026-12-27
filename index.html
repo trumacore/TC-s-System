@@ -2695,7 +2695,11 @@ function changes(before,payload,escape){
 async function readFile(file){
     if(!file)throw Error("ファイルを選択してください。");
     if(file.size>backup.limit)throw Error("一括ファイルの上限は64 MBです。");
-    return new Uint8Array(await file.arrayBuffer());
+    try{
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        if(bytes.length===file.size)return bytes;
+    }catch{ /* An available file name does not guarantee local access to the bytes. */ }
+    throw Error("ファイルを読み取れません。端末にダウンロード済みか確認し、必要なら通信を戻して選び直してください。");
 }
 function open({restore,session,workspace,escape,download,done}){
     if(!supported() || document.getElementById("safe-dialog"))return;

@@ -256,6 +256,47 @@ class FullBackup(BrowserCase):
         self.assertEqual(self.raw()["meta"], [])
         self.assertEqual(self.raw("tcs-output")["documents"][0]["inputs"]["projectName"], "別画面で変更")
 
+    def test_unreadable_file_or_control_copy_never_enables_replacement(self):
+        empty = self.pack()
+        self.output(fixture())
+        self.create()
+        self.act("save")
+        prior = self.raw("tcs-output")
+        self.start_safe("restore")
+
+        def unavailable():
+            self.page.evaluate("""() => {
+              const read=File.prototype.arrayBuffer;
+              File.prototype.arrayBuffer=async function(...args){
+                if(this.name==='test.tcs'){
+                  File.prototype.arrayBuffer=read;
+                  throw new DOMException('unavailable','NotReadableError');
+                }
+                return read.apply(this,args);
+              };
+            }""")
+
+        unavailable()
+        self.unlock(empty)
+        warning = self.page.locator("#safe-dialog [role=status]")
+        expect(warning).to_contain_text("ファイルを読み取れません")
+        apply = self.page.locator("[data-safe=apply]")
+        expect(apply).to_have_count(0)
+        self.unlock(empty)
+        copy = self.save_file()
+        self.check(copy)
+        expect(apply).to_be_enabled()
+        unavailable()
+        self.check(empty)
+        expect(warning).to_contain_text("ファイルを読み取れません")
+        expect(apply).to_be_disabled()
+        self.check(copy)
+        expect(apply).to_be_enabled()
+        self.safe("close")
+        self.assertEqual(self.raw("tcs-output"), prior)
+        self.assertEqual(self.state(), fixture())
+        self.assertEqual(self.raw()["meta"], [])
+
     def test_abort_after_clear_and_workspace_put_rolls_back_both_stores(self):
         self.output(fixture())
         self.create()
