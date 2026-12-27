@@ -10,6 +10,14 @@ function btn(parent,label,fn){
  const b=make("button",label);b.type="button";b.onclick=run(fn);parent.append(b);return b;
 }
 function customer(id){return model.clients.find(c=>c.id===id)}
+function hasTripDefaults(c){
+ return c?.fuel==="yes" || ["one","both","total"].includes(c?.toll);
+}
+function syncTripChoice(){
+ const c=model.clients.find(x=>x.label.trim()===F.client.value.trim());
+ $("batch-travel").hidden=!batch || !hasTripDefaults(c);
+ F.noTrip.checked=false;
+}
 function calendar(){
  const el=$("calendar");el.replaceChildren();
  const start=new Date(month+"-01T00:00:00Z"),offset=start.getUTCDay();
@@ -23,7 +31,7 @@ function calendar(){
      if(!batch && records.length===1 && !records[0].closed){edit(records[0]);return;}
      if(!batch && !canLeaveEntry())return;
      day=dt;
-     if(batch){if(dates.has(dt))dates.delete(dt);else dates.add(dt)}
+     if(batch){if(dates.has(dt))dates.delete(dt);else dates.add(dt);syncTripChoice()}
      else reset();
      calendar();
    });
@@ -38,6 +46,9 @@ function calendar(){
  }
  $("multi").textContent=batch?"複数日を終了":"複数日を選択";
  $("selected").textContent=batch?"選択 "+dates.size+" 日 ｜ "+[...dates].sort().join("、"):day+" ｜ 予 予定・実 実績・下 下書き";
+ $("single-date").hidden=batch;
+ $("batch-dates").hidden=!batch;
+ $("batch-days").textContent=dates.size?"作業日 "+dates.size+" 日 ｜ "+[...dates].sort().join("、"):"カレンダーで作業日を選択してください。";
  $("newDay").hidden=batch;
  $("dayTravel").hidden=$("dayExpenses").hidden=F.overtime.disabled=F.workDate.disabled=batch;
  $("dayRows").replaceChildren();
@@ -63,7 +74,15 @@ let entryDirty=false,boundClient=null,boundLabel="";
 function canLeaveEntry(){
  return !(entryDirty || dates.size) || window.confirm("保存していない日報の入力や選択を破棄しますか？");
 }
-entry.addEventListener("input",e=>{entryDirty=true;if(e.target!==F.verified)F.verified.checked=false;previewTravel()});
+entry.addEventListener("input",e=>{
+ entryDirty=true;
+ if(e.target!==F.verified)F.verified.checked=false;
+ if(e.target===F.client)syncTripChoice();
+ if(e.target===F.workDate&&!batch&&E.isDate(F.workDate.value)){
+   day=F.workDate.value;month=day.slice(0,7);calendar();
+ }
+ previewTravel();
+});
 F.toll.onchange=()=>{F.tollYen.value=F.returnYen.value="";previewTravel()};
 // A label can be renamed. Keep the selected ID until the user changes clients.
 function syncEntryClient(){
@@ -72,6 +91,7 @@ function syncEntryClient(){
  const c=model.clients.find(x=>x.label.trim()===label);
  const switching=!!boundLabel;
  boundClient=c?.id??null;boundLabel=label;entryDirty=true;
+ syncTripChoice();
  // The first client can be entered after the operator has filled the rate.
  if(switching || !F.unitRateYen.value.trim())F.unitRateYen.value=c?.rate??"";
  if(!switching && readTravel()){
@@ -117,6 +137,7 @@ on("saveCustomer",()=>{
  write({...model,clients:customer(c.id)?model.clients.map(x=>x.id===c.id?c:x):[...model.clients,c]});
  if(boundClient===c.id && F.client.value.trim()===boundLabel){
    F.client.value=c.label;boundLabel=c.label.trim();
+   syncTripChoice();
  }
  $("masterChoice").value=c.id;notifyUser("取引先を保存しました。");
 });
@@ -188,10 +209,17 @@ function setRecipient(c){
  head.to.value=c?[c.formal||c.label,c.salute].filter(Boolean).join(" "):"";
  head.toAddress.value=c?.address||"";dirty();
 }
-$("recipient").onchange=e=>setRecipient(customer(e.target.value));
+$("recipient").onchange=e=>{
+ // Choosing a saved recipient on a blank invoice is also the start of a Worklog lookup.
+ const untouched=JSON.stringify(draft())===emptyDraft;
+ setRecipient(customer(e.target.value));
+ if(untouched)emptyDraft=JSON.stringify(draft());
+};
 for(const el of [...Object.values(head),$("basis"),$("rounding")])el.oninput=dirty;
 function load(d){
  draftId=d.draftId||random();scope=d.scope||null;lines=structuredClone(d.lines);
+ $("invoice-period").hidden=!scope;
+ $("invoice-period").textContent=scope?"日報の取込期間 ｜ "+periodLabel(scope):"";
  populate(head,d);$("recipient").value=scope?.clientId||"";$("recipient").disabled=!!scope;
  $("basis").value=d.basis||"";$("rounding").value=d.rounding||"";renderLines();$("inv").scrollIntoView();
 }
@@ -201,12 +229,35 @@ function draft(){
 }
 function checkScope(d){
  if(editing)throw Error("編集中の日報を保存するか、編集をやめてください。");
- if(d.scope)A.verify(d,E.review(model.entries,d.scope));
+ if(d.scope){
+   checkEntrySaved();
+   A.verify(d,E.review(model.entries,d.scope));
+ }
  else if(d.lines.some(x=>x.sourceType!=="manual"))throw Error("締め期間を確認してください。");
 }
+on("from-worklog",()=>{
+ if($("recipient").value && bill.elements.client.value!==$("recipient").value){
+   bill.elements.client.value=$("recipient").value;syncPeriod();
+ }
+ $("closing").scrollIntoView({block:"start"});
+});
+function sameWorklogDraft(d,s){
+ if(d?.scope?.clientId!==s.clientId || d.scope.start!==s.start || d.scope.end!==s.end ||
+    ledger().some(x=>x.draftId===d.draftId))return false;
+ try{A.verify(d,result);return true}
+ catch{return false} // a different set of days or versions must be imported afresh
+}
 on("convert",()=>{
- current();if(!canReplaceDraft())return;const c=customer(result.clientId);
- load({scope:{clientId:c.id,start:result.period.start,end:result.period.end},lines:A.rows(result),issued:today});setRecipient(c);
+ const s=reviewedPeriod();
+ if(sameWorklogDraft(draft(),s)){
+   $("inv").scrollIntoView({block:"start"});notifyUser("編集中の請求書を開きました。");return;
+ }
+ if(!canReplaceDraft())return;
+ current();
+ if(sameWorklogDraft(model.draft,s)){
+   load(model.draft);notifyUser("同じ日報の保存済み下書きを開きました。");return;
+ }
+ load({scope:s,lines:A.rows(result),issued:today});setRecipient(customer(s.clientId));
 });
 on("plus",()=>{lines.push(manual());renderLines();$("lines").lastChild.scrollIntoView()});
 let emptyDraft="";
@@ -220,7 +271,11 @@ on("blank",()=>{
 });
 on("loadDraft",()=>{if(!model.draft)throw Error("下書きはありません。");if(canReplaceDraft())load(model.draft)});
 on("saveInv",()=>{
- current();if(model.draft&&model.draft.draftId!==draftId&&!window.confirm("保存中の下書き1件を置き換えますか？"))return;write({...model,draft:draft()});notifyUser("下書き1件を保存しました。");
+ current();
+ const d=draft();
+ if(d.scope)checkScope(d);
+ if(model.draft&&model.draft.draftId!==draftId&&!window.confirm("保存中の下書き1件を置き換えますか？"))return;
+ write({...model,draft:d});notifyUser("下書き1件を保存しました。");
 });
 function renderSheet(sheet,s,isDraft){
  sheet.replaceChildren();
