@@ -36,11 +36,14 @@ def check(browser):
         return page
 
     p = open_page()
+    p.click('nav a[href="#masters"]')
     p.click("#example-company")
     p.click("#saveCompany")
+    p.click('nav a[href="#cal"]')
     for k, v in dict(client="架空社", workDate="2026-12-11", unitRateYen="18000", siteLabel="試験棟").items():
         p.fill(f"#entry [name={k}]", v)
     p.click("#confirm")
+    p.click('nav a[href="#closing"]')
     p.select_option("#billing-client", label="架空社")
     p.fill("#billing [name=start]", "2026-12-01")
     p.fill("#billing [name=end]", "2026-12-31")
@@ -90,6 +93,7 @@ def check(browser):
 
     other = open_page(p.context)
     other.once("dialog", lambda d: d.accept())
+    other.click('nav a[href="#inv"]')
     other.get_by_text("取消", exact=True).click()
     expect(p.locator("#printInv")).to_be_disabled()
     expect(p.locator("#sheet")).to_be_empty()
@@ -121,6 +125,7 @@ def check(browser):
     print("PASS conflicting total isolated, overwrite blocked, exact recovery copy downloaded")
 
     p = open_page()
+    p.click('nav a[href="#masters"]')
     p.locator("#masters summary").last.click()
     for label in ("amount", "subtotal", "tax-group", "cancelled", "missing-history", "source-rate"):
         changed = copy.deepcopy(data)

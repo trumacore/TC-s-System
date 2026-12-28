@@ -1,7 +1,6 @@
 (function(){
 "use strict";
 const E=globalThis.FortressWorklog, records=globalThis.BillingRecords;
-const key="tcs-billing-lab-v1";
 const $=id=>document.getElementById(id);
 const entry=$("entry"), bill=$("billing"), exp=$("expenses"), message=$("entry-note");
 const yfmt=v=>BigInt(v).toLocaleString("ja-JP");
@@ -9,37 +8,15 @@ const make=(tag,txt,klass)=>{const el=document.createElement(tag);if(txt!=null)e
 const jpDate=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const opts=(sel,pairs)=>{sel.replaceChildren(...pairs.map(([value,label])=>{const o=make("option",label);o.value=value;return o;}));};
 const random=()=> "wl_"+Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,"0")).join("");
-let model={clients:[],entries:[]}, editing=null, result=null, raw=null, persistent=true, storageLocked=false;
-try {
-  raw=localStorage.getItem(key);
-  if(raw!==null){
-    const loaded=JSON.parse(raw);
-    records.validate(loaded);
-    model=loaded;
-  }
-} catch(err){
-  persistent=false; $("storage-note").className="note error";
-  storageLocked=raw!==null;
-  $("preserve").hidden=!storageLocked;
-  $("storage-note").textContent=storageLocked ? "保存データの整合性を確認できません。上書き・原本表示・発行を停止しました。先に保全用コピーを保存してください。" :
-    "端末保存を利用できません。保存・締めは利用できません。";
-}
-if(persistent) $("storage-note").textContent="日報・登録情報はこのブラウザ内に保存されます。";
-function write(next){
-  if(!persistent&&!storageLocked)throw Error("端末保存が利用できません。");
-  if(storageLocked) throw Error("保存済みデータを保護するため変更できません。");
-  records.validate(next);
-  if(persistent){
-    const previous=localStorage.getItem(key);
-    if(previous!==raw) throw Error("別の画面でデータが変わりました。この画面を開き直してから操作してください。");
-    const encoded=JSON.stringify(next); localStorage.setItem(key,encoded); raw=encoded;
-  }
+let model={clients:[],entries:[]}, editing=null, result=null;
+/* @storage */
+function applySaved(next){
   // A draft preview may now reference an older revision. Issued copies are immutable.
   if(model.entries!==next.entries && scope && (!shown || shown.scope))dirty();
   model=next; invalidate(); redraw();
 }
 function invalidate(){
-  result=null; $("billing-result").hidden=true; $("billing-note").textContent="";
+  result=null; $("resume-entry").hidden=true; $("billing-result").hidden=true; $("billing-note").textContent="";
   $("export").disabled=$("convert").disabled=$("close-period").disabled=true;
 }
 function addExpense(value={}){
@@ -50,7 +27,7 @@ function addExpense(value={}){
   decision.dataset.field="billing";opts(decision,[["","要確認"],["included","別途請求する"],["excluded","請求しない"]]);decision.value=value.billing||"";
   amount.dataset.field="amountYen";amount.inputMode="numeric";amount.maxLength=12;amount.placeholder="必要な場合のみ";amount.value=value.amountYen||"";
   const wrap=(label,el)=>{const l=make("label",label);l.append(el);return l;};
-  rm.type="button";rm.addEventListener("click",()=>{row.remove();entryDirty=true;});
+  rm.type="button";rm.addEventListener("click",()=>{row.remove();entryChanged();});
   row.append(wrap("経費の種別",kind),wrap("請求扱い",decision),wrap("経費金額（円）",amount),rm);
   exp.append(row);
 }
@@ -77,7 +54,7 @@ function reset(){
   entryDirty=false;boundClient=null;boundLabel="";message.textContent="";
   editing=null;entry.reset();entry.elements.workDate.value=day;syncTripChoice();previewTravel();exp.replaceChildren();$("cancel").hidden=true;
 }
-function save(status,planned=false){
+async function save(status,planned=false){
   const f=entry.elements, old=model.entries.find(e=>e.id===editing);
   const label=f.client.value.trim();
   if(!label){message.textContent="取引先を入力してください。";return;}
@@ -125,7 +102,8 @@ function save(status,planned=false){
   if(status==="confirmed" && errors.length){message.textContent=errors.map(x=>x.message).join(" ");return;}
   try{
     const additions=batch?selected.map(workDate=>({...e,id:random(),workDate,expenses:[]})): [e];
-    write({...model,clients,entries:old?model.entries.map(x=>x.id===old.id?e:x):[...model.entries,...additions]});
+    const next={...model,clients,entries:old?model.entries.map(x=>x.id===old.id?e:x):[...model.entries,...additions]};
+    await writeDays(next,additions);
     day=additions[0].workDate;month=day.slice(0,7);batch=false;dates.clear();
     if(!bill.elements.client.value){bill.elements.client.value=client.id;syncPeriod()}
     reset();calendar();message.textContent=planned?"予定を保存しました。":status==="confirmed"?"日報を確定しました。":"下書きを保存しました（明細には入りません）。";
@@ -148,7 +126,7 @@ function edit(e){
   previewTravel();
   exp.replaceChildren();e.expenses.forEach(addExpense);$("cancel").hidden=false;
   message.textContent="日報を編集中。確定し直すまで前の記録は変わりません。";
-  entry.scrollIntoView({block:"start"});
+  showScreen("entry");
 }
 function redraw(){
   calendar();refreshLists();
@@ -185,10 +163,6 @@ function samples(){
     bill.elements.start.value="2026-12-01";bill.elements.end.value="2026-12-31";manualPeriod();
     message.textContent="サンプル3件を追加。明細案を作ると、下書き1件が要確認になります。";
   } catch(err){message.textContent=err.message;}
-}
-function current(){
-  if(!persistent || storageLocked || localStorage.getItem(key)!==raw)
-    throw Error("保存状態が確認できません。別画面の変更や保存設定を確認し、再読込してください。");
 }
 // Keep manual dates across unrelated saves. Never carry them across customers.
 let periodKey;
@@ -235,6 +209,7 @@ function reviewedPeriod(){
 }
 function changeRows(ids,patch){
   try{
+    checkEntrySaved();
     current();
     if(model.entries.some(e=>ids.has(e.id)&&e.invoiceNo))throw Error("発行履歴から取消してください。");
     write({...model,entries:model.entries.map(e=>ids.has(e.id)?{...e,...patch}:e)});
@@ -320,10 +295,15 @@ function generate(){
       }return a;
     }),...result.issues.map(i=>make("li",i.message,"note")));
     $("export").disabled=result.status!=="ready_for_review";
-  }catch(err){$("billing-note").textContent=err.message;}
+  }catch(err){
+    $("billing-note").textContent=err.message;
+    $("resume-entry").hidden=!(editing || entryDirty || dates.size);
+  }
 }
-$("sample").addEventListener("click",samples);$("add-expense").addEventListener("click",()=>{addExpense();entryDirty=true;});
-$("cancel").addEventListener("click",()=>{if(!canLeaveEntry())return;reset();message.textContent="編集をやめました。";});
+$("sample").addEventListener("click",samples);$("add-expense").addEventListener("click",()=>{addExpense();entryChanged();});
+$("cancel").addEventListener("click",()=>{
+  if(!canLeaveEntry())return;
+  batch=false;dates.clear();reset();calendar();invalidate();message.textContent="編集をやめました。";});
 $("confirm").addEventListener("click",()=>save("confirmed"));$("save-draft").addEventListener("click",()=>save("draft"));
 entry.addEventListener("submit",e=>{e.preventDefault();message.textContent="予定・実績・下書きの保存ボタンを選んでください。";});
 bill.addEventListener("submit",e=>{e.preventDefault();generate();});

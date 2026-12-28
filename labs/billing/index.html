@@ -172,11 +172,31 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 }
 @media print{
  body.print-quote main>#output{display:none!important}
- body.print-quote main>#quote-result:not([hidden]){display:block!important;border:0;margin:0;padding:0;background:white}
+ body.print-quote main>#quote-result:not([hidden]):not(.away){display:block!important;border:0;margin:0;padding:0;background:white}
  body.print-quote #quote-result>*:not(#proof){display:none!important}
  .paper .end{margin-top:10px}
  .paper table{font-variant-numeric:tabular-nums}
  .paper th:nth-child(2){width:27%}
+}
+
+/* A different screen must not reveal a previous document, even in print. */
+body main > [data-screen].away{display:none!important}
+@media screen{
+ html{scroll-padding-top:calc(58px + env(safe-area-inset-top))}
+ nav{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top);background:var(--bg);gap:2px;border:0}
+ nav a,nav a+a{border:0;border-radius:6px;color:var(--dim);font-size:clamp(13px,3.7vw,16px);font-weight:650}
+ nav a[aria-current]{background:var(--accent);color:#112921}
+ .links h2{margin:0}
+ #resume-entry{display:block;padding-block:12px}
+ #cal .toolbar button{min-width:44px;min-height:44px}
+ #cal .toolbar:first-child button:not(#today){font-size:22px;line-height:1}
+ #entry,#inv,#cal,#quote,#closing,#masters,#ledger-title{outline:none}
+ #billing{margin-top:12px}
+ @media (min-width:380px){
+  #billing .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #billing input{padding-inline:4px}
+ }
+ #toast{bottom:max(10px,env(safe-area-inset-bottom))}
 }
 
 </style>
@@ -190,8 +210,10 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 <p id="storage-note" class="note" role="status"></p>
 <button type="button" id="preserve" hidden>未検証の保存内容をそのまま保全する</button>
 </header>
-<nav aria-label="業務メニュー"><a href="#quote">見積</a><a href="#cal">日報</a><a href="#closing">締め</a><a href="#inv">請求書</a><a href="#masters">登録</a></nav>
-<section id="quote" aria-labelledby="quote-title">
+<nav aria-label="業務メニュー">
+<a href="#cal">日報</a><a href="#closing">締め</a><a href="#inv">請求書</a><a href="#quote">見積</a><a href="#masters">登録</a>
+</nav>
+<section data-screen="quote" id="quote" aria-labelledby="quote-title">
   <div class="demo-top"><span>見積から請求書へ</span><span class="sample-id">QA-02</span></div>
   <h2 id="quote-title">北面と南面のシーリング工事</h2>
   <p class="muted">施工 244 m　換気フード 20 個</p>
@@ -213,7 +235,7 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
   </details>
   <p id="quote-note" role="status" hidden></p>
 </section>
-<section id="quote-result" hidden>
+<section data-screen="quote" id="quote-result" hidden>
   <div class="demo-top"><h2 tabindex="-1" id="proof-title">請求書の下書き</h2><button type="button" id="proof-back">戻る</button></div>
   <p id="match"></p>
   <p class="muted">確認用です。見積の重複を判定できないため、発行履歴には登録しません。</p>
@@ -225,12 +247,12 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
   <p class="muted">印刷画面が開かない場合も、この画面で内容を確認できます。</p>
 </section>
 
-<div class="destinations">
+<div class="destinations" data-screen="quote">
 <a href="#cal"><strong>日報から作る</strong><span>人工・ガソリン代・ETC</span></a>
 <button id="start-blank"><strong>白紙から作る</strong><span>明細を自由に入力</span></button>
 </div>
-<div class="links"><a href="#masters">自社・取引先の登録</a><a href="#ledger-title">発行履歴</a></div>
-<div id="workspace"><section id="cal">
+<div class="links" data-screen="quote"><a href="#masters">自社・取引先の登録</a><a href="#ledger-title">発行履歴</a></div>
+<div id="workspace" data-screen="cal"><section id="cal">
 <div class="toolbar"><button id="prev" aria-label="前月">‹</button><div id="month"></div><button id="next" aria-label="翌月">›</button><button id="today">今日</button></div>
 <div id="calendar"></div>
 <div class="toolbar"><button id="multi">複数日を選択</button><button id="newDay">選択日に追加</button></div>
@@ -277,14 +299,15 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 <p id="entry-note" class="note" role="status" aria-live="polite"></p>
 </form>
 </section>
-</div><section>
-<h2>日報の記録</h2>
-<p class="muted">サンプルを追加すると、締めの確認を試せます。</p>
+</div>
+<section id="day-records" data-screen="cal">
+<div class="links"><h2>日報の記録</h2><a href="#closing">締めの確認へ →</a></div>
+<p id="sample-intro" class="muted">サンプルを追加すると、締めの確認を試せます。</p>
 <div class="actions"><button type="button" id="sample">サンプルを追加</button></div>
 <ul class="list" id="entry-list"></ul>
 </section>
-<section id="closing">
-<h2>締めの確認</h2>
+<section id="closing" data-screen="closing">
+<div class="links"><h2>締めの確認</h2><a href="#cal">日報に戻る</a></div>
 <p class="muted">保存した日報から取引先と締め期間を指定。開始日・終了日の両日を含みます。税は未計算。</p>
 <form id="billing">
 <div class="grid">
@@ -298,6 +321,7 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 <div class="actions"><button type="submit" class="primary">締め対象を確認</button><button type="button" id="export" disabled>明細CSVを保存</button></div>
 </form>
 <p id="billing-note" class="note" role="status" aria-live="polite"></p>
+<a id="resume-entry" href="#entry" hidden>入力中の日報に戻る →</a>
 <div id="billing-result" hidden><p id="review-period" class="period"></p><h3 id="subtotal"></h3><p id="counts"></p>
 <h3>要確認</h3><ul id="pending-list" class="list"></ul>
 <details open><summary>確認済み・明細プレビュー</summary><ul class="list" id="ready"></ul><ul id="line-list" class="list"></ul></details>
@@ -307,7 +331,7 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 <div class="actions"><button id="close-period" type="button">締め済みにする</button></div>
 <small>印刷や明細CSVの保存だけでは請求済みになりません。締めを解除するには対象外一覧から戻してください。</small></details></div>
 </section>
-<section id="masters">
+<section data-screen="masters" id="masters">
 <h2>登録情報</h2>
 <details open><summary>自社・印影</summary>
 <button type="button" id="example-company" class="wide">架空の自社情報と見本印を入力</button>
@@ -327,8 +351,8 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 <button id="backup">全データを保存</button>
 <label>この版のファイルを復元<input type="file" id="restore" accept=".json"></label></details>
 </section>
-<section id="inv">
-<h2>請求書</h2>
+<section data-screen="inv" id="inv">
+<div class="links"><h2>請求書</h2><a href="#ledger-title">発行履歴 ↓</a></div>
 <div class="actions"><button id="from-worklog">日報から作る</button><button id="blank">白紙から作る</button><button id="loadDraft">保存した下書き</button></div>
 <p id="invoice-period" class="period" hidden></p>
 <p>下書きは1件です。新規に保存すると前の下書きと入れ替わります。</p>
@@ -349,12 +373,12 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 <p>見本専用です。印影は任意です。外部への発行・送信はありません。訂正は履歴で取消後、新番号で作り直します。</p>
 <h3 id="ledger-title">発行履歴</h3><div id="history"></div>
 </section>
-<section id="output"><div class="actions"><button id="printInv">A4 印刷 ／ PDF に保存</button></div>
+<section data-screen="inv" id="output" hidden><div class="actions"><button id="printInv">A4 印刷 ／ PDF に保存</button></div>
 <p>印刷設定で A4・ヘッダーとフッターなしを指定してください。</p>
 <p class="note" id="legacy-note" hidden>旧版の試用原本です。当時の税率と登録番号を保持しています。提出には使えません。</p>
 <div id="sheet" class="paper"></div></section>
 
-<footer><a href="#quote">見積に戻る ↑</a><span>FORTRESS WORKLOG 0.4 ／ TCS LAB 1</span></footer>
+<footer><a href="#cal">日報へ戻る ↑</a><span>FORTRESS WORKLOG 0.4 ／ TCS LAB 1</span></footer>
 </main><div hidden id="toast" role="status"></div>
 <script>/* Fortress Worklog Engine v0.4; dependency-free, no I/O. */
 (function (root, factory) {
@@ -927,7 +951,6 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 (function(){
 "use strict";
 const E=globalThis.FortressWorklog, records=globalThis.BillingRecords;
-const key="tcs-billing-lab-v1";
 const $=id=>document.getElementById(id);
 const entry=$("entry"), bill=$("billing"), exp=$("expenses"), message=$("entry-note");
 const yfmt=v=>BigInt(v).toLocaleString("ja-JP");
@@ -935,7 +958,10 @@ const make=(tag,txt,klass)=>{const el=document.createElement(tag);if(txt!=null)e
 const jpDate=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const opts=(sel,pairs)=>{sel.replaceChildren(...pairs.map(([value,label])=>{const o=make("option",label);o.value=value;return o;}));};
 const random=()=> "wl_"+Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,"0")).join("");
-let model={clients:[],entries:[]}, editing=null, result=null, raw=null, persistent=true, storageLocked=false;
+let model={clients:[],entries:[]}, editing=null, result=null;
+// Standalone trial only. Never reads or imports the shared rehearsal database.
+const key="tcs-billing-lab-v1";
+let raw=null, persistent=true, storageLocked=false;
 try {
   raw=localStorage.getItem(key);
   if(raw!==null){
@@ -960,12 +986,55 @@ function write(next){
     if(previous!==raw) throw Error("別の画面でデータが変わりました。この画面を開き直してから操作してください。");
     const encoded=JSON.stringify(next); localStorage.setItem(key,encoded); raw=encoded;
   }
+  applySaved(next);
+}
+function writeDays(next){write(next)}
+function current(){
+  if(!persistent || storageLocked || localStorage.getItem(key)!==raw)
+    throw Error("保存状態が確認できません。別画面の変更や保存設定を確認し、再読込してください。");
+}
+function saveJson(text,name){
+ const a=make("a"),url=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+ a.href=url;a.download=name+"-"+today+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+on("backup",()=>{
+ current();saveJson(JSON.stringify({schema:"tcs.billing.lab.v1",model}),"TCS-billing-trial");
+});
+on("preserve",()=>{
+ if(!storageLocked||raw===null)return;
+ saveJson(raw,"TCS-billing-unverified");
+ notifyUser("保全用コピーの保存先を確認してください。通常の復元用ファイルとは形式が異なります。");
+});
+window.addEventListener("storage",e=>{
+ if(e.key!==key&&e.key!==null)return;
+ dirty();hideProof();invalidate();
+ $("storage-note").textContent="別の画面で保存状態が変わりました。再読み込みして内容を確認してください。";
+});
+$("restore").onchange=run(async ev=>{
+ const f=ev.target.files[0];ev.target.value="";if(!f)return;
+ if(raw!==null||f.size>10000000)throw Error("復元は空の保存先、10 MB 以下に限ります。");
+ const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
+ if(data?.schema!=="tcs.billing.lab.v1")throw Error("復元形式を確認してください。");
+ const m=data.model;
+ records.validate(m);
+ const prior=(m.ledger||[]).map(s=>({...s,cancelled:s.cancelled??false}));
+ for(const c of [m.company,...prior.map(x=>x.issuer)])if(c?.seal){
+   if(!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(c.seal))throw Error("印影の形式が不正です。");
+   const im=new Image();im.src=c.seal;await im.decode();
+   if(Math.max(im.width,im.height)>240)throw Error("印影サイズが不正です。");
+ }
+ current();if(raw!==null)throw Error("既存データがあります。");
+ if(!canLeaveEntry())return;
+ write({...m,ledger:prior});location.reload();
+});
+
+function applySaved(next){
   // A draft preview may now reference an older revision. Issued copies are immutable.
   if(model.entries!==next.entries && scope && (!shown || shown.scope))dirty();
   model=next; invalidate(); redraw();
 }
 function invalidate(){
-  result=null; $("billing-result").hidden=true; $("billing-note").textContent="";
+  result=null; $("resume-entry").hidden=true; $("billing-result").hidden=true; $("billing-note").textContent="";
   $("export").disabled=$("convert").disabled=$("close-period").disabled=true;
 }
 function addExpense(value={}){
@@ -976,7 +1045,7 @@ function addExpense(value={}){
   decision.dataset.field="billing";opts(decision,[["","要確認"],["included","別途請求する"],["excluded","請求しない"]]);decision.value=value.billing||"";
   amount.dataset.field="amountYen";amount.inputMode="numeric";amount.maxLength=12;amount.placeholder="必要な場合のみ";amount.value=value.amountYen||"";
   const wrap=(label,el)=>{const l=make("label",label);l.append(el);return l;};
-  rm.type="button";rm.addEventListener("click",()=>{row.remove();entryDirty=true;});
+  rm.type="button";rm.addEventListener("click",()=>{row.remove();entryChanged();});
   row.append(wrap("経費の種別",kind),wrap("請求扱い",decision),wrap("経費金額（円）",amount),rm);
   exp.append(row);
 }
@@ -1003,7 +1072,7 @@ function reset(){
   entryDirty=false;boundClient=null;boundLabel="";message.textContent="";
   editing=null;entry.reset();entry.elements.workDate.value=day;syncTripChoice();previewTravel();exp.replaceChildren();$("cancel").hidden=true;
 }
-function save(status,planned=false){
+async function save(status,planned=false){
   const f=entry.elements, old=model.entries.find(e=>e.id===editing);
   const label=f.client.value.trim();
   if(!label){message.textContent="取引先を入力してください。";return;}
@@ -1051,7 +1120,8 @@ function save(status,planned=false){
   if(status==="confirmed" && errors.length){message.textContent=errors.map(x=>x.message).join(" ");return;}
   try{
     const additions=batch?selected.map(workDate=>({...e,id:random(),workDate,expenses:[]})): [e];
-    write({...model,clients,entries:old?model.entries.map(x=>x.id===old.id?e:x):[...model.entries,...additions]});
+    const next={...model,clients,entries:old?model.entries.map(x=>x.id===old.id?e:x):[...model.entries,...additions]};
+    await writeDays(next,additions);
     day=additions[0].workDate;month=day.slice(0,7);batch=false;dates.clear();
     if(!bill.elements.client.value){bill.elements.client.value=client.id;syncPeriod()}
     reset();calendar();message.textContent=planned?"予定を保存しました。":status==="confirmed"?"日報を確定しました。":"下書きを保存しました（明細には入りません）。";
@@ -1074,7 +1144,7 @@ function edit(e){
   previewTravel();
   exp.replaceChildren();e.expenses.forEach(addExpense);$("cancel").hidden=false;
   message.textContent="日報を編集中。確定し直すまで前の記録は変わりません。";
-  entry.scrollIntoView({block:"start"});
+  showScreen("entry");
 }
 function redraw(){
   calendar();refreshLists();
@@ -1111,10 +1181,6 @@ function samples(){
     bill.elements.start.value="2026-12-01";bill.elements.end.value="2026-12-31";manualPeriod();
     message.textContent="サンプル3件を追加。明細案を作ると、下書き1件が要確認になります。";
   } catch(err){message.textContent=err.message;}
-}
-function current(){
-  if(!persistent || storageLocked || localStorage.getItem(key)!==raw)
-    throw Error("保存状態が確認できません。別画面の変更や保存設定を確認し、再読込してください。");
 }
 // Keep manual dates across unrelated saves. Never carry them across customers.
 let periodKey;
@@ -1161,6 +1227,7 @@ function reviewedPeriod(){
 }
 function changeRows(ids,patch){
   try{
+    checkEntrySaved();
     current();
     if(model.entries.some(e=>ids.has(e.id)&&e.invoiceNo))throw Error("発行履歴から取消してください。");
     write({...model,entries:model.entries.map(e=>ids.has(e.id)?{...e,...patch}:e)});
@@ -1246,10 +1313,15 @@ function generate(){
       }return a;
     }),...result.issues.map(i=>make("li",i.message,"note")));
     $("export").disabled=result.status!=="ready_for_review";
-  }catch(err){$("billing-note").textContent=err.message;}
+  }catch(err){
+    $("billing-note").textContent=err.message;
+    $("resume-entry").hidden=!(editing || entryDirty || dates.size);
+  }
 }
-$("sample").addEventListener("click",samples);$("add-expense").addEventListener("click",()=>{addExpense();entryDirty=true;});
-$("cancel").addEventListener("click",()=>{if(!canLeaveEntry())return;reset();message.textContent="編集をやめました。";});
+$("sample").addEventListener("click",samples);$("add-expense").addEventListener("click",()=>{addExpense();entryChanged();});
+$("cancel").addEventListener("click",()=>{
+  if(!canLeaveEntry())return;
+  batch=false;dates.clear();reset();calendar();invalidate();message.textContent="編集をやめました。";});
 $("confirm").addEventListener("click",()=>save("confirmed"));$("save-draft").addEventListener("click",()=>save("draft"));
 entry.addEventListener("submit",e=>{e.preventDefault();message.textContent="予定・実績・下書きの保存ボタンを選んでください。";});
 bill.addEventListener("submit",e=>{e.preventDefault();generate();});
@@ -1268,6 +1340,46 @@ $("export").addEventListener("click",()=>{
   a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 });
 const today=jpDate();bill.elements.closingMonth.value=today.slice(0,7);
+// Keep one set of forms alive. A route contains only a known section name.
+const menu=document.querySelector("nav");
+const routes=[...menu.querySelectorAll("a")].filter(a=>!a.hidden);
+const screens=new Set(routes.map(link=>link.hash.slice(1)));
+const panels=[...document.querySelectorAll("main > [data-screen]")];
+function showScreen(id, push=true, move=true) {
+ const screen=id==="ledger-title"?"inv":id==="entry"?"cal":id;
+ const next=screens.has(screen)?screen:"cal";
+ const target=screen===next?id:next;
+ if(push && location.hash!=="#"+target)history.pushState(null,"","#"+target);
+ for(const panel of panels)panel.classList.toggle("away", panel.dataset.screen!==next);
+ for(const link of routes){
+   if(link.hash==="#"+next)link.setAttribute("aria-current","page");
+   else link.removeAttribute("aria-current");
+ }
+ document.body.classList.remove("print-quote");
+ $("toast").hidden=true;
+ if(!move)return;
+ // Keep storage failures visible even when following a deep link.
+ if($("storage-note").classList.contains("error")){
+   window.scrollTo(0,0);
+   return;
+ }
+ const el=$(target);
+ el.tabIndex=-1;
+ el.focus({preventScroll:true});
+ if(target===next && document.documentElement.scrollHeight-innerHeight<menu.offsetHeight+document.querySelector("header").offsetHeight){
+   window.scrollTo(0,0);
+ }else el.scrollIntoView({block:"start"});
+}
+document.querySelector("main").addEventListener("click", event=>{
+ const a=event.target.closest('a[href^="#"]');
+ if(!a||event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ event.preventDefault();
+ showScreen(a.hash.slice(1));
+});
+function restoreScreen(){showScreen(location.hash.slice(1),false)}
+window.addEventListener("hashchange",restoreScreen);
+showScreen(location.hash.slice(1),false,!!location.hash);
+
 const I=globalThis.InvoiceEngine,A=globalThis.WorklogAdapter,F=entry.elements;
 let day=today,month=today.slice(0,7),batch=false,dates=new Set(),timer;
 function notifyUser(text){
@@ -1314,7 +1426,10 @@ function calendar(){
      if(!batch && records.length===1 && !records[0].closed){edit(records[0]);return;}
      if(!batch && !canLeaveEntry())return;
      day=dt;
-     if(batch){if(dates.has(dt))dates.delete(dt);else dates.add(dt);syncTripChoice()}
+     if(batch){
+     if(dates.has(dt))dates.delete(dt);else dates.add(dt);
+     syncTripChoice();invalidate();$("cancel").hidden=!entryDirty&&!dates.size;
+   }
      else reset();
      calendar();
    });
@@ -1354,11 +1469,16 @@ $("calendar").ontouchend=e=>{
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(t.clientY-startTouch.clientY)*1.6){e.preventDefault();move(dx<0?1:-1)}
 };
 let entryDirty=false,boundClient=null,boundLabel="";
+function entryChanged(){
+ entryDirty=true;
+ $("cancel").hidden=false;
+ invalidate();
+}
 function canLeaveEntry(){
  return !(entryDirty || dates.size) || window.confirm("保存していない日報の入力や選択を破棄しますか？");
 }
 entry.addEventListener("input",e=>{
- entryDirty=true;
+ entryChanged();
  if(e.target!==F.verified)F.verified.checked=false;
  if(e.target===F.client)syncTripChoice();
  if(e.target===F.workDate&&!batch&&E.isDate(F.workDate.value)){
@@ -1373,7 +1493,7 @@ function syncEntryClient(){
  if(label===boundLabel)return;
  const c=model.clients.find(x=>x.label.trim()===label);
  const switching=!!boundLabel;
- boundClient=c?.id??null;boundLabel=label;entryDirty=true;
+ boundClient=c?.id??null;boundLabel=label;entryChanged();
  syncTripChoice();
  // The first client can be entered after the operator has filled the rate.
  if(switching || !F.unitRateYen.value.trim())F.unitRateYen.value=c?.rate??"";
@@ -1484,7 +1604,7 @@ function dirty(){
  $("fix-line").hidden=$("legacy-note").hidden=true;
  $("standard-empty").disabled=!lines.some(unsetTax);
  reviewDates();
- shown=null;$("sheet").replaceChildren();$("printInv").disabled=true;
+ shown=null;$("output").hidden=true;$("sheet").replaceChildren();$("printInv").disabled=true;
 }
 function manual(){
  return {id:random(),sourceType:"manual",date:"",name:"",unit:"件",qty:"1",price:"",rate:"",category:""};
@@ -1545,7 +1665,7 @@ function load(d){
  $("invoice-period").hidden=!scope;
  $("invoice-period").textContent=scope?"日報の取込期間 ｜ "+periodLabel(scope):"";
  populate(head,d);$("recipient").value=scope?.clientId||"";$("recipient").disabled=!!scope;
- $("basis").value=d.basis||"";$("rounding").value=d.rounding||"";renderLines();$("inv").scrollIntoView();
+ $("basis").value=d.basis||"";$("rounding").value=d.rounding||"";renderLines();showScreen("inv");
 }
 function draft(){
  return {schema:I.schema,draftId,...readFields(head),basis:$("basis").value,rounding:$("rounding").value,
@@ -1563,7 +1683,7 @@ on("from-worklog",()=>{
  if($("recipient").value && bill.elements.client.value!==$("recipient").value){
    bill.elements.client.value=$("recipient").value;syncPeriod();
  }
- $("closing").scrollIntoView({block:"start"});
+ showScreen("closing");
 });
 function sameWorklogDraft(d,s){
  if(d?.scope?.clientId!==s.clientId || d.scope.start!==s.start || d.scope.end!==s.end ||
@@ -1574,7 +1694,7 @@ function sameWorklogDraft(d,s){
 on("convert",()=>{
  const s=reviewedPeriod();
  if(sameWorklogDraft(draft(),s)){
-   $("inv").scrollIntoView({block:"start"});notifyUser("編集中の請求書を開きました。");return;
+   showScreen("inv");notifyUser("編集中の請求書を開きました。");return;
  }
  if(!canReplaceDraft())return;
  current();
@@ -1630,7 +1750,7 @@ function renderSheet(sheet,s,isDraft){
 function preview(s,isDraft=false){
  renderSheet($("sheet"),s,isDraft);
  $("legacy-note").hidden=isDraft||s.schema===I.issued;
- shown=s;$("printInv").disabled=false;
+ shown=s;$("output").hidden=false;$("printInv").disabled=false;
  $("output").scrollIntoView();
 }
 on("previewInv",()=>{
@@ -1656,7 +1776,7 @@ on("printInv",async()=>{
  document.body.classList.remove("print-quote");
  const target=shown;
  await Promise.all([...$("sheet").querySelectorAll("img")].map(im=>im.decode()));
- current();if(shown===target)window.print();
+ current();if(shown===target && !$("output").classList.contains("away"))window.print();
 });
 function showHistory(){
  const el=$("history");el.replaceChildren();if(!ledger().length)el.append(make("p","まだ試用発行した請求書はありません。","muted"));
@@ -1674,40 +1794,6 @@ function showHistory(){
    });
  }
 }
-function saveJson(text,name){
- const a=make("a"),url=URL.createObjectURL(new Blob([text],{type:"application/json"}));
- a.href=url;a.download=name+"-"+today+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
-}
-on("backup",()=>{
- current();saveJson(JSON.stringify({schema:"tcs.billing.lab.v1",model}),"TCS-billing-trial");
-});
-on("preserve",()=>{
- if(!storageLocked||raw===null)return;
- saveJson(raw,"TCS-billing-unverified");
- notifyUser("保全用コピーの保存先を確認してください。通常の復元用ファイルとは形式が異なります。");
-});
-window.addEventListener("storage",e=>{
- if(e.key!==key&&e.key!==null)return;
- dirty();hideProof();invalidate();
- $("storage-note").textContent="別の画面で保存状態が変わりました。再読み込みして内容を確認してください。";
-});
-$("restore").onchange=run(async ev=>{
- const f=ev.target.files[0];ev.target.value="";if(!f)return;
- if(raw!==null||f.size>10000000)throw Error("復元は空の保存先、10 MB 以下に限ります。");
- const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
- if(data?.schema!=="tcs.billing.lab.v1")throw Error("復元形式を確認してください。");
- const m=data.model;
- records.validate(m);
- const prior=(m.ledger||[]).map(s=>({...s,cancelled:s.cancelled??false}));
- for(const c of [m.company,...prior.map(x=>x.issuer)])if(c?.seal){
-   if(!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(c.seal))throw Error("印影の形式が不正です。");
-   const im=new Image();im.src=c.seal;await im.decode();
-   if(Math.max(im.width,im.height)>240)throw Error("印影サイズが不正です。");
- }
- current();if(raw!==null)throw Error("既存データがあります。");
- if(!canLeaveEntry())return;
- write({...m,ledger:prior});location.reload();
-});
 head.issued.value=today;
 lines=[manual()];renderLines();emptyDraft=JSON.stringify(draft());
 
@@ -1788,7 +1874,7 @@ $("proof-print").onclick = run(async () => {
   const before = proof.firstChild;
   if(!before) return;
   await Promise.all([...proof.querySelectorAll("img")].map(el=>el.decode()));
-  if(before !== proof.firstChild) return;
+  if(before !== proof.firstChild || $("quote-result").classList.contains("away")) return;
   document.body.classList.add("print-quote");
   window.print();
 });

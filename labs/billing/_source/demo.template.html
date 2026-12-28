@@ -40,14 +40,16 @@ summary{cursor:pointer;font-weight:bold;padding:14px 0;color:var(--accent)}
 <p id="storage-note" class="note" role="status"></p>
 <button type="button" id="preserve" hidden>未検証の保存内容をそのまま保全する</button>
 </header>
-<nav aria-label="業務メニュー"><a href="#quote">見積</a><a href="#cal">日報</a><a href="#closing">締め</a><a href="#inv">請求書</a><a href="#masters">登録</a></nav>
+<nav aria-label="業務メニュー">
+<a href="#cal">日報</a><a href="#closing">締め</a><a href="#inv">請求書</a><a href="#quote">見積</a><a href="#masters">登録</a>
+</nav>
 <!-- @quote -->
-<div class="destinations">
+<div class="destinations" data-screen="quote">
 <a href="#cal"><strong>日報から作る</strong><span>人工・ガソリン代・ETC</span></a>
 <button id="start-blank"><strong>白紙から作る</strong><span>明細を自由に入力</span></button>
 </div>
-<div class="links"><a href="#masters">自社・取引先の登録</a><a href="#ledger-title">発行履歴</a></div>
-<div id="workspace"><section id="cal">
+<div class="links" data-screen="quote"><a href="#masters">自社・取引先の登録</a><a href="#ledger-title">発行履歴</a></div>
+<div id="workspace" data-screen="cal"><section id="cal">
 <div class="toolbar"><button id="prev" aria-label="前月">‹</button><div id="month"></div><button id="next" aria-label="翌月">›</button><button id="today">今日</button></div>
 <div id="calendar"></div>
 <div class="toolbar"><button id="multi">複数日を選択</button><button id="newDay">選択日に追加</button></div>
@@ -94,14 +96,15 @@ summary{cursor:pointer;font-weight:bold;padding:14px 0;color:var(--accent)}
 <p id="entry-note" class="note" role="status" aria-live="polite"></p>
 </form>
 </section>
-</div><section>
-<h2>日報の記録</h2>
-<p class="muted">サンプルを追加すると、締めの確認を試せます。</p>
+</div>
+<section id="day-records" data-screen="cal">
+<div class="links"><h2>日報の記録</h2><a href="#closing">締めの確認へ →</a></div>
+<p id="sample-intro" class="muted">サンプルを追加すると、締めの確認を試せます。</p>
 <div class="actions"><button type="button" id="sample">サンプルを追加</button></div>
 <ul class="list" id="entry-list"></ul>
 </section>
-<section id="closing">
-<h2>締めの確認</h2>
+<section id="closing" data-screen="closing">
+<div class="links"><h2>締めの確認</h2><a href="#cal">日報に戻る</a></div>
 <p class="muted">保存した日報から取引先と締め期間を指定。開始日・終了日の両日を含みます。税は未計算。</p>
 <form id="billing">
 <div class="grid">
@@ -115,6 +118,7 @@ summary{cursor:pointer;font-weight:bold;padding:14px 0;color:var(--accent)}
 <div class="actions"><button type="submit" class="primary">締め対象を確認</button><button type="button" id="export" disabled>明細CSVを保存</button></div>
 </form>
 <p id="billing-note" class="note" role="status" aria-live="polite"></p>
+<a id="resume-entry" href="#entry" hidden>入力中の日報に戻る →</a>
 <div id="billing-result" hidden><p id="review-period" class="period"></p><h3 id="subtotal"></h3><p id="counts"></p>
 <h3>要確認</h3><ul id="pending-list" class="list"></ul>
 <details open><summary>確認済み・明細プレビュー</summary><ul class="list" id="ready"></ul><ul id="line-list" class="list"></ul></details>
@@ -125,7 +129,7 @@ summary{cursor:pointer;font-weight:bold;padding:14px 0;color:var(--accent)}
 <small>印刷や明細CSVの保存だけでは請求済みになりません。締めを解除するには対象外一覧から戻してください。</small></details></div>
 </section>
 <!-- @invoice -->
-<footer><a href="#quote">見積に戻る ↑</a><span>FORTRESS WORKLOG 0.4 ／ TCS LAB 1</span></footer>
+<footer><a href="#cal">日報へ戻る ↑</a><span>FORTRESS WORKLOG 0.4 ／ TCS LAB 1</span></footer>
 </main><div hidden id="toast" role="status"></div>
 <script>/* @engine */</script>
 <script>/* @demo */</script>

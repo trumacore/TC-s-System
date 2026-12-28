@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     def fields(parent,**kw):
         for k,v in kw.items():p.fill(f'#{parent} [data-key="{k}"]',v)
     def period():
+        p.click('nav a[href="#closing"]')
         p.select_option("#billing-client",label="架空社")
         p.fill("#billing [name=start]","2026-12-01");p.fill("#billing [name=end]","2026-12-31")
         p.click("#billing button[type=submit]")
@@ -59,10 +60,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     p.tap('[data-date="2026-12-16"]')
     assert p.input_value('[name=siteLabel]')=="架空南棟"
     click("cancel")
+    p.click('nav a[href="#masters"]')
     p.select_option("#masterChoice",label="架空社")
     fields("customer",rate="21000")
     click("saveCustomer")
     assert model()["entries"][-1]["unitRateYen"]=="18000"
+    p.click('nav a[href="#cal"]')
     trip("19");select(fuel="yes",route="往復")
     fill(rule="休日ガソリンのみ",origin="架空事務所",km="120",kmPerL="12",yenPerL="170")
     click("confirm");assert "確認" in p.inner_text("#entry-note")
@@ -77,6 +80,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     assert "予定" in p.inner_text("#outside")
     check();click("convert")
     assert p.locator("#lines fieldset").count()==6
+    p.click('nav a[href="#masters"]')
     fields("company",name="試験工業",reg="T0000000000000",bank="架空銀行")
     click("saveCompany")
     def header(number):
@@ -85,34 +89,43 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     def tax():
         for l in p.locator("#lines fieldset").all():
             l.locator('[data-key=category]').select_option("normal")
+    p.click('nav a[href="#inv"]')
     header("SIM-1");tax();click("saveInv")
     p.reload();click("loadDraft");click("previewInv");check()
     click("finalInv")
     assert "確認" in p.inner_text("#toast") and not model().get("ledger")
     seal=Path(tmp)/"test.png"
     im=Image.new("RGB",(100,100),"white");draw=ImageDraw.Draw(im);draw.rectangle((1,1,98,98),outline="red",width=4);draw.text((12,36),"TEST",fill="red",font_size=24);im.save(seal)
+    p.click('nav a[href="#masters"]')
     for buf in [b"not a png",b"x"*1000001]:
         p.set_input_files("#sealFile",{"name":"bad.png","mimeType":"image/png","buffer":buf})
         assert p.is_hidden("#sealPreview")
     p.set_input_files("#sealFile",seal);p.wait_for_selector("#sealPreview");click("saveCompany")
+    p.click('nav a[href="#inv"]')
     p.check("#checked");click("finalInv")
     assert model().get("ledger"),p.inner_text("#toast")
     snapshot=model()["ledger"][0]
     assert snapshot["total"]=="83204" and "内部秘密" not in str(snapshot)
+    p.click('nav a[href="#masters"]')
     fields("company",name="変更後");click("removeSeal");click("saveCompany")
-    p.reload();p.get_by_text("原本を表示",exact=True).click()
+    p.reload()
+    p.click('nav a[href="#inv"]')
+    p.get_by_text("原本を表示",exact=True).click()
     assert "試験工業" in p.inner_text("#sheet") and model()["ledger"][0]==snapshot
     assert p.locator("#sheet img").count()==1
     print("PASS calendar, batch, plans, weekend, duplicates, seal, frozen history",flush=True)
     period();assert p.is_disabled("#convert")
+    p.click('nav a[href="#masters"]')
     p.locator("#masters summary").last.click()
     with p.expect_download() as ev:click("backup")
     backup=Path(tmp)/"data.json";ev.value.save_as(backup)
     before=raw();p.set_input_files("#restore",backup);assert raw()==before
     p=page();p.goto(url)
+    p.click('nav a[href="#masters"]')
     p.locator("#masters summary").last.click()
     with p.expect_navigation():p.set_input_files("#restore",backup)
     assert model()["ledger"][0]=={**snapshot,"cancelled":False}
+    p.click('nav a[href="#inv"]')
     p.get_by_text("原本を表示",exact=True).click()
     if engine=="chromium":
         pdf=fitz.open(stream=p.pdf(prefer_css_page_size=True),filetype="pdf")
@@ -120,6 +133,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     p.once("dialog",lambda dialog:dialog.accept());p.get_by_text("取消",exact=True).click()
     assert model()["ledger"][0]["cancelled"]
     period();assert not p.is_disabled("#convert")
+    p.click('nav a[href="#inv"]')
     click("blank");header("SIM-2")
     fields("lines",date="2026-12-22",name="独立作業",price="1234");tax()
     p.locator("#lines button").filter(has_text="複製").click()
@@ -148,6 +162,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     p=page();p.goto(url)
     trip("15");click("confirm")
     original=model()["entries"][0]
+    p.click('nav a[href="#masters"]')
     p.select_option("#masterChoice",label="架空社")
     fields("customer",rate="21000");click("saveCustomer")
 
@@ -158,6 +173,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     def value(name):
         return p.input_value('#entry [name="'+name+'"]')
 
+    p.click('nav a[href="#cal"]')
     client("架空社")
     assert value("unitRateYen")=="21000"
     select(toll="one")
@@ -187,16 +203,20 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     p.locator("#entry-list button").first.click()
     assert len(dialogs)==6 and value("activity")=="訂正中"
     assert value("workDate")=="2026-12-15" and model()["entries"]==[original]
+    p.click('nav a[href="#masters"]')
     fields("customer",label="改名先");click("saveCustomer")
     assert value("client")=="改名先" and value("unitRateYen")=="18000"
+    p.click('nav a[href="#cal"]')
     click("confirm")
     assert len(model()["clients"])==1
     assert model()["entries"]==[{**original,"revision":2,"activity":"訂正中"}]
     p.reload()
+    p.click('nav a[href="#closing"]')
     p.select_option("#billing-client",label="改名先")
     p.fill("#billing [name=start]","2026-12-01");p.fill("#billing [name=end]","2026-12-31")
     p.click("#billing button[type=submit]")
     assert "18,000" in p.inner_text("#subtotal")
+    p.click('nav a[href="#cal"]')
     p.tap('[data-date="2026-12-15"]')
     client("架空B");click("confirm")
     assert value("unitRateYen")=="" and model()["entries"][0]["revision"]==2
