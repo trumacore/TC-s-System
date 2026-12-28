@@ -13,12 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 URL = "https://phase2.invalid/"
 
 
-def bundle():
+def bundle(extra=(), bootstrap=""):
     # Use the same CommonJS loader as the shipped HTML, without starting a UI.
     js = HTML[HTML.index("const modules={"):HTML.rindex("load('web/app.js')")]
     js += 'modules["_src/dist/store.js"] = (_,m) => {m.exports = load("dist/store.js")};\n'
     js += 'modules["_src/dist/storage-validation.js"] = (_,m) => {m.exports = load("dist/storage-validation.js")};\n'
-    integration = ("restore-lab", "browser-restore", "unified-backup", "backup-panel")
+    integration = ("restore-lab", "browser-restore", "unified-backup", "backup-panel", *extra)
     for name in ("worklog", "adapter", "invoice", "records", *integration):
         if name in integration:
             key = path = "integration/" + name + ".cjs"
@@ -30,7 +30,7 @@ def bundle():
         js += f"modules[{json.dumps(key)}] = function(require,module,exports){{\n"
         js += (ROOT / path).read_text(encoding="utf-8") + "\n};\n"
     fixture = Path(__file__).with_name("phase2_fixture.js").read_text(encoding="utf-8")
-    return "async () => { 'use strict';" + js + fixture + "}"
+    return "async () => { 'use strict';" + js + fixture + bootstrap + "}"
 
 
 SCRIPT = bundle()

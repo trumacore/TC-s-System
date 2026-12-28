@@ -48,6 +48,7 @@ def roundtrip(page, source, target):
 
 
 def period(page):
+    page.click('nav a[href="#closing"]')
     page.select_option("#billing-client", label="架空社")
     page.fill("#billing [name=start]", "2026-12-01")
     page.fill("#billing [name=end]", "2026-12-31")
@@ -55,8 +56,10 @@ def period(page):
 
 
 def issue(page, target):
+    page.click('nav a[href="#masters"]')
     page.click("#example-company")
     page.click("#saveCompany")
+    page.click('nav a[href="#cal"]')
     for key, value in dict(client="架空社", workDate="2026-12-11", unitRateYen="18000", siteLabel="試験棟").items():
         page.fill(f"#entry [name={key}]", value)
     page.click("#confirm")
@@ -70,14 +73,17 @@ def issue(page, target):
     page.check("#checked")
     page.click("#finalInv")
     expect(page.locator("#sheet .total")).to_contain_text("19,800")
+    page.click('nav a[href="#masters"]')
     page.locator("#masters summary").last.click()
     return download(page, "#backup", target)
 
 
 def verify(page, source):
+    page.click('nav a[href="#masters"]')
     page.locator("#masters summary").last.click()
     with page.expect_navigation():
         page.set_input_files("#restore", source)
+    page.click('nav a[href="#inv"]')
     page.get_by_text("原本を表示", exact=True).click()
     expect(page.locator("#sheet .total")).to_contain_text("19,800")
     page.eval_on_selector("#sheet img", "img => img.decode()")

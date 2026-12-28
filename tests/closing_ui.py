@@ -29,6 +29,7 @@ class Closing(BrowserCase):
 
     def client(self, label=CLIENT, cutoff="20", trip=False):
         p = self.page
+        p.click('nav a[href="#masters"]')
         p.select_option("#masterChoice", "")
         for k, v in dict(label=label, cutoff=cutoff, rate="18000", rule="実費" if trip else "").items():
             p.fill(f"#customer [data-key={k}]", v)
@@ -45,6 +46,7 @@ class Closing(BrowserCase):
 
     def select_days(self):
         p = self.page
+        p.click('nav a[href="#cal"]')
         p.click("#multi")
         p.tap('[data-date="2026-12-15"]')
         p.click("#prev")
@@ -64,6 +66,7 @@ class Closing(BrowserCase):
     def test_dates_follow_selection_and_trip_decision_resets(self):
         p = self.page
         self.client(trip=True)
+        p.click('nav a[href="#cal"]')
         p.tap('[data-date="2026-12-10"]')
         p.fill("[name=workDate]", "2026-12-11")
         self.assertIn("2026-12-11", p.inner_text("#selected"))
@@ -96,6 +99,7 @@ class Closing(BrowserCase):
         p = self.page
         self.client(cutoff="毎月２０日締め")
         self.client("別会社", "随時")
+        p.click('nav a[href="#closing"]')
         p.select_option("#billing-client", label=CLIENT)
         self.period("2026-11-21", "2026-12-20")
         self.review()
@@ -114,14 +118,18 @@ class Closing(BrowserCase):
         p.select_option("#billing-client", label=CLIENT)
         p.fill("[name=start]", "2027-01-05")
         self.assertIn("手動指定", p.inner_text("#period-note"))
+        p.click('nav a[href="#masters"]')
         p.click("#saveCompany")
+        p.click('nav a[href="#closing"]')
         self.period("2027-01-05", "2027-01-20")
         p.click("#auto-period")
         self.period("2026-12-21", "2027-01-20")
         self.review()
+        p.click('nav a[href="#masters"]')
         p.select_option("#masterChoice", label=CLIENT)
         p.fill("#customer [data-key=cutoff]", "月末")
         p.click("#saveCustomer")
+        p.click('nav a[href="#closing"]')
         self.period("2027-01-01", "2027-01-31")
         self.assertTrue(p.is_hidden("#billing-result"))
         self.fits()
@@ -132,6 +140,7 @@ class Closing(BrowserCase):
         self.select_days()
         p.click("#save-draft")
         p.reload()
+        p.click('nav a[href="#closing"]')
         p.select_option("#billing-client", label=CLIENT)
         self.review()
         self.assertEqual(p.locator("#pending-list li").count(), 2)
@@ -147,6 +156,7 @@ class Closing(BrowserCase):
         p.select_option("[name=fuel]", "no")
         p.select_option("[name=toll]", "none")
         p.click("#confirm")
+        p.click('nav a[href="#closing"]')
         self.review()
         self.assertEqual(p.locator("#pending-list li").count(), 1)
         self.assertEqual(p.locator("#ready li").count(), 1)
@@ -156,11 +166,14 @@ class Closing(BrowserCase):
     def test_recipient_lookup_preserves_unsaved_manual_fields(self):
         p = self.page
         self.client()
+        p.click('nav a[href="#cal"]')
         self.choose()
         p.fill("[name=workDate]", "2026-12-15")
         p.click("#confirm")
         self.client("別会社", "月末")
+        p.click('nav a[href="#closing"]')
         p.select_option("#billing-client", label="別会社")
+        p.click('nav a[href="#inv"]')
         p.select_option("#recipient", label=CLIENT)
         p.fill("#headFields [data-key=toAddress]", "手入力の宛先")
         p.click("#from-worklog")
@@ -174,9 +187,11 @@ class Closing(BrowserCase):
     def test_stale_source_cannot_be_saved_printed_or_confirmed(self):
         p = self.page
         self.client()
+        p.click('nav a[href="#cal"]')
         self.choose()
         p.fill("[name=workDate]", "2026-12-20")
         p.click("#confirm")
+        p.click('nav a[href="#closing"]')
         self.review()
         p.click("#convert")
         self.set_invoice()
@@ -184,11 +199,13 @@ class Closing(BrowserCase):
         original = self.model()["draft"]
         p.click("#previewInv")
         self.assertIn("19,800", p.inner_text("#sheet"))
+        p.click('nav a[href="#cal"]')
         p.tap('[data-date="2026-12-20"]')
         p.fill("[name=activity]", "同額の訂正")
         p.click("#confirm")
         self.assertEqual(self.model()["entries"][0]["revision"], 2)
         self.assertTrue(p.is_disabled("#printInv"))
+        p.click('nav a[href="#inv"]')
         p.fill("#headFields [data-key=number]", "CHANGED")
         p.click("#saveInv")
         self.assertIn("日報の変更", p.inner_text("#toast"))
@@ -204,8 +221,10 @@ class Closing(BrowserCase):
 
     def set_invoice(self):
         p = self.page
+        p.click('nav a[href="#masters"]')
         p.click("#example-company")
         p.click("#saveCompany")
+        p.click('nav a[href="#inv"]')
         p.fill("#headFields [data-key=number]", "TEST-001")
         p.fill("#headFields [data-key=due]", "2027-01-20")
         p.select_option("#basis", "out")
@@ -217,8 +236,10 @@ class Closing(BrowserCase):
         p = self.page
         self.set_invoice()
         if not stamp:
+            p.click('nav a[href="#masters"]')
             p.click("#removeSeal")
             p.click("#saveCompany")
+        p.click('nav a[href="#inv"]')
         p.fill("#headFields [data-key=to]", CLIENT)
         for key, value in dict(date="2026-12-15", name="シーリング工事", price="18000").items():
             p.fill(f"#lines [data-key={key}]", value)
@@ -236,9 +257,11 @@ class Closing(BrowserCase):
         self.assertEqual((original["issued"], original["lines"][0]["date"]), ("2026-12-22", "2026-12-15"))
         self.assertEqual(original["issuer"]["seal"], "")
         self.assertEqual(original["total"], "19800")
+        p.click('nav a[href="#masters"]')
         p.fill("#company [data-key=name]", "別の架空会社")
         p.click("#saveCompany")
         p.reload()
+        p.click('nav a[href="#inv"]')
         p.get_by_text("原本を表示", exact=True).click()
         self.assertEqual(self.model()["ledger"][0], original)
         output = p.inner_text("#sheet")
@@ -312,6 +335,7 @@ class Closing(BrowserCase):
         self.client()
         self.select_days()
         p.click("#confirm")
+        p.click('nav a[href="#closing"]')
         self.review()
         p.click("#convert")
         self.assertEqual(p.locator("#lines [value=reduced]").count(), 0)
@@ -340,13 +364,16 @@ class Closing(BrowserCase):
         self.manual_invoice()
         saved = self.model()
         p.check("#checked")
+        p.click('nav a[href="#masters"]')
         p.fill("#company [data-key=reg]", "T0000000000001")
         self.assertFalse(p.is_checked("#checked"))
         p.click("#saveCompany")
         self.assertIn("見本番号", p.inner_text("#toast"))
+        p.click('nav a[href="#inv"]')
         p.check("#checked")
         p.click("#finalInv")
         self.assertEqual(self.model(), saved)
+        p.click('nav a[href="#masters"]')
         p.click("#sample-reg")
         p.click("#saveCompany")
         self.assertEqual(self.model()["company"], saved["company"])
@@ -369,9 +396,11 @@ class Closing(BrowserCase):
         backup = {"schema": "tcs.billing.lab.v1", "model": data}
         p.evaluate("localStorage.clear()")
         p.reload()
+        p.click('nav a[href="#masters"]')
         with p.expect_navigation():
             p.set_input_files("#restore", {"name": "test.json", "mimeType": "application/json",
                                           "buffer": json.dumps(backup).encode()})
+        p.click('nav a[href="#inv"]')
         p.get_by_text("原本を表示", exact=True).click()
         self.assertTrue(p.is_visible("#legacy-note"))
         self.assertIn("19,260", p.inner_text("#sheet"))
@@ -413,9 +442,11 @@ class Closing(BrowserCase):
                          ["2026-11-21", "2026-12-15", "2026-12-16", "2026-12-21"])
         first, second, plan, outside = entries
         if invoice_first:
+            p.click('nav a[href="#inv"]')
             p.select_option("#recipient", label=CLIENT)
             p.click("#from-worklog")
         else:
+            p.click('nav a[href="#closing"]')
             p.select_option("#billing-client", label=CLIENT)
         self.period("2026-11-21", "2026-12-20")
         self.review()
@@ -447,6 +478,7 @@ class Closing(BrowserCase):
             p.fill(f"[name={key}]", value)
         p.check("[name=verified]")
         p.click("#confirm")
+        p.click('nav a[href="#closing"]')
         self.review()
         self.assertIn("38,580", p.inner_text("#subtotal"))
         self.assertIn("1,700", p.inner_text("#line-list"))
@@ -467,6 +499,7 @@ class Closing(BrowserCase):
             return [(x["sourceId"], x["sourceRevision"], x["date"], x["price"]) for x in doc["lines"]]
         self.assertEqual(sources(draft), expected)
         p.reload()
+        p.click('nav a[href="#closing"]')
         p.select_option("#billing-client", label=CLIENT)
         self.review()
         p.click("#convert")
@@ -488,8 +521,10 @@ class Closing(BrowserCase):
         p.reload()
         # Open the opposite entry point: both use the very same ledger.
         if invoice_first:
+            p.click('nav a[href="#closing"]')
             p.select_option("#billing-client", label=CLIENT)
         else:
+            p.click('nav a[href="#inv"]')
             p.select_option("#recipient", label=CLIENT)
             p.click("#from-worklog")
         self.review()
@@ -497,6 +532,7 @@ class Closing(BrowserCase):
         self.assertEqual(p.inner_text("#outside").count("発行済み TEST-001"), 2)
         self.assertTrue(p.is_disabled("#convert"))
         self.assertTrue(p.is_disabled("#export"))
+        p.click('nav a[href="#inv"]')
         p.click("#loadDraft")
         self.assertEqual(p.input_value("#headFields [data-key=number]"), "TEST-001")
         p.fill("#headFields [data-key=number]", "TEST-002")
@@ -506,3 +542,93 @@ class Closing(BrowserCase):
         self.assertEqual(self.model(), saved)
         self.assertFalse(self.dialogs)
         self.fits()
+
+    def test_navigation_keeps_unfinished_forms_and_explains_blocked_closing(self):
+        p = self.page
+        p.fill("#entry [name=client]", "架空入力中")
+        p.fill("[name=activity]", "まだ保存しない")
+        p.tap('nav a[href="#inv"]')
+        p.fill("#headFields [data-key=to]", "架空の宛先 御中")
+        p.tap('nav a[href="#masters"]')
+        p.fill("#customer [data-key=label]", "登録途中")
+        p.tap('nav a[href="#closing"]')
+        self.review()
+        self.assertIn("入力中の日報", p.inner_text("#billing-note"))
+        self.assertTrue(p.is_disabled("#convert"))
+        p.tap("#resume-entry")
+        self.assertTrue(p.is_visible("#entry"))
+        self.assertEqual(p.input_value("[name=activity]"), "まだ保存しない")
+        p.tap('nav a[href="#masters"]')
+        self.assertEqual(p.input_value("#customer [data-key=label]"), "登録途中")
+        p.tap('nav a[href="#inv"]')
+        self.assertEqual(p.input_value("#headFields [data-key=to]"), "架空の宛先 御中")
+        self.assertFalse(self.dialogs)
+        self.assertIsNone(self.model())
+        p.tap('nav a[href="#cal"]')
+        p.tap("#cancel")  # dismiss discard
+        self.assertEqual(p.input_value("[name=activity]"), "まだ保存しない")
+        self.accept = True
+        p.tap("#cancel")
+        self.assertEqual(p.input_value("[name=activity]"), "")
+        self.assertIsNone(self.model())
+        self.assertFalse(self.errors)
+
+    def test_one_screen_at_a_time_history_and_no_horizontal_overflow(self):
+        p = self.page
+        for width in (320, 393, 820):
+            p.set_viewport_size({"width": width, "height": 750})
+            for screen in ("cal", "closing", "masters", "quote", "inv"):
+                p.tap(f'nav a[href="#{screen}"]')
+                self.assertEqual(p.locator("nav [aria-current=page]").all_text_contents(),
+                                 [p.inner_text(f'nav a[href="#{screen}"]')])
+                self.assertEqual(p.evaluate("""[...new Set([...document.querySelectorAll('[data-screen]')]
+                    .filter(el=>el.getClientRects().length).map(el=>el.dataset.screen))]"""), [screen])
+                self.fits()
+                p.evaluate("window.scrollTo(0,document.body.scrollHeight)")
+                self.assertGreaterEqual(p.locator("nav").bounding_box()["y"], -1)
+        p.go_back()
+        p.wait_for_selector("#quote")
+        p.go_forward()
+        p.wait_for_selector("#inv")
+        p.tap('#inv a[href="#ledger-title"]')
+        p.reload()
+        self.assertTrue(p.is_visible("#ledger-title"))
+        self.assertTrue(p.is_hidden("#cal"))
+        p.evaluate("location.hash='#unknown'")
+        p.wait_for_selector("#cal")
+        self.assertIsNone(self.model())
+        self.assertFalse(self.errors)
+
+    def test_hide_other_print_targets_and_invalidate_obsolete_closing(self):
+        p = self.page
+        self.manual_invoice()
+        p.click("#previewInv")
+        self.assertIn("19,800", p.inner_text("#sheet"))
+        p.click('nav a[href="#quote"]')
+        p.click("#demo-quote")
+        self.assertIn("178,860", p.inner_text("#proof"))
+        self.assertTrue(p.is_hidden("#sheet"))
+        p.evaluate("window.print=()=>window.printAsked=true")
+        p.click("#proof-print")
+        p.wait_for_function("window.printAsked")
+        p.emulate_media(media="print")
+        self.assertTrue(p.is_hidden("#sheet"))
+        self.assertTrue(p.is_visible("#proof"))
+        p.emulate_media(media="screen")
+        p.click('nav a[href="#inv"]')
+        p.emulate_media(media="print")
+        self.assertTrue(p.is_hidden("#proof"))
+        self.assertTrue(p.is_visible("#sheet"))
+        p.emulate_media(media="screen")
+        p.click('nav a[href="#cal"]')
+        p.click("#sample")
+        p.click('nav a[href="#closing"]')
+        self.review()
+        self.assertTrue(p.is_visible("#billing-result"))
+        p.click('nav a[href="#cal"]')
+        p.fill("[name=activity]", "追加作業")
+        p.click('nav a[href="#closing"]')
+        self.assertTrue(p.is_hidden("#billing-result"))
+        self.assertTrue(p.is_disabled("#convert"))
+        self.assertTrue(p.is_disabled("#export"))
+        self.assertFalse(self.errors)

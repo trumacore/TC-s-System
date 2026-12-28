@@ -1,4 +1,4 @@
-<section id="masters">
+<section data-screen="masters" id="masters">
 <h2>登録情報</h2>
 <details open><summary>自社・印影</summary>
 <button type="button" id="example-company" class="wide">架空の自社情報と見本印を入力</button>
@@ -18,8 +18,8 @@
 <button id="backup">全データを保存</button>
 <label>この版のファイルを復元<input type="file" id="restore" accept=".json"></label></details>
 </section>
-<section id="inv">
-<h2>請求書</h2>
+<section data-screen="inv" id="inv">
+<div class="links"><h2>請求書</h2><a href="#ledger-title">発行履歴 ↓</a></div>
 <div class="actions"><button id="from-worklog">日報から作る</button><button id="blank">白紙から作る</button><button id="loadDraft">保存した下書き</button></div>
 <p id="invoice-period" class="period" hidden></p>
 <p>下書きは1件です。新規に保存すると前の下書きと入れ替わります。</p>
@@ -40,7 +40,7 @@
 <p>見本専用です。印影は任意です。外部への発行・送信はありません。訂正は履歴で取消後、新番号で作り直します。</p>
 <h3 id="ledger-title">発行履歴</h3><div id="history"></div>
 </section>
-<section id="output"><div class="actions"><button id="printInv">A4 印刷 ／ PDF に保存</button></div>
+<section data-screen="inv" id="output" hidden><div class="actions"><button id="printInv">A4 印刷 ／ PDF に保存</button></div>
 <p>印刷設定で A4・ヘッダーとフッターなしを指定してください。</p>
 <p class="note" id="legacy-note" hidden>旧版の試用原本です。当時の税率と登録番号を保持しています。提出には使えません。</p>
 <div id="sheet" class="paper"></div></section>

@@ -44,7 +44,10 @@ function calendar(){
      if(!batch && records.length===1 && !records[0].closed){edit(records[0]);return;}
      if(!batch && !canLeaveEntry())return;
      day=dt;
-     if(batch){if(dates.has(dt))dates.delete(dt);else dates.add(dt);syncTripChoice()}
+     if(batch){
+     if(dates.has(dt))dates.delete(dt);else dates.add(dt);
+     syncTripChoice();invalidate();$("cancel").hidden=!entryDirty&&!dates.size;
+   }
      else reset();
      calendar();
    });
@@ -84,11 +87,16 @@ $("calendar").ontouchend=e=>{
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(t.clientY-startTouch.clientY)*1.6){e.preventDefault();move(dx<0?1:-1)}
 };
 let entryDirty=false,boundClient=null,boundLabel="";
+function entryChanged(){
+ entryDirty=true;
+ $("cancel").hidden=false;
+ invalidate();
+}
 function canLeaveEntry(){
  return !(entryDirty || dates.size) || window.confirm("保存していない日報の入力や選択を破棄しますか？");
 }
 entry.addEventListener("input",e=>{
- entryDirty=true;
+ entryChanged();
  if(e.target!==F.verified)F.verified.checked=false;
  if(e.target===F.client)syncTripChoice();
  if(e.target===F.workDate&&!batch&&E.isDate(F.workDate.value)){
@@ -103,7 +111,7 @@ function syncEntryClient(){
  if(label===boundLabel)return;
  const c=model.clients.find(x=>x.label.trim()===label);
  const switching=!!boundLabel;
- boundClient=c?.id??null;boundLabel=label;entryDirty=true;
+ boundClient=c?.id??null;boundLabel=label;entryChanged();
  syncTripChoice();
  // The first client can be entered after the operator has filled the rate.
  if(switching || !F.unitRateYen.value.trim())F.unitRateYen.value=c?.rate??"";
@@ -214,7 +222,7 @@ function dirty(){
  $("fix-line").hidden=$("legacy-note").hidden=true;
  $("standard-empty").disabled=!lines.some(unsetTax);
  reviewDates();
- shown=null;$("sheet").replaceChildren();$("printInv").disabled=true;
+ shown=null;$("output").hidden=true;$("sheet").replaceChildren();$("printInv").disabled=true;
 }
 function manual(){
  return {id:random(),sourceType:"manual",date:"",name:"",unit:"件",qty:"1",price:"",rate:"",category:""};
@@ -275,7 +283,7 @@ function load(d){
  $("invoice-period").hidden=!scope;
  $("invoice-period").textContent=scope?"日報の取込期間 ｜ "+periodLabel(scope):"";
  populate(head,d);$("recipient").value=scope?.clientId||"";$("recipient").disabled=!!scope;
- $("basis").value=d.basis||"";$("rounding").value=d.rounding||"";renderLines();$("inv").scrollIntoView();
+ $("basis").value=d.basis||"";$("rounding").value=d.rounding||"";renderLines();showScreen("inv");
 }
 function draft(){
  return {schema:I.schema,draftId,...readFields(head),basis:$("basis").value,rounding:$("rounding").value,
@@ -293,7 +301,7 @@ on("from-worklog",()=>{
  if($("recipient").value && bill.elements.client.value!==$("recipient").value){
    bill.elements.client.value=$("recipient").value;syncPeriod();
  }
- $("closing").scrollIntoView({block:"start"});
+ showScreen("closing");
 });
 function sameWorklogDraft(d,s){
  if(d?.scope?.clientId!==s.clientId || d.scope.start!==s.start || d.scope.end!==s.end ||
@@ -304,7 +312,7 @@ function sameWorklogDraft(d,s){
 on("convert",()=>{
  const s=reviewedPeriod();
  if(sameWorklogDraft(draft(),s)){
-   $("inv").scrollIntoView({block:"start"});notifyUser("編集中の請求書を開きました。");return;
+   showScreen("inv");notifyUser("編集中の請求書を開きました。");return;
  }
  if(!canReplaceDraft())return;
  current();
@@ -360,7 +368,7 @@ function renderSheet(sheet,s,isDraft){
 function preview(s,isDraft=false){
  renderSheet($("sheet"),s,isDraft);
  $("legacy-note").hidden=isDraft||s.schema===I.issued;
- shown=s;$("printInv").disabled=false;
+ shown=s;$("output").hidden=false;$("printInv").disabled=false;
  $("output").scrollIntoView();
 }
 on("previewInv",()=>{
@@ -386,7 +394,7 @@ on("printInv",async()=>{
  document.body.classList.remove("print-quote");
  const target=shown;
  await Promise.all([...$("sheet").querySelectorAll("img")].map(im=>im.decode()));
- current();if(shown===target)window.print();
+ current();if(shown===target && !$("output").classList.contains("away"))window.print();
 });
 function showHistory(){
  const el=$("history");el.replaceChildren();if(!ledger().length)el.append(make("p","まだ試用発行した請求書はありません。","muted"));
@@ -404,39 +412,5 @@ function showHistory(){
    });
  }
 }
-function saveJson(text,name){
- const a=make("a"),url=URL.createObjectURL(new Blob([text],{type:"application/json"}));
- a.href=url;a.download=name+"-"+today+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
-}
-on("backup",()=>{
- current();saveJson(JSON.stringify({schema:"tcs.billing.lab.v1",model}),"TCS-billing-trial");
-});
-on("preserve",()=>{
- if(!storageLocked||raw===null)return;
- saveJson(raw,"TCS-billing-unverified");
- notifyUser("保全用コピーの保存先を確認してください。通常の復元用ファイルとは形式が異なります。");
-});
-window.addEventListener("storage",e=>{
- if(e.key!==key&&e.key!==null)return;
- dirty();hideProof();invalidate();
- $("storage-note").textContent="別の画面で保存状態が変わりました。再読み込みして内容を確認してください。";
-});
-$("restore").onchange=run(async ev=>{
- const f=ev.target.files[0];ev.target.value="";if(!f)return;
- if(raw!==null||f.size>10000000)throw Error("復元は空の保存先、10 MB 以下に限ります。");
- const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
- if(data?.schema!=="tcs.billing.lab.v1")throw Error("復元形式を確認してください。");
- const m=data.model;
- records.validate(m);
- const prior=(m.ledger||[]).map(s=>({...s,cancelled:s.cancelled??false}));
- for(const c of [m.company,...prior.map(x=>x.issuer)])if(c?.seal){
-   if(!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(c.seal))throw Error("印影の形式が不正です。");
-   const im=new Image();im.src=c.seal;await im.decode();
-   if(Math.max(im.width,im.height)>240)throw Error("印影サイズが不正です。");
- }
- current();if(raw!==null)throw Error("既存データがあります。");
- if(!canLeaveEntry())return;
- write({...m,ledger:prior});location.reload();
-});
 head.issued.value=today;
 lines=[manual()];renderLines();emptyDraft=JSON.stringify(draft());

@@ -75,7 +75,7 @@ $("proof-print").onclick = run(async () => {
   const before = proof.firstChild;
   if(!before) return;
   await Promise.all([...proof.querySelectorAll("img")].map(el=>el.decode()));
-  if(before !== proof.firstChild) return;
+  if(before !== proof.firstChild || $("quote-result").classList.contains("away")) return;
   document.body.classList.add("print-quote");
   window.print();
 });
