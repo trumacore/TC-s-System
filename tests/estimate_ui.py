@@ -310,13 +310,20 @@ class Estimates(BrowserCase):
             Object.defineProperty(navigator, 'share', {value: async ({files}) => shared.push(await files[0].text())});
         }""")
         self.fill(notes="備考<>&" * 99)
-        for width, height in ((320, 690), (393, 852), (820, 1100)):
+        self.fill(0, discount="114")
+        self.act("add")
+        self.fill(1, name="調整", unitPrice="4500000000000000", discount="1200000000000000")
+        for width, height in ((320, 690), (375, 812), (393, 852), (680, 850), (820, 1100)):
             self.page.set_viewport_size(dict(width=width, height=height))
             self.page.evaluate("window.scrollTo(0,document.body.scrollHeight)")
             self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth<=innerWidth"))
             preview = self.preview()
             self.assertEqual(self.page.evaluate("shared"), [])
             paper = self.page.locator("#est-document .est-paper")
+            amounts = paper.locator('.items td[data-label="値引後金額"]')
+            self.assertIn("3,300,000,000,000,000", amounts.last.text_content())
+            self.assertIn("値引き 1,200,000,000,000,000円", amounts.last.text_content())
+            self.assertTrue(amounts.evaluate_all("cells=>cells.every(c=>c.scrollWidth<=c.clientWidth+1)"))
             paper.locator("footer").scroll_into_view_if_needed()
             self.assertTrue(paper.evaluate("e=>e.scrollWidth<=e.clientWidth"))
             self.assertTrue(self.page.locator(".out-view-bar").evaluate("e=>e.scrollWidth<=e.clientWidth"))
