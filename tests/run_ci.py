@@ -33,6 +33,8 @@ BROWSER["phase2_browser"] = 17
 NODE["phase2c.test.cjs"] = 7
 BROWSER["phase2c_browser"] = 9
 BROWSER["quote_preview_ui"] = 7
+NODE["phase3.test.cjs"] = 12
+BROWSER["phase3_browser"] = 7
 
 
 def report(line):
