@@ -206,7 +206,7 @@ function quoteHTML(snapshot, header = {}, adjustments) {
     const showDiscount = discounts?.some(n => n > 0);
     const items = table('items', ['品目','仕様','数量','単位','単価',showDiscount?'値引後金額':'金額','税区分'], [2,4,5],
         q.lines.map((l,i) => [l.name,l.specification,fmt(l.quantity),l.unit,fmt(l.unitPrice),
-            fmt(l.amount)+(discounts?.[i]?' （値引き '+fmt(discounts[i])+'円）':''),taxLabel[l.taxCategory]]));
+            fmt(l.amount)+(discounts?.[i]?'\n（値引き '+fmt(discounts[i])+'円）':''),taxLabel[l.taxCategory]]));
     const taxes = table('taxes', ['税区分','税抜金額','消費税','税込金額'], [1,2,3],
         q.taxBreakdown.map(t => [taxLabel[t.category],fmt(t.net),fmt(t.tax),fmt(t.gross)]));
     return `<!doctype html><html lang="ja"><head><meta charset="utf-8">
@@ -249,16 +249,18 @@ tr,.summary{break-inside:avoid;page-break-inside:avoid}
 .sum b{margin-top:4px;padding-top:4px;font-size:15px;color:#17364b;border-top:2px solid #28736e}
 .sum span{margin-left:auto}
 footer>h2{padding-top:10px;border-top:1px solid #b9cbd1}
-/* Keep long item names from squeezing prices and amounts into narrow columns. */
+/* A single auto-layout table measures the widest rendered cells across all
+   rows. Wrap long descriptions first and keep each numeric line intact. */
 @media print, screen and (min-width:681px){
- table{table-layout:fixed}
- .items th:nth-child(1){width:26%}
- .items th:nth-child(2){width:14%}
- .items th:nth-child(3){width:12%}
- .items th:nth-child(4){width:7%}
- .items th:nth-child(5){width:14%}
- .items th:nth-child(6){width:17%}
- .items th:nth-child(7){width:10%}
+ table{table-layout:auto}
+ th,td{border-left:1px solid #c2d1d9;border-right:1px solid #c2d1d9}
+ th:first-child,td:first-child{border-left-color:#9fb4bf}
+ th:last-child,td:last-child{border-right-color:#9fb4bf}
+ tbody tr:last-child td{border-bottom-color:#9fb4bf}
+ th,.n,.items td:last-child,.taxes td{white-space:nowrap}
+ .items td:nth-child(2):not(:empty){min-width:6.5em}
+ .items td:nth-child(6){white-space:pre-line;overflow-wrap:normal}
+ .summary{grid-template-columns:minmax(min-content,1.5fr) minmax(0,1fr)}
 }
 @media print{
  main{padding:0}
