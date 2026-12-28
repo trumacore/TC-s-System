@@ -5,8 +5,9 @@ const {BackupError} = require('../../../integration/unified-backup.cjs');
 const {readBilling} = require('../../../integration/restore-lab.cjs');
 const {directory} = require('../../../integration/party-master.cjs');
 const {ConflictError} = require('../../../_src/dist/store.js');
+const Estimate = require('../../../_src/dist/estimate.js');
 const I = require('../../billing/_source/invoice');
-const {samples,clientId,period,projectId,options} = require('./sample.cjs');
+const {samples,previousSamples,clientId,month,previousPeriod,projectId,options} = require('./sample.cjs');
 
 const get = id => document.getElementById(id);
 const say = msg => { get('notice').textContent = msg; };
@@ -14,12 +15,15 @@ const yen = n => Number(n).toLocaleString('ja-JP') + '円';
 
 async function start() {
   const states = await samples();
+  const previous = previousSamples(states[0].core);
   const lab = await openTransfer();
   let view, choice;
   function identify(files) {
-    const index = states.findIndex(s => s.core === files.core && s.billing === files.billing);
-    if (index < 0) throw new BackupError('この画面で作った見本ファイルだけを選んでください。');
-    return index;
+    for (const pair of [states,previous]) {
+      const index = pair.findIndex(s => s.core === files.core && s.billing === files.billing);
+      if (index >= 0) return {pair,index};
+    }
+    throw new BackupError('この画面で作った見本ファイルだけを選んでください。');
   }
   const panel = {
     async backup(archiveId) {
@@ -48,11 +52,14 @@ async function start() {
     get('show-files').setAttribute('aria-pressed',String(files));
   }
   function display(current) {
-    const index = identify(current.files);
+    const {pair,index} = identify(current.files);
     const master = directory(current);
     const ref = master.select(clientId);
-    const estimate = master.quoteCopy(ref,projectId,0,options);
-    const draft = master.worklogDraft(ref,period);
+    const estimate = Estimate.calculate(master.estimateDraft(ref,projectId,0,options));
+    const legacy = pair === previous;
+    const {scope,draft} = legacy
+      ? {scope:previousPeriod,draft:master.worklogDraft(ref,previousPeriod)}
+      : master.monthlyDraft(ref,month);
     const total = I.calculate({schema:I.schema,basis:'out',rounding:'floor',
       lines:draft.lines.map(line => ({...line,rate:'10',category:'normal'}))});
     const original = readBilling(current.files.billing).ledger[0];
@@ -60,13 +67,16 @@ async function start() {
     get('company').textContent = '発行者　'+draft.issuer.name;
     get('rename').textContent = index ? '見本の社名を元に戻す' : '見本の社名を変更';
     get('quote-to').textContent = estimate.header.recipient;
-    get('quote').textContent = yen(estimate.quote.gross);
+    get('quote').textContent = yen(estimate.summary.gross);
+    get('period').textContent = (legacy ? '旧見本の指定期間　' : '20日締め　') + scope.start + ' 〜 ' + scope.end;
+    get('work').textContent = draft.lines.map(l => l.date + '　' + l.qty + l.unit + ' × ' + yen(l.price)).join('、');
+    get('next-period').hidden = legacy;
     get('draft-to').textContent = draft.to;
     get('planned').textContent = yen(total.total);
     get('issued-to').textContent = original.to;
     get('issued-by').textContent = '発行者　'+original.issuer.name;
     get('original').textContent = yen(original.total);
-    choice = {ref, index};
+    choice = {ref, pair, index};
   }
   async function update(action) {
     get('parties').inert = get('transfer').inert = true;
@@ -103,7 +113,7 @@ async function start() {
   };
   get('begin').onclick = () => update(async () => (await lab.prepare(states[0],null)).commit());
   get('rename').onclick = () => update(() => {
-    const target = readBilling(states[1-choice.index].billing);
+    const target = readBilling(choice.pair[1-choice.index].billing);
     return lab.rename(view.token,choice.ref.companyId,choice.ref.clientId,
       target.company.name,target.clients[0].formal);
   });

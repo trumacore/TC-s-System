@@ -7,7 +7,7 @@ test("tax buckets once per invoice",()=>{
  assert.equal(I.calculate({...d,basis:"in",rounding:"nearest"}).tax,"2");
  assert.equal(I.calculate(d).total,"25");
 });
-for(const patch of [{checked:false},{issuer:{...d.issuer,seal:""}},{basis:""},{rounding:""},{lines:[line,line]},{lines:[{...line,basis:"in"}]},{lines:[{...line,rate:""}]}])
+for(const patch of [{checked:false},{issuer:{...d.issuer,seal:"not-a-png"}},{basis:""},{rounding:""},{lines:[line,line]},{lines:[{...line,basis:"in"}]},{lines:[{...line,rate:""}]}])
  test("blocked "+JSON.stringify(patch).slice(0,48),()=>assert.throws(()=>I.issue({...d,...patch})));
 test("history snapshot and number reservation",()=>{
  const t=structuredClone(d),s=I.issue(t);t.issuer.name="変更";t.lines[0].price="120";

@@ -56,7 +56,12 @@ summary{cursor:pointer;font-weight:bold;padding:14px 0;color:var(--accent)}
 <h2>応援日報</h2><p>作業日・取引先・応援単価を入力。人工は初期値 1 です。</p>
 <form id="entry">
 <div class="grid">
-<label>作業日<input name="workDate" type="date"></label>
+<label id="single-date">作業日<input name="workDate" type="date"></label>
+<div id="batch-dates" class="full" hidden>
+<strong id="batch-days" aria-live="polite"></strong>
+<p>交通費・経費は日別に入力します。必要な日は下書き保存後、日報を開いて確認してください。</p>
+<label class="tick" id="batch-travel" hidden><input type="checkbox" name="noTrip">選択した全日でガソリン代・ETCを請求しない</label>
+</div>
 <label>取引先<input name="client" maxlength="80" placeholder="例：架空A工業" list="known-clients" autocomplete="off"><datalist id="known-clients"></datalist></label>
 <label>応援単価（円）<input name="unitRateYen" inputmode="numeric" maxlength="12" placeholder="空欄と0円は別"></label>
 <label>人工<input name="quantity" inputmode="decimal" maxlength="10" value="1"></label>
@@ -101,13 +106,16 @@ summary{cursor:pointer;font-weight:bold;padding:14px 0;color:var(--accent)}
 <form id="billing">
 <div class="grid">
 <label class="full">明細の取引先<select name="client" id="billing-client"></select></label>
+<label>締め月（終了日の月）<input name="closingMonth" type="month" placeholder="2026-12" min="1900-01" max="9999-12"></label>
+<button type="button" id="auto-period">締め日から再設定</button>
+<p id="period-note" class="full muted" role="status"></p>
 <label>開始日<input name="start" type="date"></label>
 <label>終了日<input name="end" type="date"></label>
 </div>
 <div class="actions"><button type="submit" class="primary">締め対象を確認</button><button type="button" id="export" disabled>明細CSVを保存</button></div>
 </form>
 <p id="billing-note" class="note" role="status" aria-live="polite"></p>
-<div id="billing-result" hidden><h3 id="subtotal"></h3><p id="counts"></p>
+<div id="billing-result" hidden><p id="review-period" class="period"></p><h3 id="subtotal"></h3><p id="counts"></p>
 <h3>要確認</h3><ul id="pending-list" class="list"></ul>
 <details open><summary>確認済み・明細プレビュー</summary><ul class="list" id="ready"></ul><ul id="line-list" class="list"></ul></details>
 <details open><summary>対象外</summary><ul class="list" id="outside"></ul></details>

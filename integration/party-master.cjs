@@ -2,7 +2,9 @@
 // Phase 3A. Read-only projections of ONE reviewed Phase 2 snapshot. No storage or UI.
 const { ConflictError, decodeBackup } = require('../_src/dist/store.js');
 const { createQuote, readQuote } = require('../_src/dist/output.js');
+const { fromCalc } = require('../_src/dist/estimate.js');
 const { review } = require('../labs/billing/_source/worklog');
+const { suggest } = require('../labs/billing/_source/period');
 const { rows } = require('../labs/billing/_source/adapter');
 const { readBilling } = require('./restore-lab.cjs');
 
@@ -66,6 +68,13 @@ function directory(view) {
     // Rebuild from the same stored days. Do not accept lines or excluded IDs from callers.
     return {...header, lines:rows(review(entries, {clientId,start,end}))};
   }
+  function monthlyDraft(ref, month) {
+    const client = lookup(ref);
+    const dates = suggest(client.cutoff, month);
+    if (!dates) throw Error('取引先の締め日と対象月を確認してください。');
+    const scope = {clientId:client.id, ...dates};
+    return {scope, draft:worklogDraft(ref,scope)};
+  }
   function quoteCopy(ref, projectId, revision, options) {
     const header = quoteHeader(ref);
     const data = decodeBackup(core).projects.find(p => p.current.project.id === projectId)?.current;
@@ -75,6 +84,11 @@ function directory(view) {
     // Detached public fields only. Never attach a client row or a reference to a document.
     return {header, quote:readQuote(JSON.stringify(built.value))};
   }
-  return Object.freeze({select, worklogDefaults, quoteHeader, invoiceHeader, worklogDraft, quoteCopy});
+  function estimateDraft(ref, projectId, revision, options) {
+    const {header,quote} = quoteCopy(ref,projectId,revision,options);
+    return fromCalc(quote,{...header,validity:''},quote.documentId);
+  }
+  return Object.freeze({select, worklogDefaults, quoteHeader, invoiceHeader, worklogDraft,
+    monthlyDraft, quoteCopy, estimateDraft});
 }
 module.exports = {directory};

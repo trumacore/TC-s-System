@@ -1,0 +1,150 @@
+"use strict";
+// File encryption and document validation are independent of IndexedDB.
+const {validateWorkspace,canonical}=require("./storage-validation.js");
+const estimate=require("./estimate.js");
+const parties=require("./parties.js");
+const format="tcs-workspace-and-output";
+const encoder=new TextEncoder();
+const magic=encoder.encode("TCSB0001");
+const limit=64*1024*1024;
+const invalid="データの形式・版・履歴・金額を確認できません。";
+const sizeError="一括ファイルの上限は64 MBです。";
+function check(ok,message=invalid){if(!ok)throw Error(message);}
+function keys(obj,list){
+    check(obj && typeof obj==="object" && !Array.isArray(obj) &&
+        Object.keys(obj).length===list.length && list.every(k=>Object.hasOwn(obj,k)));
+}
+function validate(data){
+    keys(data,["workspace","documents"]);
+    validateWorkspace(data.workspace);
+    check(Array.isArray(data.documents));
+    const ids=new Set(), numbers=new Set();
+    for(const row of data.documents){
+        check(row && !ids.has(row.id));
+        ids.add(row.id);
+        if(row.id===estimate.defaultsId)estimate.validateDefaults(row);
+        else if(row.id===parties.id)parties.validate(row);
+        else{
+            estimate.validate(row);
+            if(row.status==="issued"){
+                check(!numbers.has(row.issuedKey),"発行済みの見積番号が重複しています。");
+                numbers.add(row.issuedKey);
+            }
+        }
+    }
+    return data;
+}
+function sameBytes(a,b){
+    return a instanceof Uint8Array && b instanceof Uint8Array && a.length===b.length &&
+        a.every((v,i)=>v===b[i]);
+}
+function password(value){
+    check(typeof value==="string" && value.length<=256 && [...value.trim()].length>=12 &&
+        new TextDecoder().decode(encoder.encode(value))===value,
+        "パスワードは前後の空白を除いて12文字以上、全体で256文字以内にしてください。");
+}
+async function key(pass,salt,usage){
+    const raw=await crypto.subtle.importKey("raw",encoder.encode(pass),"PBKDF2",false,["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},raw,
+        {name:"AES-GCM",length:256},false,[usage]);
+}
+// Header is authenticated too. Never take a cost parameter from a file.
+function params(header){
+    return {name:"AES-GCM",iv:header.subarray(24),additionalData:header,tagLength:128};
+}
+async function pack(data,pass){
+    password(pass);
+    validate(data);
+    const payload={format,version:1,createdAt:new Date().toISOString(),data};
+    const json=JSON.stringify(payload);
+    // Do not silently drop internal fields when serializing a local record.
+    check(canonical(JSON.parse(json).data)===canonical(data));
+    const clear=encoder.encode(json);
+    check(clear.length+52<=limit,sizeError);
+    const header=new Uint8Array(36);
+    header.set(magic);
+    crypto.getRandomValues(header.subarray(8));
+    const cipher=new Uint8Array(await crypto.subtle.encrypt(params(header),
+        await key(pass,header.subarray(8,24),"encrypt"),clear));
+    const file=new Uint8Array(header.length+cipher.length);
+    file.set(header);file.set(cipher,header.length);
+    return file;
+}
+async function unpack(bytes,pass){
+    check(bytes instanceof Uint8Array && bytes.length>52 &&
+        sameBytes(bytes.subarray(0,8),magic),"TCSの一括バックアップ（.tcs）を選んでください。");
+    check(bytes.length<=limit,sizeError);
+    password(pass);
+    const header=bytes.slice(0,36),body=bytes.slice(36);
+    let clear;
+    try{
+        clear=await crypto.subtle.decrypt(params(header),await key(pass,header.subarray(8,24),"decrypt"),body);
+    }catch{throw Error("パスワードが一致しないか、ファイルが破損しています。");}
+    try{
+        const json=new TextDecoder("utf-8",{fatal:true}).decode(clear);
+        const payload=JSON.parse(json);
+        keys(payload,["format","version","createdAt","data"]);
+        check(payload.format===format && payload.version===1 && JSON.stringify(payload)===json);
+        check(new Date(payload.createdAt).toISOString()===payload.createdAt);
+        validate(payload.data);
+        return payload;
+    }catch{throw Error(invalid);}
+}
+async function checkImages(data){
+    const seen=new Set();
+    for(const row of data.documents){
+        const seal=row.seal || row.inputs?.seal;
+        if(!seal || seen.has(seal))continue;
+        seen.add(seal);
+        try{
+            const img=new Image();
+            img.src=seal;
+            await img.decode();
+            check(img.naturalWidth && img.naturalHeight && Math.max(img.naturalWidth,img.naturalHeight)<=320);
+        }catch{throw Error("印影を表示できません。保存内容を確認してください。");}
+    }
+}
+function groups(data){
+    const w=data.workspace, docs=data.documents;
+    const issuer=docs.find(r=>r.id===estimate.defaultsId);
+    const entries=docs.find(r=>r.id===parties.id)?.clients||[];
+    const group=(label,values,id,display)=>({label,items:new Map(values.map(v=>[id(v),{value:v,name:display(v)}]))});
+    const project=(label,values)=>group(label,values,r=>r.current.project.id,r=>r.current.project.name);
+    const doc=(status,label)=>group(label,docs.filter(r=>r.status===status),
+        r=>r.issuedKey||r.id,r=>r.inputs.number || r.inputs.projectName || "番号なし");
+    return [
+        project("現場",w.projects),project("削除済み現場",w.deletedProjects||[]),
+        group("現場マスター",w.masters,r=>r.id,r=>r.name),
+        doc("draft","見積下書き"),doc("issued","発行原本"),
+        group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity}]:[],
+            ()=>"self",()=>"自社情報"),
+        group("登録印影",issuer?.seal?[issuer.seal]:[],()=>"seal",()=>"印影"),
+        group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal)
+    ];
+}
+function diff(before,after){
+    const old=groups(before);
+    return groups(after).map(({label,items},i)=>{
+        const previous=old[i].items;
+        const added=[],changed=[],removed=[];
+        for(const [id,item] of items){
+            if(!previous.has(id))added.push(item.name);
+            else if(canonical(item.value)!==canonical(previous.get(id).value)){
+                const oldName=previous.get(id).name;
+                changed.push(oldName===item.name ? item.name : oldName+" → "+item.name);
+            }
+        }
+        for(const [id,item] of previous)if(!items.has(id))removed.push(item.name);
+        return {label,before:previous.size,after:items.size,added,changed,removed};
+    });
+}
+// A project's generation belongs to the receiving device. Restoring a file
+// already present there must not offer another destructive replacement.
+function equivalent(a,b){
+    const records=data=>({workspace:{...data.workspace,generation:0},documents:data.documents});
+    return canonical(records(a))===canonical(records(b));
+}
+function summary(data){
+    return groups(data).map(({label,items})=>[label,items.size]);
+}
+module.exports={validate,pack,unpack,checkImages,sameBytes,password,limit,diff,equivalent,summary};

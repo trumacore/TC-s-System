@@ -14,6 +14,18 @@ nav{margin:12px 0}nav a{color:var(--accent);text-decoration:none;padding:8px;bac
 #cal{padding:12px}#cal button{padding-inline:5px}
 #toast{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:min(94%,640px);background:#fff1c9;color:#141d22;z-index:10;padding:12px;border-radius:10px;pointer-events:none}
 #calc{color:var(--accent);margin:10px 0}
+#tax-hint{font-size:14px;margin:12px 0 6px}
+#fix-line{min-height:44px;width:100%;text-align:left;border-color:var(--warn)}
+#inv .tick input{flex-shrink:0}
+#lines .grid select{scroll-margin-block:80px}
+#date-note,#legacy-note{border-left:3px solid var(--warn);padding:6px 10px;white-space:pre-line}
+#batch-dates,.period{padding:10px 12px;background:#132d30;border-left:3px solid var(--accent);border-radius:6px;margin:8px 0}
+#batch-dates p,#period-note{font-size:14px}
+#batch-travel{margin:8px 0 0;color:var(--warn);gap:8px}
+#batch-travel input{flex-shrink:0}
+#auto-period{align-self:end;font-size:14px}
+#pending-list .row,#ready .row{flex-wrap:wrap;gap:6px}
+#pending-list .row>div,#ready .row>div{flex-basis:100%}
 .paper{color:#152832;background:white;margin-top:12px;padding:16px;font:14px/1.45 "Noto Sans CJK JP",sans-serif}
 .paper h1{text-align:center;font-size:24px;letter-spacing:.22em}
 .paper .parties{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}

@@ -4,10 +4,11 @@ const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const path = require('node:path');
 const {directory} = require('../integration/party-master.cjs');
-const {samples,clientId,period,projectId,options} = require('../labs/transfer/_source/sample.cjs');
+const {samples,previousSamples,clientId,period,projectId,options} = require('../labs/transfer/_source/sample.cjs');
 const {readBilling,schema} = require('../integration/restore-lab.cjs');
 const {ConflictError,decodeBackup,encodeBackup} = require('../_src/dist/store.js');
 const {quoteHTML} = require('../_src/dist/output.js');
+const Estimate = require('../_src/dist/estimate.js');
 const I = require('../labs/billing/_source/invoice');
 
 async function view(index=0) {
@@ -20,6 +21,48 @@ function change(v, update) {
 }
 test('device sample is reproducible from tracked sources', () => {
   execFileSync(process.execPath,[path.resolve(__dirname,'../labs/transfer/_source/build.cjs'),'--check']);
+});
+test('the old sample stays byte-identical before and after a rename, without a new cutoff',async () => {
+  const {createHash} = require('node:crypto');
+  const v = await view();
+  const prior = previousSamples(v.files.core);
+  // Captured from the c49d0ce sample before rebuilding with the new invoice engine.
+  assert.deepEqual(prior.map(p => createHash('sha256').update(p.billing).digest('hex')),[
+    '4d75d684bdb22318203bc51c4205e2fa29daf0c28197087fad9f3ba725a7fe03',
+    'b8fabfeaa7b4a487bda4782f0d9550d366184a8df0402e95ba395af17435fd9e'
+  ]);
+  for (const files of prior) {
+    const old = directory({...v,files});
+    assert.throws(()=>old.monthlyDraft(old.select(clientId),'2026-12'),/締め日/);
+    assert.equal(readBilling(files.billing).ledger[0].schema,'fortress.issued.v1');
+  }
+  assert.equal(readBilling(v.files.billing).ledger[0].schema,'fortress.issued.v2');
+});
+test('same amount in adjacent closing periods never substitutes another day', async () => {
+  const v = await view(), d = directory(v), ref = d.select(clientId);
+  const now = d.monthlyDraft(ref,'2026-12'), next = d.monthlyDraft(ref,'2027-01');
+  assert.deepEqual(now.scope,{clientId,start:'2026-11-21',end:'2026-12-20'});
+  assert.deepEqual(next.scope,{clientId,start:'2026-12-21',end:'2027-01-20'});
+  const sources = group => group.draft.lines.map(l=>[l.sourceId,l.sourceRevision,l.date,l.qty,l.price]);
+  assert.deepEqual(sources(now),[['day_2',1,'2026-12-15','0.5','18000']]);
+  assert.deepEqual(sources(next),[['day_3',1,'2026-12-21','0.5','18000']]);
+  assert.throws(()=>d.monthlyDraft(ref,'2026-13'),/対象月/);
+  assert.throws(()=>d.monthlyDraft({...ref,billing:2},'2026-12'),ConflictError);
+  change(v,m=>{m.clients[0].cutoff='不明';});
+  assert.throws(()=>directory(v).monthlyDraft(ref,'2026-12'),/締め日/);
+});
+test('the Output draft is editable without rewriting the project, client or issued copy',async () => {
+  const v=await view(), before=structuredClone(v), d=directory(v);
+  const draft=d.estimateDraft(d.select(clientId),projectId,0,options);
+  const original=Estimate.prepare('sample',null,draft,true,'2026-12-02T00:00:00.000Z');
+  draft.lines[0].unitPrice='700';
+  draft.recipient='書類だけの宛名';
+  assert.equal(Estimate.calculate(draft).summary.gross,61600);
+  assert.deepEqual(v,before);
+  const html=Estimate.render(Estimate.validate(original).original,'html');
+  assert.match(html,/見本建設株式会社 御中/);
+  assert.match(html,/57,200/);
+  assert.doesNotMatch(html,/書類だけの宛名|T0000000000000|sample_client|18000|data:image/);
 });
 test('formal name and honorific shared, private fields do not reach quote or Worklog defaults', async () => {
   const v = await view();

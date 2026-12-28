@@ -1,5 +1,6 @@
 """Exercise the built mobile rehearsal offline, with only fresh synthetic profiles."""
 import json
+import subprocess
 from pathlib import Path
 
 from playwright.sync_api import expect
@@ -32,7 +33,7 @@ def isolated(browser, errors, width=390):
     return ctx
 
 
-def check(p, name):
+def check(p, name, *, legacy=False):
     expect(p.locator('#quote-to')).to_have_text(name)
     expect(p.locator('#draft-to')).to_have_text(name)
     expect(p.locator('#issued-to')).to_have_text(OLD)
@@ -40,6 +41,13 @@ def check(p, name):
     expect(p.locator('#quote')).to_have_text('57,200円')
     expect(p.locator('#planned')).to_have_text('9,900円')
     expect(p.locator('#original')).to_have_text('19,800円')
+    expect(p.locator('#work')).to_have_text('2026-12-15　0.5人工 × 18,000円')
+    if legacy:
+        expect(p.locator('#period')).to_have_text('旧見本の指定期間　2026-12-01 〜 2026-12-31')
+        expect(p.locator('#next-period')).to_be_hidden()
+    else:
+        expect(p.locator('#period')).to_have_text('20日締め　2026-11-21 〜 2026-12-20')
+        expect(p.locator('#next-period')).to_be_visible()
 
 
 def save(p, link='#save'):
@@ -96,6 +104,41 @@ class DeviceSample(BrowserCase):
         self.assertEqual(new['billingVersion'], old['billingVersion']+1)
         for key in ['entries', 'ledger']:
             self.assertEqual(json.loads(new['billing'])['model'][key], json.loads(old['billing'])['model'][key])
+
+    def test_legacy_transfer_preserves_issued_v1_and_rejects_other_valid_data(self):
+        # Both files pass the backup validator. Only the exact old example is allowed.
+        files = json.loads(subprocess.check_output(['node','-e',"""
+            const S=require('./labs/transfer/_source/sample.cjs');
+            const {encodeSnapshot}=require('./integration/unified-backup.cjs');
+            (async()=>{
+              const [now]=await S.samples();
+              const [files]=S.previousSamples(now.core);
+              const token={epoch:crypto.randomUUID(),core:JSON.parse(files.core).workspace.generation,billing:1};
+              const old=await encodeSnapshot({files,token});
+              const extra=JSON.parse(files.billing);
+              extra.model.clients[0].formal='対象外の見本';
+              const other=await encodeSnapshot({files:{...files,billing:JSON.stringify(extra)},token});
+              console.log(JSON.stringify([old.json,other.json]));
+            })();
+        """], cwd=Path(__file__).resolve().parents[1]))
+        p = self.p
+        upload(p,files[1].encode())
+        expect(p.locator('#status.warning')).to_contain_text('見本ファイル')
+        expect(p.locator('#review')).to_be_hidden()
+        upload(p,files[0].encode())
+        p.click('#apply')
+        expect(p.locator('#status')).to_have_text('復元しました。')
+        p.reload()
+        check(p,OLD,legacy=True)
+        p.click('#rename')
+        check(p,NEW,legacy=True)
+        def model(raw):
+            return json.loads(json.loads(raw)['billing'])['model']
+        before, after = model(files[0]), model(save(p))
+        self.assertEqual(before['ledger'],after['ledger'])
+        self.assertEqual(after['ledger'][0]['schema'],'fortress.issued.v1')
+        self.assertEqual(before['entries'],after['entries'])
+        self.assertNotIn('cutoff',after['clients'][0])
 
     def test_file_to_clean_tablet_and_narrow_layout(self):
         p = self.begin()

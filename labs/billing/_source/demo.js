@@ -34,10 +34,13 @@ function write(next){
     if(previous!==raw) throw Error("別の画面でデータが変わりました。この画面を開き直してから操作してください。");
     const encoded=JSON.stringify(next); localStorage.setItem(key,encoded); raw=encoded;
   }
+  // A draft preview may now reference an older revision. Issued copies are immutable.
+  if(model.entries!==next.entries && scope && (!shown || shown.scope))dirty();
   model=next; invalidate(); redraw();
 }
 function invalidate(){
-  result=null; $("billing-result").hidden=true; $("export").disabled=true; $("billing-note").textContent="";
+  result=null; $("billing-result").hidden=true; $("billing-note").textContent="";
+  $("export").disabled=$("convert").disabled=$("close-period").disabled=true;
 }
 function addExpense(value={}){
   if(exp.children.length>=10){message.textContent="試作では日報1件につき経費10件までです。";return;}
@@ -72,7 +75,7 @@ function previewTravel(){
 entry.addEventListener("input",previewTravel);
 function reset(){
   entryDirty=false;boundClient=null;boundLabel="";message.textContent="";
-  editing=null;entry.reset();entry.elements.workDate.value=day;previewTravel();exp.replaceChildren();$("cancel").hidden=true;
+  editing=null;entry.reset();entry.elements.workDate.value=day;syncTripChoice();previewTravel();exp.replaceChildren();$("cancel").hidden=true;
 }
 function save(status,planned=false){
   const f=entry.elements, old=model.entries.find(e=>e.id===editing);
@@ -103,17 +106,28 @@ function save(status,planned=false){
   delete e.distinct;
   e.planned=planned;e.overtime=!batch&&f.overtime.checked;
   e.travel=readTravel();
-  if(batch && !dates.size){message.textContent="日付を選択してください。";return;}
+  const selected=[...dates].sort();
+  if(batch){
+    if(!selected.length){message.textContent="日付を選択してください。";return;}
+    e.workDate=selected[0];
+    if(hasTripDefaults(client) && !f.noTrip.checked){
+      if(status==="confirmed"){
+        message.textContent="交通費の初期設定があります。下書き保存して各日を確認するか、全日で請求しない場合はチェックしてください。";return;
+      }
+      // Carry only the choices, never copy an amount or a verification across days.
+      e.travel={mode:"daily",fuel:client.fuel||"no",toll:client.toll||"none",rule:client.rule||"",verified:false};
+    }
+  }
   if(planned && !/^([1-9]\d{0,11}|0)$/.test(e.unitRateYen)){message.textContent="予定の応援単価を入力してください。";return;}
   if(!E.isDate(e.workDate)){message.textContent="作業日を入力してください。";return;}
   const errors=E.entryIssues(e);
 
   if(status==="confirmed" && errors.length){message.textContent=errors.map(x=>x.message).join(" ");return;}
   try{
-    const additions=batch?[...dates].sort().map(workDate=>({...e,id:random(),workDate,expenses:[],travel:undefined})): [e];
+    const additions=batch?selected.map(workDate=>({...e,id:random(),workDate,expenses:[]})): [e];
     write({...model,clients,entries:old?model.entries.map(x=>x.id===old.id?e:x):[...model.entries,...additions]});
     day=additions[0].workDate;month=day.slice(0,7);batch=false;dates.clear();
-    if(!bill.elements.client.value) bill.elements.client.value=client.id;
+    if(!bill.elements.client.value){bill.elements.client.value=client.id;syncPeriod()}
     reset();calendar();message.textContent=planned?"予定を保存しました。":status==="confirmed"?"日報を確定しました。":"下書きを保存しました（明細には入りません）。";
   }catch(err){message.textContent="保存できませんでした。 "+err.message;}
 }
@@ -142,6 +156,7 @@ function redraw(){
   $("known-clients").replaceChildren(...model.clients.map(x=>{const option=make("option");option.value=x.label;return option;}));
   opts(bill.elements.client,[["","選択してください"],...model.clients.map(a=>[a.id,a.label])]);
   if(model.clients.some(x=>x.id===saved))bill.elements.client.value=saved;
+  syncPeriod();
   const list=$("entry-list");list.replaceChildren();
   if(!model.entries.length){list.append(make("li","日報はまだありません。","muted"));return;}
   for(const e of [...model.entries].reverse()){
@@ -166,13 +181,57 @@ function samples(){
   ];
   try{
     write({...model,clients:[...model.clients,{id:"sample_client",label:"架空A工業（サンプル）"}],entries:[...model.entries,...items]});
-    bill.elements.client.value="sample_client";bill.elements.start.value="2026-12-01";bill.elements.end.value="2026-12-31";
+    bill.elements.client.value="sample_client";bill.elements.closingMonth.value="2026-12";syncPeriod();
+    bill.elements.start.value="2026-12-01";bill.elements.end.value="2026-12-31";manualPeriod();
     message.textContent="サンプル3件を追加。明細案を作ると、下書き1件が要確認になります。";
   } catch(err){message.textContent=err.message;}
 }
 function current(){
   if(!persistent || storageLocked || localStorage.getItem(key)!==raw)
     throw Error("保存状態が確認できません。別画面の変更や保存設定を確認し、再読込してください。");
+}
+// Keep manual dates across unrelated saves. Never carry them across customers.
+let periodKey;
+function syncPeriod(force=false){
+  const f=bill.elements, c=customer(f.client.value), month=f.closingMonth.value;
+  const key=JSON.stringify([f.client.value,c?.cutoff,month]);
+  if(!force && key===periodKey)return;
+  periodKey=key;invalidate();
+  const period=WorklogPeriod.suggest(c?.cutoff,month);
+  $("auto-period").disabled=!period;
+  f.start.value=period?.start||"";f.end.value=period?.end||"";
+  $("period-note").textContent=!c?"取引先を選択してください。":
+    !WorklogPeriod.cutoffDay(c.cutoff)?"締め日が未設定か読み取れません。開始日と終了日を入力するか、登録情報を確認してください。":
+    !period?"締め月を選ぶか、期間を手入力してください。":
+    "登録の締め日「"+c.cutoff+"」から提案しました。月にない日は末日として計算します。日付は変更できます。";
+}
+function manualPeriod(){
+  invalidate();
+  $("period-note").textContent="手動指定 ｜ 入力した開始日と終了日で確認します。";
+}
+function periodLabel(s){
+  return (customer(s.clientId)?.label||"取引先不明")+" ｜ "+s.start+" 〜 "+s.end;
+}
+function selectedPeriod(){
+  const f=bill.elements;
+  if(!customer(f.client.value))throw Error("取引先を選択してください。");
+  if(!E.isDate(f.start.value)||!E.isDate(f.end.value)||f.start.value>f.end.value)
+    throw Error("締め期間の開始日と終了日を確認してください。");
+  return {clientId:f.client.value,start:f.start.value,end:f.end.value};
+}
+function checkEntrySaved(){
+  if(editing || entryDirty || dates.size)
+    throw Error("入力中の日報を保存するか、日報の編集・複数日選択を終了してください。");
+}
+function reviewedPeriod(){
+  current();
+  const s=selectedPeriod();
+  if(result?.status!=="ready_for_review" || result.clientId!==s.clientId ||
+    result.period.start!==s.start || result.period.end!==s.end)
+    throw Error("締め対象をもう一度確認してください。");
+  // The two subtotals may match even when the selected days differ.
+  checkScope({scope:s,lines:A.rows(result)});
+  return s;
 }
 function changeRows(ids,patch){
   try{
@@ -210,6 +269,11 @@ function reviewRows(){
   $("counts").textContent="期間内 "+result.count+" 件 ｜ 要確認 "+result.pending.length+" 件 ｜ 確認済み "+ids.size+" 件 ｜ 対象外 "+result.excluded.length+" 件";
   $("ready").replaceChildren(...Array.from(ids,id=>{
     const e=find(id), row=summary(e);
+    if(!e.travel && hasTripDefaults(customer(e.clientId)) &&
+       !e.expenses.some(x=>["交通費","ETC"].includes(x.kind))){
+      row.firstChild.append(make("small","ガソリン代・ETCの指定なし","note"));
+      btn(row,"日報を確認",()=>edit(e));
+    }
     action(row,"対象外にする",e,{omit:true});return row;
   }));
   $("outside").replaceChildren(...result.excluded.map(x=>{
@@ -220,16 +284,19 @@ function reviewRows(){
   $("convert").disabled=$("close-period").disabled=result.status!=="ready_for_review";
 }
 $("close-period").addEventListener("click",()=>{
-  if(result?.status==="ready_for_review")
+  try{
+    reviewedPeriod();
     changeRows(new Set(result.lines.map(x=>x.sourceId)),{closed:true});
+  }catch(err){invalidate();$("billing-note").textContent=err.message;}
 });
 function generate(){
   invalidate();
-  const f=bill.elements;
   try {
-    if(editing)throw Error("編集中の日報を保存するか、編集をやめてください。");
+    checkEntrySaved();
     current();
-    result=E.review(model.entries,{clientId:f.client.value,start:f.start.value,end:f.end.value});
+    const period=selectedPeriod();
+    result=E.review(model.entries,period);
+    $("review-period").textContent=periodLabel(period);
     reviewRows();
     $("billing-result").hidden=false;
     $("subtotal").textContent=result.candidateSubtotalYen===null ? "合計：要確認" :
@@ -259,14 +326,22 @@ $("sample").addEventListener("click",samples);$("add-expense").addEventListener(
 $("cancel").addEventListener("click",()=>{if(!canLeaveEntry())return;reset();message.textContent="編集をやめました。";});
 $("confirm").addEventListener("click",()=>save("confirmed"));$("save-draft").addEventListener("click",()=>save("draft"));
 entry.addEventListener("submit",e=>{e.preventDefault();message.textContent="予定・実績・下書きの保存ボタンを選んでください。";});
-bill.addEventListener("submit",e=>{e.preventDefault();generate();});bill.addEventListener("input",invalidate);
+bill.addEventListener("submit",e=>{e.preventDefault();generate();});
+function periodChanged(e){
+  const f=bill.elements;
+  if(e.target===f.client||e.target===f.closingMonth)syncPeriod();
+  else manualPeriod();
+}
+bill.addEventListener("input",periodChanged);
+bill.addEventListener("change",periodChanged);
+$("auto-period").onclick=()=>syncPeriod(true);
 $("export").addEventListener("click",()=>{
-  try{current();}catch(err){$("billing-note").textContent=err.message;return;}
+  try{reviewedPeriod();}catch(err){invalidate();$("billing-note").textContent=err.message;return;}
   const a=make("a");a.download="Fortress-worklog-draft-"+result.period.end+".csv";
   const url=URL.createObjectURL(new Blob([E.toDraftCsv(result)],{type:"text/csv;charset=utf-8"}));
   a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 });
-const today=jpDate();bill.elements.start.value=today.slice(0,8)+"01";bill.elements.end.value=today;
+const today=jpDate();bill.elements.closingMonth.value=today.slice(0,7);
 /* @ui */
 reset();redraw();
 })();

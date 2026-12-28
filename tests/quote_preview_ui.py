@@ -51,6 +51,23 @@ class QuotePreview(BrowserCase):
                 nav.contains(document.elementFromPoint(innerWidth/2, innerHeight-30));
         }""")
 
+    def check_grid(self, view):
+        # Include the outer edges, header and empty cells in both tables.
+        for selector in [".items", ".taxes"]:
+            table = view.locator(selector)
+            self.assertTrue(table.evaluate("""table => {
+                const head = [...table.rows[0].cells].map(c => c.getBoundingClientRect());
+                return getComputedStyle(table).borderCollapse === 'collapse' &&
+                    [...table.rows].every(row => row.cells.length === head.length &&
+                        [...row.cells].every((cell, i) => {
+                            const box = cell.getBoundingClientRect(), css = getComputedStyle(cell);
+                            return Math.abs(box.left - head[i].left) < 1 &&
+                                Math.abs(box.right - head[i].right) < 1 &&
+                                css.borderLeftStyle === 'solid' && css.borderRightStyle === 'solid' &&
+                                css.borderLeftWidth === '1px' && css.borderRightWidth === '1px';
+                        }));
+            }"""), selector)
+
     def test_share_from_full_screen_preserves_exact_content(self):
         self.prepare(sharing=True, edit=True)
         document = self.preview()
@@ -145,6 +162,8 @@ class QuotePreview(BrowserCase):
                     }).map(td => td.dataset.label)
                 ]""")
                 self.assertEqual(report, [width, width, []])
+                if width >= 681:
+                    self.check_grid(self.frame)
                 self.frame.locator(".sum").evaluate("el => el.scrollIntoView()")
                 expect(self.frame.locator(".sum")).to_be_in_viewport()
 
@@ -156,8 +175,39 @@ class QuotePreview(BrowserCase):
         paper.route("**/*", lambda route: route.abort())
         paper.emulate_media(media="print")
         paper.set_content(document)
-        # Long names must wrap in their own column without splitting yen amounts.
-        paper.locator(".items td").first.evaluate("el => el.textContent = '長い施工項目名'.repeat(10)")
+        # Only the last of five rows needs more space. Its position in the
+        # table must not affect the single set of boundaries used by all rows.
+        body = paper.locator(".items tbody")
+        body.evaluate("""body => {
+            while (body.rows.length < 5) body.append(body.rows[0].cloneNode(true));
+        }""")
+
+        def widths():
+            self.check_grid(paper)
+            return paper.locator(".items th").evaluate_all("cells => cells.map(c => c.offsetWidth)")
+
+        short = widths()
+        body.evaluate("b => b.rows[4].cells[0].textContent = '南面バルコニー手すり取り合い'")
+        longer = widths()
+        self.assertGreater(longer[0], short[0])
+        body.evaluate("b => b.prepend(b.rows[4])")
+        self.assertEqual(widths(), longer)
+        body.evaluate("b => b.rows[3].cells[1].textContent = '変成シリコーン 15×10mm'")
+        self.assertGreater(widths()[1], longer[1])
+        old_amount_width = widths()[5]
+        body.evaluate("b => b.rows[4].cells[5].textContent = '123,456,789'")
+        self.assertGreater(widths()[5], old_amount_width)
+        # Very long names may wrap, but common dimensions and yen amounts stay intact.
+        body.evaluate("""b => {
+            b.rows[0].cells[0].textContent = '長い施工項目名'.repeat(30);
+            b.rows[3].cells[1].textContent = '15×10mm';
+        }""")
+        self.check_grid(paper)
+        self.assertTrue(body.evaluate("""b => {
+            const lines = document.createRange();
+            lines.selectNodeContents(b.rows[3].cells[1]);
+            return lines.getClientRects().length === 1;
+        }"""))
         self.assertTrue(paper.evaluate("""() => [...document.querySelectorAll('th,td.n')].every(el => {
             const range = document.createRange();
             range.selectNodeContents(el);
@@ -174,4 +224,5 @@ class QuotePreview(BrowserCase):
         })"""))
         self.assertIn("58,280", paper.locator(".sum").inner_text())
         if self.browser_name == "chromium":
+            paper.set_content(document)
             self.assertTrue(paper.pdf(prefer_css_page_size=True).startswith(b"%PDF"))
