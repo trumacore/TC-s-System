@@ -50,7 +50,6 @@ def check(browser):
         p.fill(f"#headFields [data-key={k}]", v)
     p.select_option("#basis", "out")
     p.select_option("#rounding", "floor")
-    p.fill("#lines [data-key=rate]", "10")
     p.select_option("#lines [data-key=category]", "normal")
     for field in ("date", "qty", "unit", "price"):
         assert not p.locator(f"#lines [data-key={field}]").is_editable()
@@ -65,7 +64,16 @@ def check(browser):
     expect(p.locator("#toast")).to_contain_text("単価の不一致")
     assert raw(p) == before and not p.inner_text("#sheet")
     change("18000")
-    p.select_option("#lines [data-key=category]", "reduced")
+    assert not p.locator("#lines [data-key=category] option[value=reduced]").count()
+    # #33 drafts may contain independent rate/category values. Load a broken pair.
+    p.click("#saveInv")
+    altered = json.loads(raw(p))
+    altered["draft"]["lines"][0]["category"] = "reduced"
+    put(p, json.dumps(altered))
+    p.reload()
+    p.click("#loadDraft")
+    before = raw(p)
+    assert p.input_value("#lines [data-key=category]") == ""
     p.check("#checked")
     p.click("#finalInv")
     expect(p.locator("#toast")).to_contain_text("軽減の区分は8%")

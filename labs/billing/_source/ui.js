@@ -4,7 +4,20 @@ function notifyUser(text){
  $("toast").textContent=text;$("toast").hidden=false;
  clearTimeout(timer);timer=setTimeout(()=>$("toast").hidden=true,4200);
 }
-function run(fn){return async ev=>{try{await fn(ev)}catch(err){notifyUser(err.message)}}}
+function reportError(err){
+ notifyUser(err.message);
+ if(!Number.isInteger(err.lineIndex))return;
+ const field=$("lines").children[err.lineIndex]?.querySelector('[data-key="'+err.field+'"]');
+ if(!field)return;
+ const link=$("fix-line");
+ link.textContent=err.message+"　入力欄へ";
+ link.hidden=false;
+ link.onclick=()=>{
+   if($("toast").textContent===err.message)$("toast").hidden=true;
+   field.focus({preventScroll:true});field.scrollIntoView({block:"center"});
+ };
+}
+function run(fn){return async ev=>{try{await fn(ev)}catch(err){reportError(err)}}}
 function on(id,fn){$(id).onclick=run(fn)}
 function btn(parent,label,fn){
  const b=make("button",label);b.type="button";b.onclick=run(fn);parent.append(b);return b;
@@ -119,7 +132,7 @@ function fields(parent,spec){
 }
 const readFields=map=>Object.fromEntries(Object.entries(map).map(([k,x])=>[k,x.value.trim()]));
 function populate(map,obj={}){for(const [k,x] of Object.entries(map))x.value=obj[k]??x.options?.[0]?.value??""}
-const company=fields($("company"),[["name","正式名"],["brand","屋号"],["zip","郵便番号"],["address","自社住所"],["contact","連絡先"],["bank","振込先"],["reg","登録番号 T＋13桁"]]);
+const company=fields($("company"),[["name","正式名"],["brand","屋号"],["zip","郵便番号"],["address","自社住所"],["contact","連絡先"],["bank","振込先"],["reg","登録番号（見本）"]]);
 const cust=fields($("customer"),[["label","取引先名（日報）"],["formal","正式名"],["salute","宛名・敬称"],["address","住所"],["cutoff","締め日"],["terms","支払条件"],["rate","基本単価"],["rule","交通費ルール"],["fuel","ガソリン初期値",[["no","なし"],["yes","あり"]]],["toll","ETC初期値",[["none","なし"],["one","片道"],["both","往復別額"],["total","往復合計"]]]]);
 const head=fields($("headFields"),[["number","請求番号"],["issued","発行日","date"],["due","支払期限","date"],["to","宛先名・敬称"],["toAddress","宛先住所"]]);
 function refreshLists(){
@@ -143,20 +156,23 @@ on("saveCustomer",()=>{
 });
 let seal=model.company?.seal||"";
 function displaySeal(){const im=$("sealPreview");im.hidden=!seal;if(seal)im.src=seal;else im.removeAttribute("src")}
-populate(company,model.company);displaySeal();
+function showRegChoice(){$("sample-reg").hidden=company.reg.value===I.sampleReg}
+populate(company,model.company??{reg:I.sampleReg});displaySeal();showRegChoice();
+for(const field of Object.values(company))field.oninput=()=>{showRegChoice();dirty()};
+on("sample-reg",()=>{company.reg.value=I.sampleReg;showRegChoice();dirty();notifyUser("見本番号を入力しました。自社情報を保存してください。")});
 on("example-company",()=>{
- if((seal||Object.values(readFields(company)).some(Boolean))&&!window.confirm("入力欄を架空の自社情報と見本印に入れ替えますか？"))return;
+ if((seal||Object.entries(readFields(company)).some(([k,v])=>v&&(k!=="reg"||v!==I.sampleReg)))&&!window.confirm("入力欄を架空の自社情報と見本印に入れ替えますか？"))return;
  const stamp=make("canvas");stamp.width=stamp.height=144;
  const ctx=stamp.getContext("2d");
  ctx.strokeStyle=ctx.fillStyle="#b63d2f";ctx.lineWidth=6;
  ctx.strokeRect(5,5,134,134);
  ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 50px sans-serif";
  ctx.fillText("見本",72,74);
- populate(company,{name:"試験シーリング",reg:"T0000000000000",bank:"試験用・振込不要"});
- seal=stamp.toDataURL("image/png");displaySeal();
+ populate(company,{name:"試験シーリング",reg:I.sampleReg,bank:"試験用・振込不要"});
+ seal=stamp.toDataURL("image/png");displaySeal();showRegChoice();dirty();
  notifyUser("見本を入力しました。確認して「自社情報を保存」を押してください。");
 });
-on("removeSeal",()=>{seal="";$("sealFile").value="";displaySeal()});
+on("removeSeal",()=>{seal="";$("sealFile").value="";displaySeal();dirty()});
 $("sealFile").onchange=run(async e=>{
  const f=e.target.files[0];if(!f)return;
  e.target.value="";
@@ -169,14 +185,35 @@ $("sealFile").onchange=run(async e=>{
    const c=make("canvas"),scale=Math.min(1,240/Math.max(im.width,im.height));
    c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));
    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
-   seal=c.toDataURL("image/png");displaySeal();notifyUser("印影を確認し、自社情報を保存してください。");
+   seal=c.toDataURL("image/png");displaySeal();dirty();notifyUser("印影を確認し、自社情報を保存してください。");
  }finally{im.close()}
 });
-on("saveCompany",()=>{current();write({...model,company:{...readFields(company),seal}});dirty();hideProof();notifyUser("自社情報を保存しました。")});
+on("saveCompany",()=>{
+ current();
+ if(company.reg.value!==I.sampleReg)throw Error("試用版は見本番号専用です。「番号だけを見本に変更」を押してください。");
+ write({...model,company:{...readFields(company),seal}});dirty();hideProof();notifyUser("自社情報を保存しました。");
+});
 let lines=[],scope=null,shown=null,draftId=random();
 const ledger=()=>model.ledger||[];
+const unsetTax=x=>(x.rate===""||x.rate===undefined)&&(x.category===""||x.category===undefined);
+function reviewDates(){
+ const dates=lines.map(x=>x.date).filter(E.isDate);
+ const issued=head.issued.value,notes=[];
+ if(issued&&dates.some(day=>day>issued))notes.push("発行日より後の取引があります。事前の請求か、日付の入力違いかを確認してください。");
+ if(dates.some(day=>day.slice(0,4)!==dates[0].slice(0,4)))
+   notes.push("取引日が年をまたいでいます。年ごとの金額と税額を確認してください。");
+ if(scope&&dates.some(day=>day<scope.start||day>scope.end))notes.push("日報の取込期間外の取引日があります。");
+ const el=$("date-note"),message=notes.join("\n");
+ if(el.textContent!==message)el.textContent=message;
+ el.hidden=!notes.length;
+}
 function dirty(){
  $("checked").checked=false;$("calc").textContent="再計算して確認してください。";
+ if(!$("fix-line").hidden)$("toast").hidden=true;
+ $("fix-line").onclick=null;
+ $("fix-line").hidden=$("legacy-note").hidden=true;
+ $("standard-empty").disabled=!lines.some(unsetTax);
+ reviewDates();
  shown=null;$("sheet").replaceChildren();$("printInv").disabled=true;
 }
 function manual(){
@@ -187,15 +224,28 @@ function renderLines(){
  lines.forEach((x,i)=>{
    const row=make("fieldset");row.append(make("legend","明細 "+(i+1)+" ｜ "+(x.sourceId?("日報 "+x.sourceId+" 版 "+x.sourceRevision):"手入力")));
    const g=make("div",null,"grid");row.append(g);
-   const map=fields(g,[["date","作業日","date"],["name","取引内容"],["qty","数量"],["unit","単位"],["price","単価（円）"],["rate","適用税率（%）"],["category","区分",[["","選択"],["normal","標準"],["reduced","軽減 ※"]]]]);
+   const tax=I.taxChoice(x);
+   const unsupported=!tax&&!unsetTax(x);
+   const options=[["",unsupported?"要確認・選び直す":"選択"],["normal","標準 10%"]];
+   if(x.sourceType==="manual")options.push(["reduced","軽減 8%（対象品のみ）"]);
+   const map=fields(g,[["date","取引日","date"],["name","取引内容"],["qty","数量"],["unit","単位"],["price","単価（円）"],["category","税区分",options]]);
+   if(unsupported){
+     const category=x.category==="normal"?"標準":x.category==="reduced"?"軽減":"不明";
+     row.append(make("p","保存値は税率 "+(x.rate?x.rate+"%":"未入力")+"、区分 "+category+" です。選び直してください。","note"));
+   }
    if(x.sourceType==="worklog"){
      for(const k of ["date","qty","unit","price"])map[k].readOnly=true;
      row.append(make("p","作業日・数量・単位・単価は日報と連動します。訂正は日報を編集し、締めから取り込み直してください。","muted"));
    }
    map.name.maxLength=160;
-   map.qty.inputMode="decimal";map.rate.inputMode=map.price.inputMode="numeric";
-   populate(map,x);
+   map.qty.inputMode="decimal";map.price.inputMode="numeric";
+   populate(map,{...x,category:tax});
    for(const [k,v] of Object.entries(map))v.oninput=()=>{x[k]=v.value.trim();dirty()};
+   map.category.oninput=()=>{
+     x.category=map.category.value;x.rate=I.rates[x.category]||"";
+     if(unsupported){row.querySelector(".note")?.remove();map.category.options[0].textContent="選択"}
+     dirty();
+   };
    const bar=make("div",null,"actions");row.append(bar);
    for(const [label,n] of [["↑",-1],["↓",1]])btn(bar,label,()=>{
      lines.splice(i,1);lines.splice(i+n,0,x);renderLines();
@@ -205,6 +255,10 @@ function renderLines(){
    $("lines").append(row);
  });
 }
+on("standard-empty",()=>{
+ for(const x of lines)if(unsetTax(x)){x.category="normal";x.rate=I.rates.normal}
+ renderLines();
+});
 function setRecipient(c){
  head.to.value=c?[c.formal||c.label,c.salute].filter(Boolean).join(" "):"";
  head.toAddress.value=c?.address||"";dirty();
@@ -280,7 +334,8 @@ on("saveInv",()=>{
 function renderSheet(sheet,s,isDraft){
  sheet.replaceChildren();
  const h=make("h1",isDraft?"請求書（下書き）":"請求書");
- sheet.append(h,make("p","試用 ｜ No. "+s.number+"　発行日 "+s.issued));
+ const mark=s.schema===I.issued?"見本・提出不可":"試用";
+ sheet.append(h,make("p",mark+" ｜ No. "+s.number+"　発行日 "+s.issued));
  if(s.project)sheet.append(make("p","工事名　"+s.project));
  const parties=make("div",null,"parties"),to=make("div"),from=make("div"),c=s.issuer;
  to.append(make("h2",s.to),make("p",s.toAddress),make("p","支払期限 "+s.due));
@@ -296,13 +351,15 @@ function renderSheet(sheet,s,isDraft){
    body.append(r);
  }
  const end=make("div",null,"end"),basis=s.basis==="in"?"税込":"税別";
- end.append(make("p","金額は"+basis+"（円）　※ 軽減税率対象"));
+ const reduced=s.lines.some(x=>x.category==="reduced");
+ end.append(make("p","金額は"+basis+"（円）"+(reduced||s.schema==="fortress.issued.v1"?"　※ 軽減税率対象":"")));
  for(const g of s.groups)end.append(make("p",g.rate+"%対象　"+yfmt(g.base)+" 円　"+(s.basis==="in"?"うち":"")+"消費税 "+yfmt(g.tax)+" 円"));
  end.append(make("p","対価計 "+yfmt(s.subtotal)+" 円　消費税計 "+yfmt(s.tax)+" 円"),make("p","振込先　"+(c.bank||"未記入")));
  sheet.append(table,end);
 }
 function preview(s,isDraft=false){
  renderSheet($("sheet"),s,isDraft);
+ $("legacy-note").hidden=isDraft||s.schema===I.issued;
  shown=s;$("printInv").disabled=false;
  $("output").scrollIntoView();
 }
@@ -314,6 +371,7 @@ on("previewInv",()=>{
 });
 on("finalInv",()=>{
  current();const d=draft();checkScope(d);
+ if(!model.company)throw Error("「登録」で架空の自社情報を保存してください。");
  if(seal!==(model.company?.seal||"")||Object.entries(readFields(company)).some(([k,v])=>v!==(model.company?.[k]||"")))
    throw Error("印影・自社情報の変更を保存してください。");
  const s=I.issue({...d,issuer:model.company,checked:$("checked").checked},ledger());
@@ -380,4 +438,5 @@ $("restore").onchange=run(async ev=>{
  if(!canLeaveEntry())return;
  write({...m,ledger:prior});location.reload();
 });
+head.issued.value=today;
 lines=[manual()];renderLines();emptyDraft=JSON.stringify(draft());

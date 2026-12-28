@@ -211,8 +211,181 @@ class Closing(BrowserCase):
         p.select_option("#basis", "out")
         p.select_option("#rounding", "floor")
         for row in p.locator("#lines fieldset").all():
-            row.locator("[data-key=rate]").fill("10")
             row.locator("[data-key=category]").select_option("normal")
+
+    def manual_invoice(self, stamp=False):
+        p = self.page
+        self.set_invoice()
+        if not stamp:
+            p.click("#removeSeal")
+            p.click("#saveCompany")
+        p.fill("#headFields [data-key=to]", CLIENT)
+        for key, value in dict(date="2026-12-15", name="シーリング工事", price="18000").items():
+            p.fill(f"#lines [data-key={key}]", value)
+
+    def test_manual_invoice_no_stamp_freezes_dates_and_issuer(self):
+        p = self.page
+        p.set_viewport_size({"width": 320, "height": 680})
+        self.manual_invoice()
+        p.click("#previewInv")
+        self.assertIn("19,800", p.inner_text("#sheet"))
+        self.assertEqual(self.model().get("ledger", []), [])
+        p.check("#checked")
+        p.click("#finalInv")
+        original = self.model()["ledger"][0]
+        self.assertEqual((original["issued"], original["lines"][0]["date"]), ("2026-12-22", "2026-12-15"))
+        self.assertEqual(original["issuer"]["seal"], "")
+        self.assertEqual(original["total"], "19800")
+        p.fill("#company [data-key=name]", "別の架空会社")
+        p.click("#saveCompany")
+        p.reload()
+        p.get_by_text("原本を表示", exact=True).click()
+        self.assertEqual(self.model()["ledger"][0], original)
+        output = p.inner_text("#sheet")
+        for text in ("見本・提出不可", "2026-12-15", "2026-12-22", "試験シーリング", "19,800"):
+            self.assertIn(text, output)
+        self.assertNotIn("軽減", output)
+        self.assertNotIn("別の架空会社", output)
+        self.assertEqual(p.locator("#sheet img").count(), 0)
+        self.assertTrue(p.is_hidden("#legacy-note"))
+        self.fits()
+
+    def test_review_dates_and_reset_confirmation_after_edits(self):
+        p = self.page
+        self.manual_invoice()
+        p.fill("#lines [data-key=date]", "")
+        p.click("#previewInv")
+        self.assertIn("取引日", p.inner_text("#fix-line"))
+        self.assertTrue(p.is_disabled("#printInv"))
+        p.tap("#fix-line")
+        self.assertTrue(p.is_hidden("#toast"))
+        self.assertTrue(p.locator("#lines [data-key=date]").evaluate(
+            "e=>e.getBoundingClientRect().top>=0 && e.getBoundingClientRect().bottom<=innerHeight"))
+        p.fill("#lines [data-key=date]", "2026-12-15")
+        p.locator("#lines").get_by_text("複製", exact=True).click()
+        p.locator("#lines [data-key=date]").last.fill("2027-01-03")
+        self.assertIn("年をまた", p.inner_text("#date-note"))
+        self.assertIn("発行日より後", p.inner_text("#date-note"))
+        p.click("#previewInv")
+        p.check("#checked")
+        p.fill("#headFields [data-key=issued]", "2027-01-04")
+        self.assertNotIn("発行日より後", p.inner_text("#date-note"))
+        self.assertFalse(p.is_checked("#checked"))
+        self.assertTrue(p.is_disabled("#printInv"))
+        p.click("#finalInv")
+        self.assertEqual(self.model().get("ledger", []), [])
+        p.check("#checked")
+        p.click("#finalInv")
+        self.assertEqual([l["date"] for l in self.model()["ledger"][0]["lines"]], ["2026-12-15", "2027-01-03"])
+
+    def test_old_draft_tax_is_never_silently_replaced(self):
+        p = self.page
+        self.manual_invoice()
+        p.click("#saveInv")
+        data = self.model()
+        data["draft"]["lines"][0]["rate"] = "7"
+        p.evaluate("d=>localStorage.setItem('tcs-billing-lab-v1', JSON.stringify(d))", data)
+        p.reload()
+        p.click("#loadDraft")
+        self.assertIn("7%", p.inner_text("#lines"))
+        p.click("#plus")
+        p.click("#standard-empty")
+        categories = p.locator("#lines [data-key=category]")
+        self.assertEqual((categories.first.input_value(), categories.last.input_value()), ("", "normal"))
+        p.click("#previewInv")
+        self.assertTrue(p.is_disabled("#printInv"))
+        p.check("#checked")
+        p.click("#finalInv")
+        self.assertEqual(self.model(), data)
+        self.assertIn("1行目", p.inner_text("#fix-line"))
+        p.click("#fix-line")
+        self.assertTrue(p.is_hidden("#toast"))
+        self.assertTrue(categories.first.evaluate("e=>e===document.activeElement"))
+        categories.first.select_option("normal")
+        self.assertTrue(p.is_hidden("#fix-line"))
+        self.assertFalse(p.is_checked("#checked"))
+        p.click("#saveInv")
+        self.assertEqual(self.model()["draft"]["lines"][0]["rate"], "10")
+
+    def test_bulk_standard_preserves_manual_reduced_and_worklog_dates(self):
+        p = self.page
+        self.client()
+        self.select_days()
+        p.click("#confirm")
+        self.review()
+        p.click("#convert")
+        self.assertEqual(p.locator("#lines [value=reduced]").count(), 0)
+        p.click("#plus")
+        row = p.locator("#lines fieldset").last
+        for k, v in dict(date="2026-12-21", name="軽減対象品", price="100").items():
+            row.locator(f"[data-key={k}]").fill(v)
+        row.locator("[data-key=category]").select_option("reduced")
+        self.assertIn("取込期間外", p.inner_text("#date-note"))
+        row.locator("[data-key=date]").fill("2026-12-15")
+        p.click("#standard-empty")
+        self.assertTrue(p.is_hidden("#date-note"))
+        p.select_option("#basis", "out")
+        p.select_option("#rounding", "floor")
+        p.click("#saveInv")
+        lines = self.model()["draft"]["lines"]
+        self.assertEqual([(x["date"], x["rate"], x["category"]) for x in lines], [
+            ("2026-11-21", "10", "normal"), ("2026-12-15", "10", "normal"), ("2026-12-15", "8", "reduced")])
+        p.click("#previewInv")
+        self.assertIn("39,708", p.inner_text("#sheet"))
+        self.assertIn("8%※", p.inner_text("#sheet"))
+        self.fits()
+
+    def test_unverified_number_never_saves_or_issues(self):
+        p = self.page
+        self.manual_invoice()
+        saved = self.model()
+        p.check("#checked")
+        p.fill("#company [data-key=reg]", "T0000000000001")
+        self.assertFalse(p.is_checked("#checked"))
+        p.click("#saveCompany")
+        self.assertIn("見本番号", p.inner_text("#toast"))
+        p.check("#checked")
+        p.click("#finalInv")
+        self.assertEqual(self.model(), saved)
+        p.click("#sample-reg")
+        p.click("#saveCompany")
+        self.assertEqual(self.model()["company"], saved["company"])
+        self.assertFalse(p.is_checked("#checked"))
+        self.assertFalse(self.errors)
+
+    def test_old_trial_and_new_snapshot_survive_restore_together(self):
+        import json
+        p = self.page
+        self.manual_invoice(stamp=True)
+        p.check("#checked")
+        p.click("#finalInv")
+        data = self.model()
+        # Reproduce the v1 envelope and amounts accepted before the rate check.
+        old = data["ledger"][0]
+        old.update(schema="fortress.issued.v1", total="19260", tax="1260", number="OLD-7")
+        old["lines"][0]["rate"] = "7"
+        old["groups"][0].update(rate="7", tax="1260")
+        del data["draft"]
+        backup = {"schema": "tcs.billing.lab.v1", "model": data}
+        p.evaluate("localStorage.clear()")
+        p.reload()
+        with p.expect_navigation():
+            p.set_input_files("#restore", {"name": "test.json", "mimeType": "application/json",
+                                          "buffer": json.dumps(backup).encode()})
+        p.get_by_text("原本を表示", exact=True).click()
+        self.assertTrue(p.is_visible("#legacy-note"))
+        self.assertIn("19,260", p.inner_text("#sheet"))
+        self.assertIn("7%", p.inner_text("#sheet"))
+        p.click("#blank")
+        self.accept = True
+        self.manual_invoice()
+        p.check("#checked")
+        p.click("#finalInv")
+        p.reload()
+        first, second = self.model()["ledger"]
+        self.assertEqual(first, {**old, "cancelled": False})
+        self.assertEqual((second["schema"], second["total"]), ("fortress.issued.v2", "19800"))
+        self.assertFalse(self.errors)
 
     def test_phone_worklog_to_invoice(self):
         self.issue_from_worklog(False)

@@ -9,16 +9,6 @@
   const text = v => typeof v === "string" && !!v.trim();
   function check(ok, message) { if (!ok) throw Error(message); }
 
-  // Field order in JSON is immaterial. Do not silently replace an inconsistent
-  // line, subtotal, tax group or public field with a recomputed value.
-  function same(a, b) {
-    if (a === b) return true;
-    if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length &&
-      a.every((value,i) => same(value,b[i]));
-    return object(a) && object(b) && Object.keys(a).length === Object.keys(b).length &&
-      Object.keys(a).every(k => Object.hasOwn(b,k) && same(a[k],b[k]));
-  }
-
   function checkSource(invoice, entries) {
     const linked = invoice.lines.filter(l => l.sourceType === "worklog");
     const sources = entries.get(invoice.number) || [];
@@ -72,8 +62,7 @@
       check(object(s) && (s.cancelled === undefined || typeof s.cancelled === "boolean"),
         "取消状態を確認してください。");
       const {cancelled = false, ...original} = s;
-      const rebuilt = I.issue({...original,schema:I.schema,checked:true},prior);
-      check(same(original,rebuilt), "発行履歴の明細・税額・合計に不一致があります。");
+      I.verifyIssued(original,prior);
       check(s.lines.every(l => l.sourceType === "worklog" ||
         (l.sourceType === "manual" && l.sourceId === "" && l.sourceRevision === "")),
         "発行履歴の参照元が不正です。");

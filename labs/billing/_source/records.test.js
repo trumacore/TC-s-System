@@ -119,5 +119,6 @@ test("a reduced marker cannot silently accompany a 10 percent rate",()=>{
   m.ledger[0].lines[0].category="reduced";
   assert.throws(()=>validate(m),/軽減/);
   bad.lines[0].rate="8";
-  assert.doesNotThrow(()=>I.issue(bad));
+  assert.throws(()=>I.issue(bad),/日報/);
+  assert.doesNotThrow(()=>I.issue({...bad,lines:[{...bad.lines[0],sourceType:"manual",sourceId:"",sourceRevision:""}]}));
 });

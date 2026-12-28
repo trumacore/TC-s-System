@@ -84,11 +84,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.select_option("#basis","out");p.select_option("#rounding","floor")
     def tax():
         for l in p.locator("#lines fieldset").all():
-            l.locator('[data-key=rate]').fill("10");l.locator('[data-key=category]').select_option("normal")
+            l.locator('[data-key=category]').select_option("normal")
     header("SIM-1");tax();click("saveInv")
     p.reload();click("loadDraft");click("previewInv");check()
-    p.check("#checked");click("finalInv")
-    assert "印影" in p.inner_text("#toast"),p.inner_text("#toast")
+    click("finalInv")
+    assert "確認" in p.inner_text("#toast") and not model().get("ledger")
     seal=Path(tmp)/"test.png"
     im=Image.new("RGB",(100,100),"white");draw=ImageDraw.Draw(im);draw.rectangle((1,1,98,98),outline="red",width=4);draw.text((12,36),"TEST",fill="red",font_size=24);im.save(seal)
     for buf in [b"not a png",b"x"*1000001]:
