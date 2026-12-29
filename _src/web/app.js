@@ -476,7 +476,7 @@ function outLineFields(plan,e){
 const savedEstimateSettings=new WeakMap();
 const documents=require("../dist/document-store.js").documents(require("../dist/estimate.js"),trial,session);
 const billing=require("./invoice-check.js");
-const invoiceDesk=require("./invoices.js").invoices({store:documents.billing,escape,download:outDownload,notify:billing.notify});
+const invoiceDesk=require("./invoices.js").invoices({store:documents.billing,makeId,escape,download:outDownload,notify:billing.notify});
 const billReview=billing.invoiceCheck({store:documents.worklog,trial,escape,start:invoiceDesk.open});
 const worklog=require("./worklog-ui.js").worklog({store:documents.worklog,trial,makeId,escape,
     showInvoice:billReview.open});
@@ -1830,8 +1830,8 @@ document.addEventListener('click', e => {
  if(busy||estimates.pending)return;
  // The calendar is modal. Keep unsaved forms and scroll position intact below it.
  if(d.action==='worklog' && workspace){worklog.open();return;}
- if((d.action==='invoice-new'||d.action==='invoice-list') && view==='output' && workspace && !trial){
-  invoiceDesk.open({history:d.action==='invoice-list'});return;
+ if((['invoice-new','invoice-list','invoice-drafts'].includes(d.action)) && view==='output' && workspace && !trial){
+  invoiceDesk.open({history:d.action==='invoice-list',draftList:d.action==='invoice-drafts'});return;
  }
  if(d.action==='invoice-review' && view==='output' && workspace){worklog.open(true);return;}
  if(d.backup && view==='settings' && !trial && workspace){

@@ -2,6 +2,7 @@
 // Document records have their own lifetime. Opening this database never opens,
 // upgrades or writes the project workspace. No storage fallback on failure.
 const {canonical} = require("./storage-validation.js");
+const drafts = require("./invoice-drafts.js");
 const invoices = require("./invoices.js");
 const days = require("./days.js");
 const parties = require("./parties.js");
@@ -136,10 +137,10 @@ function documents(codec, trial, session) {
     // Read the directory, worklog and ledger in the same restore-aware
     // transaction. The final request runs after all preceding reads.
     function withDays(mode,run,includeProfile=false){
-        function apply(store,book,record,row,profile){
+        function apply(store,book,record,row,profile,stored=[]){
             const snapshot=days.snapshot(book,record);
             return run(snapshot,store,invoices.validate(row,snapshot),
-                profile===undefined?null:codec.validateDefaults(profile));
+                profile===undefined?null:codec.validateDefaults(profile),stored);
         }
         if(memory)return structuredClone(apply({put:r=>memory.set(r.id,r)},structuredClone(memory.get(parties.id)),
             structuredClone(memory.get(days.id)),structuredClone(memory.get(invoices.id)),
@@ -147,29 +148,68 @@ function documents(codec, trial, session) {
         return transaction(mode,(store,read)=>{
             const book=store.get(parties.id),log=store.get(days.id);
             const profile=includeProfile?store.get(codec.defaultsId):null;
-            read(store.get(invoices.id),row=>apply(store,book.result,log.result,row,profile?.result));
+            const pending=includeProfile?store.getAll(IDBKeyRange.bound(drafts.prefix,drafts.prefix+"\uffff")):null;
+            read(store.get(invoices.id),row=>apply(store,book.result,log.result,row,profile?.result,pending?.result));
         });
     }
-    function loadInvoices(){
-        return withDays("readonly",(snapshot,store,ledger,profile)=>({snapshot,ledger,profile}),true);
+    function state(snapshot,ledger,profile,stored){
+        const pending=[];
+        let invalid=0;
+        for(const row of stored){
+            try{pending.push(drafts.validate(row));}catch{invalid++;}
+        }
+        pending.sort((a,b)=>b.modifiedAt.localeCompare(a.modifiedAt));
+        return {snapshot,ledger,profile,pending,invalid};
     }
-    function commitInvoice(prior,change){
+    function loadInvoices(){
+        return withDays("readonly",(s,store,l,p,stored)=>state(s,l,p,stored),true);
+    }
+    function commitInvoice(prior,change,draft=null){
         if(memory)throw Error("試用中は請求書を発行できません。");
-        const expected=canonical(prior);
-        return withDays("readwrite",(snapshot,store,ledger,profile)=>{
-            if(expected!==canonical({snapshot,ledger,profile}))throw Error(invoices.stale);
+        const expected=canonical([prior.snapshot,prior.ledger,prior.profile]);
+        return withDays("readwrite",(snapshot,store,ledger,profile,stored)=>{
+            if(expected!==canonical([snapshot,ledger,profile]))throw Error(invoices.stale);
+            if(draft){
+                drafts.same(stored,draft,draft.id);
+                drafts.verify(draft,snapshot);
+            }
             const next=change(snapshot,ledger,new Date().toISOString());
             store.put(next.ledger);
             if(next.record!==snapshot.record)store.put(next.record);
-            return {snapshot:{book:snapshot.book,record:next.record},ledger:next.ledger,profile};
+            if(draft)store.delete(draft.id);
+            return state({book:snapshot.book,record:next.record},next.ledger,profile,
+                stored.filter(r=>r.id!==draft?.id));
         },true);
     }
     const billing={
         async load(){return loadInvoices();},
-        async issue(prior,input,preview){
-            const [value,shown]=structuredClone([input,preview]);
+        async save(prior,draft,id,input){
+            if(memory)throw Error("試用中は保存できません。");
+            const old=structuredClone(draft);
+            const next=drafts.prepare(old,id,input,prior.snapshot);
+            return withDays("readwrite",(snapshot,store,ledger,profile,stored)=>{
+                drafts.same(stored,old,next.id);
+                drafts.verify(next,snapshot);
+                if(next.input.header.seal && next.input.header.seal!==profile?.seal)throw Error(invoices.stale);
+                if(old)store.put(next);
+                else store.add(next);
+                return next;
+            },true);
+        },
+        async discard(draft){
+            if(memory)throw Error("試用中は削除できません。");
+            const old=drafts.validate(structuredClone(draft));
+            return withDays("readwrite",(snapshot,store,ledger,profile,stored)=>{
+                drafts.same(stored,old,old.id);
+                store.delete(old.id);
+                return state(snapshot,ledger,profile,stored.filter(r=>r.id!==old.id));
+            },true);
+        },
+        async issue(prior,input,preview,draft=null){
+            const [value,shown,old]=structuredClone([input,preview,draft]);
             if(value.header.seal && value.header.seal!==prior.profile?.seal)throw Error(invoices.stale);
-            return commitInvoice(prior,(s,l,at)=>invoices.issue(s,l,value,shown,at));
+            if(old && canonical(old.input.filter)!==canonical(value.filter))throw Error(drafts.conflict);
+            return commitInvoice(prior,(s,l,at)=>invoices.issue(s,l,value,shown,at),old);
         },
         async cancel(prior,number,reason){
             return commitInvoice(prior,(s,l,at)=>invoices.cancel(s,l,number,reason,at));

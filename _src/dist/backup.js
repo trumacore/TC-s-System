@@ -2,6 +2,7 @@
 // File encryption and document validation are independent of IndexedDB.
 const {validateWorkspace,canonical}=require("./storage-validation.js");
 const estimate=require("./estimate.js");
+const drafts=require("./invoice-drafts.js");
 const invoices=require("./invoices.js");
 const days=require("./days.js");
 const parties=require("./parties.js");
@@ -25,6 +26,7 @@ function validate(data){
         check(row && !ids.has(row.id));
         ids.add(row.id);
         if(row.id===estimate.defaultsId)estimate.validateDefaults(row);
+        else if(row.kind===drafts.kind)drafts.validate(row);
         else if(row.id===parties.id)parties.validate(row);
         else if(row.id===days.id || row.id===invoices.id)continue;
         else{
@@ -40,7 +42,8 @@ function validate(data){
     return data;
 }
 // Keep writing the old payload for devices with no native Worklog records.
-const versionOf=data=>data.documents.some(r=>r.id===estimate.defaultsId && r.version===3)
+const versionOf=data=>data.documents.some(r=>r.kind===drafts.kind)
+    ?5:data.documents.some(r=>r.id===estimate.defaultsId && r.version===3)
     ?4:data.documents.some(r=>r.id===invoices.id || r.id===days.id && r.version===2)
     ?3:data.documents.some(r=>r.id===days.id)?2:1;
 function sameBytes(a,b){
@@ -102,7 +105,7 @@ async function unpack(bytes,pass){
 async function checkImages(data){
     const seen=new Set();
     const seals=data.documents.flatMap(row=>row.id===invoices.id?
-        row.events.map(event=>event.doc?.header.seal):[row.seal || row.inputs?.seal]);
+        row.events.map(event=>event.doc?.header.seal):[row.seal || row.inputs?.seal || row.input?.header.seal]);
     for(const seal of seals){
         if(!seal || seen.has(seal))continue;
         seen.add(seal);
@@ -140,6 +143,7 @@ function groups(data){
             const e=log.entries.find(e=>e.id===key);
             return e.workDate+" "+names.get(e.clientId);
         }),
+        group("請求下書き",docs.filter(r=>r.kind===drafts.kind),r=>r.id,r=>r.input.header.number || "番号なし"),
         group("請求原本・取消履歴",ledger?invoices.history(ledger):[],r=>r.doc.header.number.toUpperCase(),
             r=>r.doc.header.number+(r.voided?"（取消済み）":""))
     ];

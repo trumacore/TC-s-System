@@ -179,3 +179,38 @@ test("trial cannot issue into memory or native history",async()=>{
     await assert.rejects(store.issue(prior,form(),compose()),/試用中/);
     assert.deepEqual(await store.load(),prior);
 });
+
+const drafts=require("../_src/dist/invoice-drafts.js");
+test("draft v5 round trip accepts incomplete input but rejects injected totals and malformed links",async()=>{
+    const input=form({to:"",basis:"",issued:"",reg:"T"},[hand("",{qty:"",date:""})]);
+    const draft=drafts.prepare(null,"first",input,blank());
+    assert.throws(()=>compose(draft.input));
+    const data={workspace:emptyWorkspace(),documents:[draft]};
+    const pass="drafts-synthetic-passphrase";
+    const result=await backup.unpack(await backup.pack(data,pass),pass);
+    assert.equal(result.version,5);
+    assert.deepEqual(result.data,data);
+    assert.ok(backup.summary(data).some(([k,v])=>k==="請求下書き" && v===1));
+    for(const edit of [x=>x.input.header.total="1",x=>x.sources.push({}),x=>x.input.extra[0].amount="999",
+        x=>x.id="invoices:ledger",x=>x.input.header.seal="unsafe",x=>x.version++]){
+        const bad=structuredClone(data);
+        edit(bad.documents[0]);
+        assert.throws(()=>backup.validate(bad));
+    }
+    const saved=drafts.prepare(draft,null,form(),blank());
+    assert.equal(saved.revision,2);
+    assert.throws(()=>drafts.same([saved],draft,draft.id),/別の画面/);
+    assert.throws(()=>drafts.same([],draft,draft.id),/別の画面/);
+});
+test("saved day links detect new work or billed sources without invalidating backups",()=>{
+    const s=ready();
+    const draft=drafts.prepare(null,"daily",linked(),s);
+    assert.equal(drafts.verify(draft,s).lines.length,3);
+    assert.ok(!JSON.stringify(draft).includes("PRIVATE"));
+    assert.throws(()=>drafts.verify(draft,add(s,day("extra",17))),/作り直/);
+    const issued=issue(s);
+    assert.throws(()=>drafts.verify(draft,issued.snapshot),/作り直/);
+    const data=workspace(issued);
+    data.documents.push(draft);
+    backup.validate(data);
+});

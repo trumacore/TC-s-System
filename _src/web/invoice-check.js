@@ -19,7 +19,8 @@ function invoiceCheck({store,trial,escape:h,start}){
     function entry(){
         return `<section class="panel bill-entry"><h2>請求書</h2>
             ${trial?"":'<div class="wl-pair"><button type="button" class="primary" data-action="invoice-new">新規請求書</button><button type="button" data-action="invoice-list">発行履歴</button></div>'}
-            <button type="button" data-action="invoice-review">日報から確認する</button>
+            <div class="wl-pair">${trial?"":'<button type="button" data-action="invoice-drafts">請求下書き</button>'}
+            <button type="button" data-action="invoice-review">日報から確認する</button></div>
             <p class="note">${trial?"試用中は明細確認まで利用できます。":"手入力と日報からの発行に対応します。履歴はこの端末に保存されます。"}</p></section>`;
     }
     function open(prior,filter,returnToClosing){

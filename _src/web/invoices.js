@@ -1,4 +1,5 @@
 "use strict";
+const drafts=require("../dist/invoice-drafts.js");
 const ledger=require("../dist/invoices.js");
 const review=require("../dist/invoice-check.js");
 const {canonical}=require("../dist/storage-validation.js");
@@ -12,15 +13,16 @@ const today=()=>{
     const d=new Date();
     return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 };
-function nextNumber(rows){
+function nextNumber(rows,pending){
     const prefix="INV-"+today().replaceAll("-","")+"-";
     const used=new Set(rows.map(i=>i.doc.header.number.toUpperCase()));
+    for(const d of pending)used.add(d.input.header.number.toUpperCase());
     for(let i=1;;i++){
         const n=prefix+String(i).padStart(2,"0");
         if(!used.has(n))return n;
     }
 }
-function invoices({store,escape:h,download,notify}){
+function invoices({store,makeId,escape:h,download,notify}){
     const field=(k,label,v,max,attr="")=>`<label>${label}<input name="${k}" value="${h(v)}" maxlength="${max}" ${attr}></label>`;
     const area=(k,label,v,max,attr="")=>`<label>${label}<textarea name="${k}" maxlength="${max}" rows="3" ${attr}>${h(v)}</textarea></label>`;
     const select=(k,label,v,options)=>`<label>${label}<select name="${k}">${options.map(([value,name])=>
@@ -34,7 +36,7 @@ function invoices({store,escape:h,download,notify}){
         ${pair(field("qty","数量",v.qty,10,'inputmode="decimal"'),field("unit","単位（任意）",v.unit,12))}
         ${pair(field("price","単価（円）",v.price,12,'inputmode="numeric"'),button("remove","この行を削除"))}</section>`;
 
-    async function open({history=false,prior,filter=null,rounding="floor",onClose}={}){
+    async function open({history=false,draftList=false,prior,filter=null,rounding="floor",onClose}={}){
         if(document.getElementById("invoice-desk"))return;
         const win=document.createElement("dialog");
         win.id="invoice-desk";
@@ -43,10 +45,11 @@ function invoices({store,escape:h,download,notify}){
         const $=s=>win.querySelector(s);
         const name=(k,el=win)=>el.querySelector('[name="'+k+'"]');
         const value=(k,el)=>name(k,el).value.trim();
+        let draft=null,scroll=0;
         let state,rows,linked=null,dirty=false,busy=true,input,preview,selected,previous;
         const before=e=>{if(busy || dirty){e.preventDefault();e.returnValue="";}};
         function leave(){
-            if(busy || dirty && !confirm("未発行の入力を破棄して閉じますか？"))return;
+            if(busy || dirty && !confirm("保存していない変更を破棄して閉じますか？"))return;
             window.removeEventListener("beforeunload",before);
             win.close();
             win.remove();
@@ -74,13 +77,51 @@ function invoices({store,escape:h,download,notify}){
                 "<p>発行した請求書はありません。</p>"}</section>
                 <p>発行済みの原本はここから再出力できます。端末のデータを失う前に、設定から一括バックアップを保存してください。</p>`);
         }
+        function showDrafts(){
+            layout("請求下書き",`<p>保存中の内容です。番号や日報は発行時に確定します。</p>
+                ${state.invalid?'<p class="wl-warn">読み取れない下書きがあります。上書きせず保存状態を確認してください。</p>':""}
+                ${state.pending.map((d,i)=>`<section>${button("resume",
+                `<span>${h(d.input.header.to.split("\n")[0]||"宛先未入力")}<small>${h(d.input.header.number)||"番号なし"}　${d.input.filter?"日報":"手入力"}</small>
+                <small>${h(new Date(d.modifiedAt).toLocaleString("ja-JP"))}</small></span><b>再開 ›</b>`,
+                `class="wl-row" data-index="${i}"`)}
+                ${button("discard","下書きを削除",`data-index="${i}"`)}</section>`).join("")||"<p>下書きはありません。</p>"}`);
+        }
+        async function resume(item){
+            const latest=await store.load();
+            drafts.same(latest.pending,item,item.id);
+            drafts.verify(item,latest.snapshot);
+            const source=item.input.filter?review.calculate(latest.snapshot,latest.snapshot,item.input.filter,
+                "normal",item.input.header.rounding||"floor"):null;
+            install(latest);
+            draft=item;
+            input=structuredClone(item.input);
+            linked=source;
+            filter=input.filter;
+            const unseal=input.header.seal && input.header.seal!==state.profile?.seal;
+            if(unseal)input.header.seal="";
+            dirty=!!unseal;
+            editor();
+            if(unseal)warn(Error("登録印影が変わったため押印を外しました。発行前に確認してください。"));
+        }
+        async function saveDraft(){
+            const values=read();
+            const body=$(".wl-body");
+            body.inert=true;
+            try{
+                draft=await store.save(state,draft,makeId(),values);
+                input=values;
+                dirty=false;
+                $("[role=alert]").hidden=true;
+                $("#inv-save-state").textContent="下書き保存済み";
+            }finally{body.inert=false;}
+        }
         function editor(){
             const a=input.header;
             const clients=state.snapshot.book?.clients.filter(c=>!c.archived)||[];
             const hasSeal=!!state.profile?.seal;
             const choices=clients.map(c=>[c.id,(c.label?c.label+" · ":"")+c.formal]);
             previous=rows.find(i=>!i.voided && i.doc.header.issuer===a.issuer)?.doc.header;
-            layout(filter?"日報から請求書":"新規請求書",`
+            layout(filter?"日報から請求書":draft?"請求下書き":"新規請求書",`
                 <section><h3>請求先</h3>
                 ${!filter && clients.length?select("client","取引先から入力","",[["","手入力"],...choices]):""}
                 ${area("to","宛先・敬称",a.to,240,filter?"readonly":"")}
@@ -105,8 +146,9 @@ function invoices({store,escape:h,download,notify}){
                 <div id="inv-lines">${input.extra.map(line).join("")}</div>
                 ${button("add","＋ 明細を追加")}
                 <section>${area("notes","備考（任意）",a.notes,2000)}</section>
-                <p>未発行の入力はこの画面だけに残ります。手入力分は日報と照合されません。重複にご注意ください。</p>`,
-                pair('<output id="inv-sum"></output>',button("preview","発行前に確認",primary)));
+                <p>下書きはこの端末に保存できます。手入力分は日報と照合されません。重複にご注意ください。</p>`,
+                `<div class="inv-status"><span id="inv-save-state" role="status"></span><output id="inv-sum"></output></div>`+
+                pair(button("keep","下書き保存"),button("preview","プレビュー",primary)));
             update();
         }
         function read(){
@@ -122,6 +164,7 @@ function invoices({store,escape:h,download,notify}){
         }
         function update(){
             name("reg").parentElement.hidden=value("mode")==="ordinary";
+            $("#inv-save-state").textContent=dirty?"未保存":draft?"下書き保存済み":"作成中";
             const sum=$("#inv-sum");
             try{
                 const {header,extra}=read();
@@ -129,11 +172,66 @@ function invoices({store,escape:h,download,notify}){
                 sum.textContent="税込 "+money(totals.total);
             }catch{sum.textContent="入力中";}
         }
-        function paper(doc,title,body,actions){
-            layout(title,`${body}<iframe title="請求書" sandbox="allow-same-origin allow-modals"></iframe>`,actions);
-            $("iframe").srcdoc=render(doc);
+        function paper(doc,title,body,actions,interactive=false){
+            if(interactive){
+                const docView=new DOMParser().parseFromString(render(doc),"text/html");
+                // Only the local renderer's escaped markup and validated PNG can enter the app.
+                for(const el of docView.body.querySelectorAll("*")){
+                    if(el.matches("img") && el.attributes.length===2 && el.alt==="印影" &&
+                        doc.header.seal && el.getAttribute("src")===doc.header.seal)continue;
+                    if(!el.matches("header,h1,h2,div,br,b,table,colgroup,col,thead,tbody,tr,th,td,section") ||
+                        [...el.attributes].some(a=>!["class","data-title","style"].includes(a.name)))
+                        throw Error("請求プレビューの書式を確認してください。");
+                }
+                layout(title,body+'<div class="inv-paper" aria-label="請求書プレビュー"></div>',actions);
+                const root=$(".inv-paper").attachShadow({mode:"open"});
+                const style=docView.head.querySelector("style");
+                style.textContent=style.textContent.replaceAll("body{",".sheet{");
+                const sheet=document.createElement("div");
+                sheet.className="sheet";
+                sheet.append(...docView.body.childNodes);
+                root.append(style,sheet);
+                bindPreview(root);
+            }else{
+                layout(title,`${body}<iframe title="請求書" sandbox="allow-same-origin allow-modals"></iframe>`,actions);
+                $("iframe").srcdoc=render(doc);
+            }
+        }
+        function backToEditor(key,index){
+            editor();
+            $(".wl-body").scrollTop=scroll;
+            if(!key)return;
+            const el=index==null?name(key):name(key,win.querySelectorAll(".inv-line")[index]);
+            el?.focus({preventScroll:true});
+            el?.scrollIntoView({block:"center"});
+        }
+        // Bind the preview DOM only. No edit hooks or script in the shared HTML.
+        function bindPreview(doc){
+            const focus=(el,key,index)=>{
+                if(!el)return;
+                el.style.cursor="pointer";
+                el.tabIndex=0;
+                el.setAttribute("role","button");
+                const edit=()=>{if(!busy)backToEditor(key,index);};
+                el.addEventListener("click",edit);
+                el.addEventListener("keydown",e=>{
+                    if(e.key==="Enter" || e.key===" "){e.preventDefault();edit();}
+                });
+            };
+            focus(doc.querySelector(".meta"),"number");
+            if(!filter)focus(doc.querySelector(".to"),"to");
+            focus(doc.querySelector(".from"),"issuer");
+            focus(doc.querySelector(".rates"),"rounding");
+            const fields=["date","name","qty","price","category","price"];
+            doc.querySelectorAll(".items tbody tr").forEach((tr,i)=>{
+                const index=i-(linked?.lines.length||0);
+                if(index>=0)[...tr.cells].forEach((td,j)=>focus(td,fields[j],index));
+            });
+            const notes=["due","bank","notes"].filter(k=>preview.header[k]);
+            doc.querySelectorAll(".note").forEach((el,i)=>focus(el,notes[i]));
         }
         function reviewInput(){
+            scroll=$(".wl-body").scrollTop;
             input=read();
             preview=ledger.compose(state.snapshot,input);
             const a=preview.header;
@@ -147,8 +245,9 @@ function invoices({store,escape:h,download,notify}){
                 <strong>税込 ${money(preview.total)}</strong>
                 ${repeat?`<p class="wl-warn">同じ宛先・取引日・数量・単価を含む原本（${h(repeat.doc.header.number)}）があります。</p>
                 ${tick("separate","別の請求であることを確認した")}`:""}
+                <small>宛先・自社情報・手入力の明細などをタップして修正できます。日報の訂正は締め確認から行います。</small>
                 ${tick("checked","宛先・取引日・税率・金額・重複の有無を確認した")}</section>`,
-                pair(button("edit","編集に戻る"),button("issue","発行を確定",primary)));
+                pair(button("edit","編集に戻る"),button("issue","発行を確定",primary)),true);
         }
         function original(item,message=""){
             selected=item;
@@ -194,7 +293,14 @@ function invoices({store,escape:h,download,notify}){
             catch(err){if(err.name!=="AbortError")throw Error("共有画面を開けません。「HTMLを保存」をお使いください。");}
         }
         async function act(key,b){
-            if(key==="add"){
+            if(key==="keep")await saveDraft();
+            else if(key==="resume")await resume(state.pending[Number(b.dataset.index)]);
+            else if(key==="discard"){
+                const item=state.pending[Number(b.dataset.index)];
+                if(!confirm((item.input.header.number||"番号なし")+" の下書きを削除しますか？発行履歴と日報は残ります。"))return;
+                install(await store.discard(item));
+                showDrafts();
+            }else if(key==="add"){
                 const lines=$("#inv-lines");
                 lines.insertAdjacentHTML("beforeend",line());
                 dirty=true;
@@ -215,12 +321,12 @@ function invoices({store,escape:h,download,notify}){
                 dirty=true;
                 update();
             }else if(key==="preview")reviewInput();
-            else if(key==="edit")editor();
+            else if(key==="edit")backToEditor();
             else if(key==="issue"){
                 if(!name("checked").checked || name("separate") && !name("separate").checked)
                     throw Error("確認欄にチェックを入れてください。");
                 if(!confirm(humanConfirm(preview)))return;
-                install(await store.issue(state,input,preview));
+                install(await store.issue(state,input,preview,draft));
                 dirty=false;
                 notify();
                 original(rows[0],"この端末に原本を保存しました。ファイル保存・送付は別途行ってください。");
@@ -274,13 +380,14 @@ function invoices({store,escape:h,download,notify}){
         try{
             install(await store.load());
             if(history){list();return;}
+            if(draftList){showDrafts();return;}
             if(filter){
                 linked=review.calculate(prior,state.snapshot,filter,"normal",rounding);
                 if(linked.unverified.length)throw Error("交通費を確認してください。");
             }
             const a=state.profile;
             input={filter,extra:filter?[]:[{date:"",name:"",qty:"1",unit:"",price:"",category:"normal"}],
-                header:{number:nextNumber(rows),to:linked?.recipient||"",issuer:a?.issuer||"",
+                header:{number:nextNumber(rows,state.pending),to:linked?.recipient||"",issuer:a?.issuer||"",
                     issued:today(),due:"",mode:"qualified",reg:a?.reg||"",seal:"",bank:"",notes:"",
                     basis:filter?"out":"",rounding}};
             editor();
