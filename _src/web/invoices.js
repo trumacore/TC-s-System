@@ -34,7 +34,7 @@ function invoices({store,escape:h,download,notify}){
         ${pair(field("qty","数量",v.qty,10,'inputmode="decimal"'),field("unit","単位（任意）",v.unit,12))}
         ${pair(field("price","単価（円）",v.price,12,'inputmode="numeric"'),button("remove","この行を削除"))}</section>`;
 
-    async function open({history=false,prior,filter=null,rounding="",onClose}={}){
+    async function open({history=false,prior,filter=null,rounding="floor",onClose}={}){
         if(document.getElementById("invoice-desk"))return;
         const win=document.createElement("dialog");
         win.id="invoice-desk";
@@ -281,7 +281,7 @@ function invoices({store,escape:h,download,notify}){
             const a=state.profile;
             input={filter,extra:filter?[]:[{date:"",name:"",qty:"1",unit:"",price:"",category:"normal"}],
                 header:{number:nextNumber(rows),to:linked?.recipient||"",issuer:a?.issuer||"",
-                    issued:today(),due:"",mode:"qualified",reg:"",seal:"",bank:"",notes:"",
+                    issued:today(),due:"",mode:"qualified",reg:a?.reg||"",seal:"",bank:"",notes:"",
                     basis:filter?"out":"",rounding}};
             editor();
         }catch(err){layout("請求書","");warn(err);}

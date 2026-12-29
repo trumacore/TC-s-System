@@ -124,3 +124,19 @@ test("an independently encrypted file must also pass format and business validat
         await assert.rejects(backup.unpack(await seal(payload),pass),/形式・版・履歴・金額/);
     }
 });
+
+test("v4 registration stays separate from issuer text and changes are visible before restore",async()=>{
+    const before=data(),after=structuredClone(before);
+    const old=after.documents[3];
+    const values={issuer:old.issuer,validity:old.validity,reg:"T1111111111111"};
+    for(const reg of ["T0000000000000","T123","X1111111111111",null])
+        assert.throws(()=>estimate.prepareDefaults(old,{...values,reg}));
+    const updated=estimate.prepareDefaults(old,values);
+    after.documents[3]=updated;
+    assert.equal(backup.diff(before,after).find(g=>g.label==="自社情報").changed.length,1);
+    const payload=await backup.unpack(await backup.pack(after,pass),pass);
+    assert.equal(payload.version,4);
+    assert.deepEqual(payload.data,after);
+    assert.equal(estimate.prepareDefaults(updated,{...values,reg:""}).version,1);
+    assert.throws(()=>estimate.validateDefaults({...updated,version:1}));
+});

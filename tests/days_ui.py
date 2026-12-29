@@ -63,7 +63,7 @@ class MainWorklog(BrowserCase):
                 const day=document.querySelector('[data-action="worklog"]');
                 const box=day.getBoundingClientRect();
                 return window.scrollY===0 && box.top>=0 && box.right<=innerWidth &&
-                  box.bottom<=document.querySelector('#nav').getBoundingClientRect().top &&
+                  box.bottom<=innerHeight && day.closest('#nav')!==null &&
                   day.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
             }"""))
             self.log()
@@ -72,7 +72,7 @@ class MainWorklog(BrowserCase):
 
     def test_home_calendar_same_tab_reload_common_client_and_cancel(self):
         p = self.page
-        self.assertEqual(p.locator("#nav [data-view]").count(), 4)
+        self.assertEqual(p.locator("#nav button").count(), 5)
         self.log()
         self.form(name="架空<取引先>")
         p.fill("#wl-form [name=siteLabel]", "<b>試験</b>")

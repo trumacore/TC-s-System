@@ -40,7 +40,8 @@ function validate(data){
     return data;
 }
 // Keep writing the old payload for devices with no native Worklog records.
-const versionOf=data=>data.documents.some(r=>r.id===invoices.id || r.id===days.id && r.version===2)
+const versionOf=data=>data.documents.some(r=>r.id===estimate.defaultsId && r.version===3)
+    ?4:data.documents.some(r=>r.id===invoices.id || r.id===days.id && r.version===2)
     ?3:data.documents.some(r=>r.id===days.id)?2:1;
 function sameBytes(a,b){
     return a instanceof Uint8Array && b instanceof Uint8Array && a.length===b.length &&
@@ -128,7 +129,7 @@ function groups(data){
         project("現場",w.projects),project("削除済み現場",w.deletedProjects||[]),
         group("現場マスター",w.masters,r=>r.id,r=>r.name),
         doc("draft","見積下書き"),doc("issued","発行原本"),
-        group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity}]:[],
+        group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity,reg:issuer.reg||""}]:[],
             ()=>"self",()=>"自社情報"),
         group("登録印影",issuer?.seal?[issuer.seal]:[],()=>"seal",()=>"印影"),
         group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal),

@@ -35,13 +35,13 @@ function invoiceCheck({store,trial,escape:h,start}){
             <section id="bill-client" hidden></section>
             <section id="bill-choice" hidden>
                 <label>全明細の税区分<select name="category">
-                    <option value="">未選択</option><option value="normal">標準 10%（税別）</option>
+                    <option value="">未選択</option><option value="normal" selected>標準 10%（税別）</option>
                 </select></label>
                 <label>消費税の端数処理<select name="rounding">
-                    <option value="">未選択</option><option value="floor">切り捨て</option>
+                    <option value="">未選択</option><option value="floor" selected>切り捨て</option>
                     <option value="nearest">四捨五入</option><option value="ceil">切り上げ</option>
                 </select></label>
-                <p>全行の区分が同じ場合に選択してください。税額は税率ごとにまとめて計算します。</p>
+                <p>応援日報の税区分と端数処理をご確認ください。税額は税率ごとにまとめて計算します。</p>
             </section>
             <section id="bill-total" aria-live="polite"></section>
             <section id="bill-lines" hidden></section></div>`;

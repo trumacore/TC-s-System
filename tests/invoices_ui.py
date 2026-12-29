@@ -342,3 +342,47 @@ class NativeInvoice(BrowserCase):
           return b.getBoundingClientRect().bottom<=1016 && b.scrollWidth<=696;
         }"""))
         paper.close()
+
+    def test_invoice_dates_fit_and_worklog_preserves_open_form(self):
+        p = self.page
+        expect(p.locator("#main .workspace")).to_have_count(0)
+        expect(p.locator("#nav button")).to_have_text(["ホーム", "数量拾い", "材料・費用", "出力", "日報"])
+        p.tap("#nav [data-view=output]")
+        self.log()
+        self.do("close")
+        p.tap("[data-action=invoice-new]")
+        expect(p.locator(".inv-line [name=category]")).to_have_value("normal")
+        expect(p.locator("#invoice-desk [name=rounding]")).to_have_value("floor")
+        for width in [320, 375, 393, 430, 480, 820]:
+            p.set_viewport_size({"width": width, "height": 784})
+            self.assertTrue(p.locator("#invoice-desk").evaluate("""d => {
+                const rect=x=>x.getBoundingClientRect();
+                return d.scrollWidth<=d.clientWidth+1 &&
+                    [...d.querySelectorAll('.wl-pair:has(input[type=date])')].every(pair=>{
+                        const [a,b]=[...pair.querySelectorAll('input,select')].map(rect);
+                        return a.left>=rect(pair).left-1 && b.right<=rect(pair).right+1 &&
+                               (a.right+6<=b.left || a.bottom+6<=b.top);
+                    });
+            }"""), width)
+
+    def test_company_registration_manual_and_daily(self):
+        p = self.page
+        p.tap("#settings")
+        self.party("company")
+        p.fill("#party-company [name=issuer]", "見本施工店")
+        p.fill("#party-company [name=reg]", "T1111111111111")
+        self.party("save-company")
+        p.reload()
+        self.ready()
+        p.tap("#nav [data-view=output]")
+        p.tap("[data-action=invoice-new]")
+        expect(p.locator("#invoice-desk [name=reg]")).to_have_value("T1111111111111")
+        p.fill("#invoice-desk [name=reg]", "T2222222222222")
+        self.inv("close")
+        p.tap("#nav [data-view=home]")
+        self.seed()
+        self.do("review")
+        self.do("invoice")
+        p.tap("[data-bill=create]")
+        expect(p.locator("#invoice-desk [name=reg]")).to_have_value("T1111111111111")
+        expect(p.locator("#invoice-desk [name=rounding]")).to_have_value("floor")
