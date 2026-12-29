@@ -12,7 +12,8 @@ function checkout(t) {
   const dir = mkdtempSync(join(tmpdir(), 'tcs-build-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = path => join(dir, path);
-  for (const path of ['_src', 'tools', 'labs/billing/_source/worklog.js', 'labs/billing/_source/period.js']) cpSync(join(root, path), file(path), { recursive: true });
+  for (const path of ['_src', 'tools', 'labs/billing/_source/worklog.js', 'labs/billing/_source/period.js',
+      'labs/billing/_source/adapter.js', 'labs/billing/_source/invoice.js']) cpSync(join(root, path), file(path), { recursive: true });
   const html = () => readFileSync(file('index.html'));
   const read = path => readFileSync(file('_src/' + path), 'utf8');
   const edit = (path, value) => writeFileSync(file('_src/' + path), value);

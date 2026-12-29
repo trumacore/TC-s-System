@@ -33,8 +33,8 @@ function assemble() {
     if (!modules.includes(name.replaceAll('\\', '/'))) throw new Error('Unlisted module: ' + name);
   }
 
-  // Only pure Worklog and calendar logic. No trial UI, storage or sample data.
-  const shared = ['worklog', 'period'].map(name => 'labs/billing/_source/' + name);
+  // Only shared pure modules. No trial UI, persistence or issued documents.
+  const shared = ['worklog', 'period', 'adapter', 'invoice'].map(name => 'labs/billing/_source/' + name);
   const table = [...modules, ...shared].map(id => {
     const js = read(shared.includes(id) ? '../' + id + '.js' : id);
     if (/<\/script\b/i.test(js)) throw new Error('Inline script closing tag in ' + id);

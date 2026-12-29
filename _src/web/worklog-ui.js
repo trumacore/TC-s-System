@@ -7,7 +7,7 @@ const state=e=>e.omit?"対象外":e.planned?"予定":e.status==="draft"?"下書�
 const monthLabel=m=>m.slice(0,4)+"年"+Number(m.slice(5))+"月";
 const cutoffOptions=[["","未設定"],...Array.from({length:30},(_,i)=>[String(i+1),(i+1)+"日"]),["31","月末"]];
 
-function worklog({store,trial,makeId,escape:h}){
+function worklog({store,trial,makeId,escape:h,showInvoice}){
     const win=document.createElement("dialog");
     win.id="worklog";
     win.setAttribute("aria-label","応援日報");
@@ -193,7 +193,7 @@ function worklog({store,trial,makeId,escape:h}){
             ${choice("client","取引先",clients().map(c=>[c.id,label(c)]),clientId)}
             ${pair(input("month","締め月",closingMonth,'type="month"'),choice("cutoff","今回の締め日",cutoffOptions,cutoff))}
             <div id="wl-summary"></div></section><div id="wl-lines"></div>
-            <p>この端末の応援日報を集計します。請求済みの照合と請求書の発行はまだ行いません。</p>`,note);
+            <p>この端末の応援日報が対象です。請求済みの照合・発行は行いません。</p>`,note);
         summary();
     }
     function summary(){
@@ -213,6 +213,12 @@ function worklog({store,trial,makeId,escape:h}){
             <small>${pending.length?"確認済み分のみ（税別）":"実績の小計（税別）"}</small><strong>${money(subtotal)}</strong>
             <p>集計 ${draft.count-pending.length-excluded.size}件 ／ 要確認 ${pending.length}件 ／ 除外 ${excluded.size}件</p>
             ${draft.issues.map(i=>`<p class="wl-warn">${h(i.message)}</p>`).join("")}`;
+        if(client(clientId).archived)el.insertAdjacentHTML("beforeend",
+            '<p class="wl-warn">請求明細を確認するには設定から取引先を再表示してください。</p>');
+        else if(draft.status==="ready_for_review")el.insertAdjacentHTML("beforeend",
+            button("invoice","請求明細を確認する",'class="primary"'));
+        else if(pending.length)el.insertAdjacentHTML("beforeend",
+            '<p class="wl-warn">要確認の日報を直すと請求明細に進めます。</p>');
         const seen=new Set();
         lines.innerHTML=(pending.length?`<section><h3>要確認</h3>${pending.map(p=>{
             const e=list[p.inputIndex];
@@ -232,6 +238,7 @@ function worklog({store,trial,makeId,escape:h}){
         find(".wl-body").inert=true;
         try{
             saved=await store.save(saved,command);
+            if(!trial)require("./invoice-check.js").notify();
             dirty=false;
             if(command.confirmId){review("別作業として確認しました。");return;}
             const day=command.days[0],previous=clientId;
@@ -286,6 +293,10 @@ function worklog({store,trial,makeId,escape:h}){
             return;
         }
         if(act==="review"){loadReview();return;}
+        if(act==="invoice" && screen==="review"){
+            showInvoice(saved,{clientId,month:closingMonth,cutoff},loadReview);
+            return;
+        }
         if(act==="add"){form(null);return;}
         if(act==="open"){form(entries().find(e=>e.id===b.dataset.id));return;}
         if(act==="distinct"){
@@ -383,7 +394,7 @@ function worklog({store,trial,makeId,escape:h}){
     window.addEventListener("beforeunload",e=>{
         if(win.open && (dirty || busy)){e.preventDefault();e.returnValue="";}
     });
-    async function open(){
+    async function open(startAtReview=false){
         if(win.open)return;
         const today=stamp(new Date());
         month=closingMonth=today.slice(0,7);
@@ -394,7 +405,7 @@ function worklog({store,trial,makeId,escape:h}){
         screen="load";
         layout("応援日報","<p>読み込み中…</p>");
         win.showModal();
-        try{saved=await store.load();calendar();}
+        try{saved=await store.load();startAtReview?review():calendar();}
         catch(err){layout("応援日報","");showError(err);}
         finally{busy=false;}
     }

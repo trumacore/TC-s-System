@@ -191,6 +191,7 @@ function masterUI({store,trial,makeId,escape}){
                     next[next.indexOf(entry)]={...entry,archived:!entry.archived};
                 }else return;
                 book=await store.clients.save(book,next);
+                if(!trial)require("./invoice-check.js").notify();
                 query="";archived=false;list();
             });
             if(done)close();
