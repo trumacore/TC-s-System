@@ -318,7 +318,14 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(act==="open"){
             const entry=entries().find(e=>e.id===b.dataset.id);
             if(entry.closed){
+                find("[data-locked]")?.remove();
                 showError(Error("請求済みです（"+entry.invoiceNo+"）。出力の発行履歴から原本を確認できます。"));
+                const area=find('[role="alert"]');
+                area.insertAdjacentHTML("afterend",`<section data-locked><h3>${entry.workDate}　${h(entry.siteLabel)}</h3>
+                    <b>${h(label(client(entry.clientId)))}　${entry.quantity}人工 × ${money(entry.unitRateYen)}</b>
+                    ${[["住所",entry.address],["作業内容",entry.activity],["使用材料・数量",entry.materials],
+                        ["社内メモ",entry.memo],["交通費の条件",entry.travel?.rule]].filter(([,v])=>v).map(([k,v])=>
+                        `<p>${k}　${h(v)}</p>`).join("")}</section>`);
                 return;
             }
             form(entry);

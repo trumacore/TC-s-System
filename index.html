@@ -261,7 +261,9 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 #invoice-desk .inv-linked{border-top:1px solid var(--line);padding-top:6px}
 #invoice-desk [data-inv=remove],#invoice-desk [data-inv=void]{color:var(--warn)}
 #bill-total [data-bill=create],#wl-summary [data-wl=none]{margin-top:10px}
-@media print{#invoice-desk{display:none!important}}
+/* The invoice prints in its own frame. Never print the underlying project
+   if a host redirects the request to the parent document. */
+@media print{#invoice-desk,body:has(#invoice-desk[open])>*{display:none!important}}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
 <div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.21</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
@@ -4239,7 +4241,10 @@ function invoices({store,escape:h,download,notify}){
             if(voided){
                 layout("取消済み",`<section><b>${h(a.number)}　${money(doc.total)}</b>
                     <p>${h(a.to)}</p><p>取消理由　${h(voided.reason)}</p>
-                    <p>この番号は再利用できません。</p></section>`,button("list","履歴に戻る"));
+                    <p>この番号は再利用できません。</p></section>
+                    <section><h3>取消時の明細</h3>${doc.lines.map(l=>`<div class="inv-linked">
+                    <b>${h(l.name)}</b><small>${l.date}　${l.qty} ${h(l.unit)} × ${money(l.price)}　${money(l.amount)}</small></div>`).join("")}</section>`,
+                    button("list","履歴に戻る"));
                 return;
             }
             paper(doc,"発行済みの請求書",`<section><p role="status">${h(message)}</p>
@@ -4423,7 +4428,18 @@ section{margin-top:16px}
 h2{font-size:1em;color:#214752;margin:0 0 6px}
 .note{white-space:pre-wrap;margin:18px 0 0;border-top:1px solid #bacbd1;padding-top:10px}
 .tax{font-size:.94em}
-@media print{body{padding:0;font-size:10pt}th,td{padding:4px}thead{display:table-header-group}img{max-width:32%}}
+@media print{
+body{padding:0;font-size:10pt}
+header{padding-top:8px}.parties{margin:14px 0}
+.amount{padding:6px 0;margin:10px 0 12px}
+th,td{padding:3px 5px;line-height:1.35}
+thead{display:table-header-group}img{max-width:32%}
+section{display:flex;gap:5%;align-items:start;margin-top:12px}
+.rates{width:54%;order:1}.summary{width:41%;order:2;min-width:0}
+.row{padding:3px 0}
+.note{display:flex;gap:15px;break-inside:avoid;margin-top:10px;padding-top:6px}
+.note h2{width:6em;flex:none;margin:0}
+}
 @media only screen and (max-width:620px){
 body{font-size:14px;padding:16px 12px}
 .parties{display:block}.parties>div{width:100%;margin:12px 0;display:flow-root}
@@ -4456,8 +4472,8 @@ function render(doc){
 <section><div class="summary"><div class="row">${base}小計<b>¥${yen(doc.subtotal)}</b></div>
 <div class="row">${inc?"うち":""}消費税等<b>¥${yen(doc.tax)}</b></div>
 <div class="row grand">税込合計<b>¥${yen(doc.total)}</b></div></div>
-<h2>税率別内訳（円）</h2><table class="tax"><thead><tr><th>適用税率</th><th>${base}金額</th><th>${inc?"うち":""}消費税等</th></tr></thead>
-<tbody>${doc.groups.map(g=>`<tr><td>${g.rate}%${g.rate==="8"?" 軽減":""}</td><td>${yen(g.base)}</td><td>${yen(g.tax)}</td></tr>`).join("")}</tbody></table></section>
+<div class="rates"><h2>税率別内訳（円）</h2><table class="tax"><thead><tr><th>適用税率</th><th>${base}金額</th><th>${inc?"うち":""}消費税等</th></tr></thead>
+<tbody>${doc.groups.map(g=>`<tr><td>${g.rate}%${g.rate==="8"?" 軽減":""}</td><td>${yen(g.base)}</td><td>${yen(g.tax)}</td></tr>`).join("")}</tbody></table></div></section>
 ${block("お支払期限",date(a.due))}${block("お振込先",a.bank)}${block("備考",a.notes)}
 </body></html>`;
 }
@@ -5011,7 +5027,14 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(act==="open"){
             const entry=entries().find(e=>e.id===b.dataset.id);
             if(entry.closed){
+                find("[data-locked]")?.remove();
                 showError(Error("請求済みです（"+entry.invoiceNo+"）。出力の発行履歴から原本を確認できます。"));
+                const area=find('[role="alert"]');
+                area.insertAdjacentHTML("afterend",`<section data-locked><h3>${entry.workDate}　${h(entry.siteLabel)}</h3>
+                    <b>${h(label(client(entry.clientId)))}　${entry.quantity}人工 × ${money(entry.unitRateYen)}</b>
+                    ${[["住所",entry.address],["作業内容",entry.activity],["使用材料・数量",entry.materials],
+                        ["社内メモ",entry.memo],["交通費の条件",entry.travel?.rule]].filter(([,v])=>v).map(([k,v])=>
+                        `<p>${k}　${h(v)}</p>`).join("")}</section>`);
                 return;
             }
             form(entry);

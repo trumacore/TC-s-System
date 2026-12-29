@@ -39,18 +39,20 @@ class NativeInvoice(BrowserCase):
         self.inv("preview", p)
         p.check("#invoice-desk [name=checked]")
 
-    def linked(self):
+    def linked(self, with_stamp=False):
         self.seed()
         self.do("review")
         self.bill()
         self.page.tap("[data-bill=create]")
-        if self.page.locator("#invoice-desk [name=seal]").count():
+        if with_stamp:
             stamp = self.page.locator("#invoice-desk [name=seal]")
+            expect(stamp).to_be_visible()
             expect(stamp).not_to_be_checked()
             stamp.check()
             self.fill_header()
             expect(stamp).not_to_be_checked()
             stamp.check()
+            expect(stamp).to_be_checked()
         else:
             self.fill_header()
         self.inv("preview")
@@ -161,6 +163,7 @@ class NativeInvoice(BrowserCase):
         expect(p.locator("#wl-lines")).to_contain_text("INV-1")
         self.do("open")
         expect(p.locator("#worklog [role=alert]")).to_contain_text("請求済み")
+        expect(p.locator("[data-locked]")).to_contain_text("PRIVATE-MEMO")
         self.do("close")
         p.tap("#nav [data-view=output]")
         p.tap("[data-action=invoice-list]")
@@ -174,6 +177,7 @@ class NativeInvoice(BrowserCase):
         self.assertEqual(self.record()["billed"], [])
         self.inv("original")
         expect(p.locator("[data-inv=save]")).to_have_count(0)
+        expect(p.locator("#invoice-desk")).to_contain_text("ETC（片道）")
         self.inv("close")
         self.output()
         self.bill()
@@ -244,7 +248,7 @@ class NativeInvoice(BrowserCase):
         p.tap("#settings")
         seal = self.company()
         p.tap("#nav [data-view=home]")
-        self.linked()
+        self.linked(with_stamp=True)
         self.issue_invoice()
         html = self.file()
         self.assertIn(seal, html)
@@ -266,3 +270,75 @@ class NativeInvoice(BrowserCase):
         self.output()
         expect(self.page.locator("#wl-summary")).to_contain_text("集計 0件")
         expect(self.page.locator("#wl-lines")).to_contain_text("請求済")
+
+    def test_month_close_travel_lock_and_next_period(self):
+        self.log()
+        self.form()
+        p = self.page
+        p.locator("#wl-form summary").last.tap()
+        p.select_option("#wl-form [name=toll]", "one")
+        p.fill("#wl-form [name=tollYen]", "880")
+        p.fill("#wl-form [name=rule]", "片道")
+        p.check("#wl-form [name=verified]")
+        self.save()
+        self.do("batch")
+        for day in ["19", "21"]:
+            p.tap(f'[data-date="2026-12-{day}"]')
+        self.do("add")
+        self.save()
+        self.do("review")
+        p.fill("#worklog [name=month]", "2026-12")
+        expect(p.locator("#wl-summary")).to_contain_text("¥36,880")
+        expect(p.locator("#wl-summary")).to_contain_text("未確認です（1件）")
+        self.do("none")
+        expect(p.locator("#worklog [role=status]")).to_contain_text("交通費なし")
+        self.do("invoice")
+        p.select_option("#bill-review [name=category]", "normal")
+        p.select_option("#bill-review [name=rounding]", "floor")
+        p.tap("[data-bill=create]")
+        self.fill_header()
+        self.inv("preview")
+        p.check("#invoice-desk [name=checked]")
+        self.issue_invoice()
+        html = self.file()
+        self.assertIn("40,568", html)
+        self.assertNotIn("2026/12/21</td>", html)
+        self.inv("close")
+        expect(p.locator("#wl-summary")).to_contain_text("集計 0件")
+        p.fill("#worklog [name=month]", "2027-01")
+        expect(p.locator("#wl-summary")).to_contain_text("¥18,000")
+        expect(p.locator("#wl-summary")).to_contain_text("未確認です（1件）")
+
+    def test_sixteen_short_lines_and_payment_details_fit_printable_a4(self):
+        p = self.page
+        self.manual()
+        self.inv("edit")
+        p.fill("#invoice-desk [name=bank]", "見本金庫　架空支店")
+        p.fill("#invoice-desk [name=notes]", "作業分")
+        p.fill("#invoice-desk [name=issued]", "2026-12-23")
+        p.fill("#invoice-desk [name=due]", "2027-01-20")
+        p.evaluate("""async () => {
+          for(let i=2;i<=16;i++){
+            document.querySelector("[data-inv=add]").click();
+            await Promise.resolve();
+            const row=document.querySelector(".inv-line:last-child");
+            for(const [k,v] of Object.entries({date:"2026-12-"+String(i).padStart(2,"0"),
+                                                name:"人工"+i,price:"18000",unit:"人工"})){
+              row.querySelector("[name="+k+"]").value=v;
+            }
+          }
+        }""")
+        self.inv("preview")
+        p.check("#invoice-desk [name=checked]")
+        self.issue_invoice()
+        paper = p.context.new_page()
+        paper.set_content(self.file())
+        paper.set_viewport_size({"width": 695, "height": 1016})
+        paper.emulate_media(media="print")
+        expect(paper.locator(".items tbody tr")).to_have_count(16)
+        expect(paper.locator("body")).to_contain_text("2027/01/20")
+        self.assertTrue(paper.locator("body").evaluate("""async b=>{
+          await document.fonts.ready;
+          return b.getBoundingClientRect().bottom<=1016 && b.scrollWidth<=696;
+        }"""))
+        paper.close()

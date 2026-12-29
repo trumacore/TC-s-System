@@ -260,4 +260,6 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 #invoice-desk .inv-linked{border-top:1px solid var(--line);padding-top:6px}
 #invoice-desk [data-inv=remove],#invoice-desk [data-inv=void]{color:var(--warn)}
 #bill-total [data-bill=create],#wl-summary [data-wl=none]{margin-top:10px}
-@media print{#invoice-desk{display:none!important}}
+/* The invoice prints in its own frame. Never print the underlying project
+   if a host redirects the request to the parent document. */
+@media print{#invoice-desk,body:has(#invoice-desk[open])>*{display:none!important}}

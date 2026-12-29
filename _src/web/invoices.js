@@ -157,7 +157,10 @@ function invoices({store,escape:h,download,notify}){
             if(voided){
                 layout("取消済み",`<section><b>${h(a.number)}　${money(doc.total)}</b>
                     <p>${h(a.to)}</p><p>取消理由　${h(voided.reason)}</p>
-                    <p>この番号は再利用できません。</p></section>`,button("list","履歴に戻る"));
+                    <p>この番号は再利用できません。</p></section>
+                    <section><h3>取消時の明細</h3>${doc.lines.map(l=>`<div class="inv-linked">
+                    <b>${h(l.name)}</b><small>${l.date}　${l.qty} ${h(l.unit)} × ${money(l.price)}　${money(l.amount)}</small></div>`).join("")}</section>`,
+                    button("list","履歴に戻る"));
                 return;
             }
             paper(doc,"発行済みの請求書",`<section><p role="status">${h(message)}</p>

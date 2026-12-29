@@ -45,7 +45,18 @@ section{margin-top:16px}
 h2{font-size:1em;color:#214752;margin:0 0 6px}
 .note{white-space:pre-wrap;margin:18px 0 0;border-top:1px solid #bacbd1;padding-top:10px}
 .tax{font-size:.94em}
-@media print{body{padding:0;font-size:10pt}th,td{padding:4px}thead{display:table-header-group}img{max-width:32%}}
+@media print{
+body{padding:0;font-size:10pt}
+header{padding-top:8px}.parties{margin:14px 0}
+.amount{padding:6px 0;margin:10px 0 12px}
+th,td{padding:3px 5px;line-height:1.35}
+thead{display:table-header-group}img{max-width:32%}
+section{display:flex;gap:5%;align-items:start;margin-top:12px}
+.rates{width:54%;order:1}.summary{width:41%;order:2;min-width:0}
+.row{padding:3px 0}
+.note{display:flex;gap:15px;break-inside:avoid;margin-top:10px;padding-top:6px}
+.note h2{width:6em;flex:none;margin:0}
+}
 @media only screen and (max-width:620px){
 body{font-size:14px;padding:16px 12px}
 .parties{display:block}.parties>div{width:100%;margin:12px 0;display:flow-root}
@@ -78,8 +89,8 @@ function render(doc){
 <section><div class="summary"><div class="row">${base}小計<b>¥${yen(doc.subtotal)}</b></div>
 <div class="row">${inc?"うち":""}消費税等<b>¥${yen(doc.tax)}</b></div>
 <div class="row grand">税込合計<b>¥${yen(doc.total)}</b></div></div>
-<h2>税率別内訳（円）</h2><table class="tax"><thead><tr><th>適用税率</th><th>${base}金額</th><th>${inc?"うち":""}消費税等</th></tr></thead>
-<tbody>${doc.groups.map(g=>`<tr><td>${g.rate}%${g.rate==="8"?" 軽減":""}</td><td>${yen(g.base)}</td><td>${yen(g.tax)}</td></tr>`).join("")}</tbody></table></section>
+<div class="rates"><h2>税率別内訳（円）</h2><table class="tax"><thead><tr><th>適用税率</th><th>${base}金額</th><th>${inc?"うち":""}消費税等</th></tr></thead>
+<tbody>${doc.groups.map(g=>`<tr><td>${g.rate}%${g.rate==="8"?" 軽減":""}</td><td>${yen(g.base)}</td><td>${yen(g.tax)}</td></tr>`).join("")}</tbody></table></div></section>
 ${block("お支払期限",date(a.due))}${block("お振込先",a.bank)}${block("備考",a.notes)}
 </body></html>`;
 }
