@@ -17,7 +17,7 @@ function source(snapshot,filter){
     const range=days.period.suggest(cutoff,month);
     if(!client || client.archived)throw Error("取引先を確認してください。非表示の取引先は設定から再表示できます。");
     if(!range)throw Error("締め月と締め日を確認してください。");
-    const review=days.engine.review(record.entries,{clientId,...range});
+    const review=days.engine.review(days.forReview(record),{clientId,...range});
     if(review.status!=="ready_for_review" || review.issues.length || !review.lines.length)
         throw Error("要確認の日報を解消し、対象の実績を確認してください。");
     return {client,review,range};
@@ -29,6 +29,8 @@ function prepare(prior,current,filter){
     if(canonical(prior)!==canonical(current))throw Error(changed);
     const {client,range,review}=source(current,filter);
     return {recipient:recipient(client),range,excluded:review.excluded.length,
+        unverified:days.unverified(current.record,review.lines).map(e=>e.workDate),
+        closed:review.excluded.filter(e=>e.reason==="closed").length,
         lines:adapter.rows(review),subtotal:review.candidateSubtotalYen};
 }
 

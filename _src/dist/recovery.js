@@ -110,6 +110,7 @@ function session(){
     async function restore(before,incoming){
         const expected=canonical(backup.validate(before));
         const next=backup.validate(structuredClone(incoming));
+        backup.protect(before.documents,next.documents);
         next.workspace.generation=before.workspace.generation+1;
         validateWorkspace(next.workspace);
         await backup.checkImages(next);

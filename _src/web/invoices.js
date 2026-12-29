@@ -1,0 +1,293 @@
+"use strict";
+const ledger=require("../dist/invoices.js");
+const review=require("../dist/invoice-check.js");
+const {canonical}=require("../dist/storage-validation.js");
+const {recipient}=require("../dist/parties.js");
+const {render}=require("./invoice-html.js");
+const money=n=>"¥"+BigInt(n).toLocaleString("ja-JP");
+const button=(key,title,attr="")=>`<button type="button" data-inv="${key}" ${attr}>${title}</button>`;
+const pair=(a,b)=>`<div class="wl-pair">${a}${b}</div>`;
+const primary='class="primary"';
+const today=()=>{
+    const d=new Date();
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+};
+function nextNumber(rows){
+    const prefix="INV-"+today().replaceAll("-","")+"-";
+    const used=new Set(rows.map(i=>i.doc.header.number.toUpperCase()));
+    for(let i=1;;i++){
+        const n=prefix+String(i).padStart(2,"0");
+        if(!used.has(n))return n;
+    }
+}
+function invoices({store,escape:h,download,notify}){
+    const field=(k,label,v,max,attr="")=>`<label>${label}<input name="${k}" value="${h(v)}" maxlength="${max}" ${attr}></label>`;
+    const area=(k,label,v,max,attr="")=>`<label>${label}<textarea name="${k}" maxlength="${max}" rows="3" ${attr}>${h(v)}</textarea></label>`;
+    const select=(k,label,v,options)=>`<label>${label}<select name="${k}">${options.map(([value,name])=>
+        `<option value="${h(value)}"${value===v?" selected":""}>${h(name)}</option>`).join("")}</select></label>`;
+    const tick=(k,label,on=false)=>`<label class="wl-check"><input type="checkbox" name="${k}" ${on?"checked":""}>${label}</label>`;
+    const date=(k,label,v)=>field(k,label,v,10,'type="date"');
+    const line=(v={date:"",qty:"1",unit:"",name:"",price:"",category:"normal"})=>
+        `<section class="inv-line">${pair(date("date","取引日",v.date),
+            select("category","税率",v.category,[["normal","標準 10%"],["reduced","軽減 8%"]]))}
+        ${field("name","品目",v.name,160)}
+        ${pair(field("qty","数量",v.qty,10,'inputmode="decimal"'),field("unit","単位（任意）",v.unit,12))}
+        ${pair(field("price","単価（円）",v.price,12,'inputmode="numeric"'),button("remove","この行を削除"))}</section>`;
+
+    async function open({history=false,prior,filter=null,rounding="",onClose}={}){
+        if(document.getElementById("invoice-desk"))return;
+        const win=document.createElement("dialog");
+        win.id="invoice-desk";
+        win.setAttribute("aria-labelledby","inv-title");
+        document.body.append(win);
+        const $=s=>win.querySelector(s);
+        const name=(k,el=win)=>el.querySelector('[name="'+k+'"]');
+        const value=(k,el)=>name(k,el).value.trim();
+        let state,rows,linked=null,dirty=false,busy=true,input,preview,selected,previous;
+        const before=e=>{if(busy || dirty){e.preventDefault();e.returnValue="";}};
+        function leave(){
+            if(busy || dirty && !confirm("未発行の入力を破棄して閉じますか？"))return;
+            window.removeEventListener("beforeunload",before);
+            win.close();
+            win.remove();
+            onClose?.();
+        }
+        function layout(title,body,actions=""){
+            win.innerHTML=`<div class="wl-head"><h2 id="inv-title">${title}</h2>${button("close","閉じる")}</div>
+                <div class="wl-body"><p role="alert" hidden></p>${body}</div>${actions?`<div class="inv-foot">${actions}</div>`:""}`;
+            $(".wl-body").scrollTop=0;
+        }
+        function warn(err){
+            const alert=$("[role=alert]");
+            alert.hidden=false;
+            alert.textContent=err.message||"保存状態を確認できません。履歴から開き直してください。";
+            $(".wl-body").scrollTop=0;
+        }
+        function install(s){
+            state=s;
+            rows=ledger.history(state.ledger);
+        }
+        function list(){
+            layout("発行履歴",`<section>${rows.map(({doc,voided},i)=>button("original",
+                `<span>${h(doc.header.to.split("\n")[0])}<small>${doc.header.issued}　${h(doc.header.number)}</small></span>
+                <b>${voided?"取消済み":money(doc.total)} ›</b>`,`class="wl-row" data-index="${i}"`)).join("")||
+                "<p>発行した請求書はありません。</p>"}</section>
+                <p>発行済みの原本はここから再出力できます。端末のデータを失う前に、設定から一括バックアップを保存してください。</p>`);
+        }
+        function editor(){
+            const a=input.header;
+            const clients=state.snapshot.book?.clients.filter(c=>!c.archived)||[];
+            const hasSeal=!!state.profile?.seal;
+            const choices=clients.map(c=>[c.id,(c.label?c.label+" · ":"")+c.formal]);
+            previous=rows.find(i=>!i.voided && i.doc.header.issuer===a.issuer)?.doc.header;
+            layout(filter?"日報から請求書":"新規請求書",`
+                <section><h3>請求先</h3>
+                ${!filter && clients.length?select("client","取引先から入力","",[["","手入力"],...choices]):""}
+                ${area("to","宛先・敬称",a.to,240,filter?"readonly":"")}
+                ${field("number","請求番号",a.number,40,'autocapitalize="off"')}
+                ${pair(date("issued","発行日",a.issued),date("due","支払期限（任意）",a.due))}</section>
+                <section><h3>発行者</h3>
+                ${area("issuer","自社名・住所・連絡先",a.issuer,500)}
+                ${hasSeal?tick("seal","この請求書に押印する（HTMLに画像を含める）",!!a.seal):""}
+                ${select("mode","書式",a.mode,[["qualified","適格請求書用（登録番号あり）"],["ordinary","通常の請求書（登録番号なし）"]])}
+                ${field("reg","登録番号（T＋数字13桁）",a.reg,14,'autocapitalize="characters" placeholder="T"')}
+                ${area("bank","振込先（任意）",a.bank,500)}
+                ${previous?button("reuse","前回の登録番号・振込先を使う"):""}
+                <small>登録状況の照会は行いません。自社名と番号をご確認ください。</small></section>
+                <section><h3>明細</h3>
+                ${filter?`<small>${linked.range.start} 〜 ${linked.range.end} ／ 税別</small>
+                    ${linked.lines.map(l=>`<div class="inv-linked"><b>${h(l.name)}</b>
+                    <small>${l.date}　${l.qty} ${h(l.unit)} × ${money(l.price)}　${money(l.amount)}</small></div>`).join("")}
+                    <p>日報の訂正は締め確認から行います。追加分は下で手入力できます。</p>`:
+                    select("basis","単価の税区分",a.basis,[["","選んでください"],["out","税別"],["in","税込"]])}
+                ${select("rounding","消費税の端数処理",a.rounding,[["","選んでください"],["floor","切り捨て"],["nearest","四捨五入"],["ceil","切り上げ"]])}
+                <small>数量 × 単価は整数円で入力してください。税額は税率ごとに計算します。</small></section>
+                <div id="inv-lines">${input.extra.map(line).join("")}</div>
+                ${button("add","＋ 明細を追加")}
+                <section>${area("notes","備考（任意）",a.notes,2000)}</section>
+                <p>未発行の入力はこの画面だけに残ります。手入力分は日報と照合されません。重複にご注意ください。</p>`,
+                pair('<output id="inv-sum"></output>',button("preview","発行前に確認",primary)));
+            update();
+        }
+        function read(){
+            const header={};
+            for(const k of ["number","issued","due","issuer","to","mode","reg","bank","notes","rounding"])header[k]=value(k);
+            if(header.mode==="ordinary")header.reg="";
+            else header.reg=header.reg.toUpperCase();
+            header.seal=name("seal")?.checked?state.profile.seal:"";
+            header.basis=filter?"out":value("basis");
+            const extra=[...win.querySelectorAll(".inv-line")].map(el=>Object.fromEntries(
+                ["date","name","qty","unit","price","category"].map(k=>[k,value(k,el)])));
+            return {header,filter,extra};
+        }
+        function update(){
+            name("reg").parentElement.hidden=value("mode")==="ordinary";
+            const sum=$("#inv-sum");
+            try{
+                const {header,extra}=read();
+                const totals=ledger.amounts(header,extra,linked?.lines||[]);
+                sum.textContent="税込 "+money(totals.total);
+            }catch{sum.textContent="入力中";}
+        }
+        function paper(doc,title,body,actions){
+            layout(title,`${body}<iframe title="請求書" sandbox="allow-same-origin allow-modals"></iframe>`,actions);
+            $("iframe").srcdoc=render(doc);
+        }
+        function reviewInput(){
+            input=read();
+            preview=ledger.compose(state.snapshot,input);
+            const a=preview.header;
+            if(rows.some(i=>i.doc.header.number.toUpperCase()===a.number.toUpperCase()))
+                throw Error("この請求番号は使用済みです。別の番号を入力してください。");
+            const lineKey=l=>[l.date,l.qty,l.price].join("/");
+            const charges=new Set(preview.lines.map(lineKey));
+            const repeat=rows.find(({doc,voided})=>!voided && doc.header.to===a.to &&
+                doc.lines.some(l=>charges.has(lineKey(l))));
+            paper(preview,"発行前の確認",`<section><small>${h(a.number)} ／ ${preview.lines.length}明細</small>
+                <strong>税込 ${money(preview.total)}</strong>
+                ${repeat?`<p class="wl-warn">同じ宛先・取引日・数量・単価を含む原本（${h(repeat.doc.header.number)}）があります。</p>
+                ${tick("separate","別の請求であることを確認した")}`:""}
+                ${tick("checked","宛先・取引日・税率・金額・重複の有無を確認した")}</section>`,
+                pair(button("edit","編集に戻る"),button("issue","発行を確定",primary)));
+        }
+        function original(item,message=""){
+            selected=item;
+            const {doc,voided}=item;
+            const a=doc.header;
+            if(voided){
+                layout("取消済み",`<section><b>${h(a.number)}　${money(doc.total)}</b>
+                    <p>${h(a.to)}</p><p>取消理由　${h(voided.reason)}</p>
+                    <p>この番号は再利用できません。</p></section>`,button("list","履歴に戻る"));
+                return;
+            }
+            paper(doc,"発行済みの請求書",`<section><p role="status">${h(message)}</p>
+                <b>${h(a.number)}　${money(doc.total)}</b>
+                ${pair(button("save","HTMLを保存"),button("share","ファイルを共有"))}
+                ${button("print","印刷・PDF保存",primary)}
+                <small>印刷画面でPDFを保存できます。開けない場合は保存したHTMLを開いて印刷してください。</small>
+                <details><summary>この発行を取り消す</summary>
+                ${area("reason","取消理由", "",300)}
+                <p>番号と原本は履歴に残ります。関連する日報は再び請求対象になります。送付先への通知は行いません。</p>
+                ${button("void","理由を記録して取り消す")}</details></section>`,button("list","発行履歴へ"));
+        }
+        async function exportFile(act){
+            const latest=await store.load();
+            if(canonical(latest.ledger)!==canonical(state.ledger))throw Error(ledger.stale);
+            const doc=selected.doc;
+            const fileName="invoice-"+doc.header.number+".html";
+            if(act==="print"){
+                const frame=$("iframe");
+                if(frame.contentDocument?.readyState!=="complete" || !frame.contentDocument.querySelector("table"))
+                    throw Error("読み込みが終わってから、もう一度お試しください。");
+                frame.contentWindow.print();
+                return;
+            }
+            const type="text/html;charset=utf-8",html=render(doc);
+            if(act==="save"){download(html,fileName,type);return;}
+            const files=[new File([html],"tc-"+fileName,{type:"text/html"})];
+            if(!navigator.share || !navigator.canShare?.({files}))
+                throw Error("ファイル共有に対応していません。「HTMLを保存」をお使いください。");
+            try{await navigator.share({files});}
+            catch(err){if(err.name!=="AbortError")throw Error("共有画面を開けません。「HTMLを保存」をお使いください。");}
+        }
+        async function act(key,b){
+            if(key==="add"){
+                const lines=$("#inv-lines");
+                lines.insertAdjacentHTML("beforeend",line());
+                dirty=true;
+                lines.lastElementChild.scrollIntoView({block:"center"});
+                update();
+            }else if(key==="remove"){
+                const el=b.closest(".inv-line");
+                if(value("name",el) && !confirm("この行を削除しますか？"))return;
+                el.remove();
+                dirty=true;
+                update();
+            }else if(key==="reuse"){
+                if(value("issuer")!==previous.issuer)throw Error("前回の発行者と異なります。振込先と登録番号を手入力してください。");
+                if((value("bank") || value("reg")) && !confirm("振込先と登録番号を前回の内容に置き換えますか？"))return;
+                name("reg").value=previous.reg;
+                name("bank").value=previous.bank;
+                name("mode").value=previous.mode;
+                dirty=true;
+                update();
+            }else if(key==="preview")reviewInput();
+            else if(key==="edit")editor();
+            else if(key==="issue"){
+                if(!name("checked").checked || name("separate") && !name("separate").checked)
+                    throw Error("確認欄にチェックを入れてください。");
+                if(!confirm(humanConfirm(preview)))return;
+                install(await store.issue(state,input,preview));
+                dirty=false;
+                notify();
+                original(rows[0],"この端末に原本を保存しました。ファイル保存・送付は別途行ってください。");
+            }else if(key==="list"){
+                install(await store.load());
+                list();
+            }else if(key==="original"){
+                const item=rows[Number(b.dataset.index)];
+                const latest=await store.load();
+                if(canonical(latest.ledger)!==canonical(state.ledger))throw Error(ledger.stale);
+                original(item);
+            }else if(key==="void"){
+                const reason=value("reason");
+                if(!reason)throw Error("取消理由を入力してください。");
+                if(!confirm("請求番号 "+selected.doc.header.number+" を取り消しますか？"))return;
+                install(await store.cancel(state,selected.doc.header.number,reason));
+                notify();
+                list();
+            }else if(["print","save","share"].includes(key))await exportFile(key);
+        }
+        win.addEventListener("cancel",e=>{e.preventDefault();leave();});
+        win.addEventListener("click",async e=>{
+            e.stopPropagation();
+            const b=e.target.closest("[data-inv]");
+            if(!b || busy)return;
+            if(b.dataset.inv==="close"){leave();return;}
+            busy=true;
+            try{await act(b.dataset.inv,b);}
+            catch(err){warn(err);}
+            finally{busy=false;}
+        });
+        for(const event of ["input","change"])win.addEventListener(event,e=>{
+            e.stopPropagation();
+            if(!$("#inv-lines"))return;
+            dirty=true;
+            if(e.target.name==="issuer" && name("seal")?.checked){
+                name("seal").checked=false;
+                warn(Error("自社情報を変更したため印影を外しました。"));
+            }
+            if(event==="change" && e.target.name==="seal" && name("seal").checked &&
+                value("issuer")!==state.profile.issuer.trim() &&
+                !confirm("登録した自社情報と異なります。この請求書に押印しますか？"))name("seal").checked=false;
+            if(e.target.name==="client" && value("client")){
+                name("to").value=recipient(state.snapshot.book.clients.find(c=>c.id===value("client")));
+            }
+            update();
+        });
+        layout("請求書","読み込み中…");
+        win.showModal();
+        window.addEventListener("beforeunload",before);
+        try{
+            install(await store.load());
+            if(history){list();return;}
+            if(filter){
+                linked=review.calculate(prior,state.snapshot,filter,"normal",rounding);
+                if(linked.unverified.length)throw Error("交通費を確認してください。");
+            }
+            const a=state.profile;
+            input={filter,extra:filter?[]:[{date:"",name:"",qty:"1",unit:"",price:"",category:"normal"}],
+                header:{number:nextNumber(rows),to:linked?.recipient||"",issuer:a?.issuer||"",
+                    issued:today(),due:"",mode:"qualified",reg:"",seal:"",bank:"",notes:"",
+                    basis:filter?"out":"",rounding}};
+            editor();
+        }catch(err){layout("請求書","");warn(err);}
+        finally{busy=false;}
+    }
+    return {open};
+}
+function humanConfirm(doc){
+    return doc.header.number+"　"+money(doc.total)+"\n"+doc.header.to+
+        "\nこの端末で発行し、原本を固定しますか？"+(doc.filter?"\n請求済みの日報は取り消すまで編集できません。":"");
+}
+module.exports={invoices};

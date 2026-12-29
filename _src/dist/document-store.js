@@ -2,6 +2,7 @@
 // Document records have their own lifetime. Opening this database never opens,
 // upgrades or writes the project workspace. No storage fallback on failure.
 const {canonical} = require("./storage-validation.js");
+const invoices = require("./invoices.js");
 const days = require("./days.js");
 const parties = require("./parties.js");
 const conflict = "別の画面で書類が更新されています。保存済みの一覧から開き直してください。";
@@ -132,16 +133,48 @@ function documents(codec, trial, session) {
         "別の画面で初期値が変わりました。自社情報を開き直してください。");
     const clients=settings(parties.id,parties.validate,parties.prepare,
         "別の画面で取引先が変わりました。取引先を開き直してください。");
-    // Read only these two keys, in order, inside one restore-aware transaction.
-    // A client created with a day and all dates in a batch commit together.
-    function withDays(mode,run){
-        if(memory)return structuredClone(run(days.snapshot(structuredClone(memory.get(parties.id)),
-            structuredClone(memory.get(days.id))),{put:row=>memory.set(row.id,row)}));
+    // Read the directory, worklog and ledger in the same restore-aware
+    // transaction. The final request runs after all preceding reads.
+    function withDays(mode,run,includeProfile=false){
+        function apply(store,book,record,row,profile){
+            const snapshot=days.snapshot(book,record);
+            return run(snapshot,store,invoices.validate(row,snapshot),
+                profile===undefined?null:codec.validateDefaults(profile));
+        }
+        if(memory)return structuredClone(apply({put:r=>memory.set(r.id,r)},structuredClone(memory.get(parties.id)),
+            structuredClone(memory.get(days.id)),structuredClone(memory.get(invoices.id)),
+            includeProfile?structuredClone(memory.get(codec.defaultsId)):undefined));
         return transaction(mode,(store,read)=>{
-            const book=store.get(parties.id);
-            read(store.get(days.id),record=>run(days.snapshot(book.result,record),store));
+            const book=store.get(parties.id),log=store.get(days.id);
+            const profile=includeProfile?store.get(codec.defaultsId):null;
+            read(store.get(invoices.id),row=>apply(store,book.result,log.result,row,profile?.result));
         });
     }
+    function loadInvoices(){
+        return withDays("readonly",(snapshot,store,ledger,profile)=>({snapshot,ledger,profile}),true);
+    }
+    function commitInvoice(prior,change){
+        if(memory)throw Error("試用中は請求書を発行できません。");
+        const expected=canonical(prior);
+        return withDays("readwrite",(snapshot,store,ledger,profile)=>{
+            if(expected!==canonical({snapshot,ledger,profile}))throw Error(invoices.stale);
+            const next=change(snapshot,ledger,new Date().toISOString());
+            store.put(next.ledger);
+            if(next.record!==snapshot.record)store.put(next.record);
+            return {snapshot:{book:snapshot.book,record:next.record},ledger:next.ledger,profile};
+        },true);
+    }
+    const billing={
+        async load(){return loadInvoices();},
+        async issue(prior,input,preview){
+            const [value,shown]=structuredClone([input,preview]);
+            if(value.header.seal && value.header.seal!==prior.profile?.seal)throw Error(invoices.stale);
+            return commitInvoice(prior,(s,l,at)=>invoices.issue(s,l,value,shown,at));
+        },
+        async cancel(prior,number,reason){
+            return commitInvoice(prior,(s,l,at)=>invoices.cancel(s,l,number,reason,at));
+        }
+    };
     const worklog={
         async load(){return withDays("readonly",current=>current);},
         async save(prior,command){
@@ -156,7 +189,7 @@ function documents(codec, trial, session) {
             });
         }
     };
-    return {list,current,save,readDefaults:profile.load,saveDefaults:profile.save,clients,worklog};
+    return {list,current,save,readDefaults:profile.load,saveDefaults:profile.save,clients,worklog,billing};
 }
 exports.documents = documents;
 exports.createTable = createTable;

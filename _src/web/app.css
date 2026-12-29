@@ -232,8 +232,8 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 @media(max-width:360px){.wl-body section{padding:9px}.wl-grid{gap:2px}.wl-grid small{font-size:10px}.wl-body button{font-size:14px}}
 
 .bill-entry button,#wl-summary [data-wl=invoice]{display:block;width:100%;margin-top:12px;text-align:center}
-#bill-review{width:min(100%,680px);max-width:none;height:100vh;height:100dvh;max-height:none;margin:auto;padding:0;border:none;color:var(--ink);background:var(--bg);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
-#bill-review::backdrop{background:var(--bg)}
+#invoice-desk,#bill-review{width:min(100%,680px);max-width:none;height:100vh;height:100dvh;max-height:none;margin:auto;padding:0;border:none;color:var(--ink);background:var(--bg);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#invoice-desk::backdrop,#bill-review::backdrop{background:var(--bg)}
 #bill-review .wl-head{gap:8px}
 #bill-review .wl-head button{flex-shrink:0}
 #bill-review #bill-client h3{white-space:pre-wrap}
@@ -242,3 +242,22 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 #bill-review .bill-line span{color:var(--muted)}
 #bill-review #bill-total:empty{display:none}
 @media print{#worklog,#bill-review{display:none!important}}
+
+#invoice-desk[open]{display:flex;flex-direction:column}
+#invoice-desk [hidden]{display:none}
+#invoice-desk .wl-head,#invoice-desk .inv-foot{flex:none}
+#invoice-desk .wl-body{overflow-y:auto;overscroll-behavior:contain;align-content:start;flex:1;padding-bottom:18px}
+#invoice-desk .wl-body:has(iframe){grid-template-rows:auto 1fr}
+#invoice-desk .wl-body:has(iframe) section{gap:6px}
+#invoice-desk textarea{width:100%;max-width:100%;min-width:0;resize:vertical;font:inherit;font-size:16px;background:#111418;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:10px}
+#invoice-desk iframe{display:block;width:100%;height:100%;min-height:62dvh;border:0;background:white;border-radius:6px}
+.inv-foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+.inv-foot button,#bill-total [data-bill=create]{width:100%;text-align:center;padding:8px 5px}
+#inv-sum{align-self:center;color:var(--result);font-size:17px;font-weight:650}
+#inv-lines{display:grid;gap:10px}
+#inv-lines:empty{display:none}
+#inv-lines .wl-pair{align-items:end}
+#invoice-desk .inv-linked{border-top:1px solid var(--line);padding-top:6px}
+#invoice-desk [data-inv=remove],#invoice-desk [data-inv=void]{color:var(--warn)}
+#bill-total [data-bill=create],#wl-summary [data-wl=none]{margin-top:10px}
+@media print{#invoice-desk{display:none!important}}

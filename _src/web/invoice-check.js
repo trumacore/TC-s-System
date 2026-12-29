@@ -15,11 +15,12 @@ function notify(){
 }
 const money=v=>"¥"+BigInt(v).toLocaleString("ja-JP");
 
-function invoiceCheck({store,trial,escape:h}){
+function invoiceCheck({store,trial,escape:h,start}){
     function entry(){
-        return `<section class="panel bill-entry"><h2>請求明細</h2>
+        return `<section class="panel bill-entry"><h2>請求書</h2>
+            ${trial?"":'<div class="wl-pair"><button type="button" class="primary" data-action="invoice-new">新規請求書</button><button type="button" data-action="invoice-list">発行履歴</button></div>'}
             <button type="button" data-action="invoice-review">日報から確認する</button>
-            <p class="note">取引先と締め月を選んで金額を確認します。発行はできません。</p></section>`;
+            <p class="note">${trial?"試用中は明細確認まで利用できます。":"手入力と日報からの発行に対応します。履歴はこの端末に保存されます。"}</p></section>`;
     }
     function open(prior,filter,returnToClosing){
         if(document.getElementById("bill-review"))return;
@@ -29,7 +30,7 @@ function invoiceCheck({store,trial,escape:h}){
         dialog.innerHTML=`<div class="wl-head"><h2 id="bill-title">請求明細の確認</h2>
             <button type="button" data-bill="back">締めに戻る</button></div>
             <div class="wl-body">
-            <p class="wl-warn">確認用です。請求書の発行・保存・請求済みの登録は行いません。</p>
+            <p class="wl-warn">この画面ではまだ発行されません。取引日と交通費もご確認ください。</p>
             <div role="alert" hidden></div>
             <section id="bill-client" hidden></section>
             <section id="bill-choice" hidden>
@@ -79,7 +80,7 @@ function invoiceCheck({store,trial,escape:h}){
                 const info=complete?invoice.calculate(prior,latest,filter,category.value,rounding.value):
                     invoice.prepare(prior,latest,filter);
                 client.innerHTML=`<h3>${h(info.recipient)}</h3><p>${info.range.start} 〜 ${info.range.end}</p>
-                    <p>${info.lines.length} 明細　予定・対象外 ${info.excluded} 件</p>`;
+                    <p>${info.lines.length} 明細　予定・対象外 ${info.excluded-info.closed} 件 ／ 請求済み ${info.closed} 件</p>`;
                 total.innerHTML=`<div>税別小計 <b>${money(info.subtotal)}</b></div>`+
                     (complete?`<div>消費税（10%） <b>${money(info.tax)}</b></div>
                         <div>税込合計 <strong>${money(info.total)}</strong></div>`:
@@ -89,6 +90,10 @@ function invoiceCheck({store,trial,escape:h}){
                     <div><span>${row.qty} ${h(row.unit)} × ${money(row.price)}</span>
                     ${complete?`<b>${money(row.amount)}</b>`:""}</div></div>`).join("")+
                     "<p>日付や数量、単価を直すには締め確認で該当の日報を開いてください。</p>";
+                if(info.unverified.length)total.insertAdjacentHTML("beforeend",
+                    `<p class="wl-warn">交通費未確認のため発行できません。締めに戻って確認してください。<br>${info.unverified.join("、")}</p>`);
+                else if(complete && !trial)total.insertAdjacentHTML("beforeend",
+                    '<button type="button" class="primary" data-bill="create">請求書を作成</button>');
                 client.hidden=details.hidden=choice.hidden=false;
             }catch(err){
                 if(turn!==token || !dialog.open)return;
@@ -102,6 +107,10 @@ function invoiceCheck({store,trial,escape:h}){
         dialog.addEventListener("click",e=>{
             e.stopPropagation();
             if(e.target.closest("[data-bill=back]"))close();
+            if(e.target.closest("[data-bill=create]") && !invalid && !trial){
+                close();
+                start({prior,filter,rounding:rounding.value,onClose:returnToClosing});
+            }
         });
         dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
         dialog.addEventListener("change",e=>{e.stopPropagation();check();});
