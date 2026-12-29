@@ -2,6 +2,7 @@
 // File encryption and document validation are independent of IndexedDB.
 const {validateWorkspace,canonical}=require("./storage-validation.js");
 const estimate=require("./estimate.js");
+const invoices=require("./invoices.js");
 const days=require("./days.js");
 const parties=require("./parties.js");
 const format="tcs-workspace-and-output";
@@ -25,7 +26,7 @@ function validate(data){
         ids.add(row.id);
         if(row.id===estimate.defaultsId)estimate.validateDefaults(row);
         else if(row.id===parties.id)parties.validate(row);
-        else if(row.id===days.id)days.validate(row,data.documents.find(d=>d?.id===parties.id));
+        else if(row.id===days.id || row.id===invoices.id)continue;
         else{
             estimate.validate(row);
             if(row.status==="issued"){
@@ -34,10 +35,13 @@ function validate(data){
             }
         }
     }
+    const get=id=>data.documents.find(row=>row.id===id);
+    invoices.validate(get(invoices.id),days.snapshot(get(parties.id),get(days.id)));
     return data;
 }
 // Keep writing the old payload for devices with no native Worklog records.
-const versionOf=data=>data.documents.some(r=>r.id===days.id)?2:1;
+const versionOf=data=>data.documents.some(r=>r.id===invoices.id || r.id===days.id && r.version===2)
+    ?3:data.documents.some(r=>r.id===days.id)?2:1;
 function sameBytes(a,b){
     return a instanceof Uint8Array && b instanceof Uint8Array && a.length===b.length &&
         a.every((v,i)=>v===b[i]);
@@ -96,8 +100,9 @@ async function unpack(bytes,pass){
 }
 async function checkImages(data){
     const seen=new Set();
-    for(const row of data.documents){
-        const seal=row.seal || row.inputs?.seal;
+    const seals=data.documents.flatMap(row=>row.id===invoices.id?
+        row.events.map(event=>event.doc?.header.seal):[row.seal || row.inputs?.seal]);
+    for(const seal of seals){
         if(!seal || seen.has(seal))continue;
         seen.add(seal);
         try{
@@ -113,6 +118,7 @@ function groups(data){
     const issuer=docs.find(r=>r.id===estimate.defaultsId);
     const entries=docs.find(r=>r.id===parties.id)?.clients||[];
     const log=docs.find(r=>r.id===days.id);
+    const ledger=docs.find(r=>r.id===invoices.id);
     const names=new Map(entries.map(c=>[c.id,c.formal]));
     const group=(label,values,id,display)=>({label,items:new Map(values.map(v=>[id(v),{value:v,name:display(v)}]))});
     const project=(label,values)=>group(label,values,r=>r.current.project.id,r=>r.current.project.name);
@@ -128,7 +134,13 @@ function groups(data){
         group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal),
         group("日報（予定・下書き含む）",log?.entries||[],r=>r.id,
             r=>r.workDate+" "+names.get(r.clientId)+" "+r.siteLabel),
-        group("日報の基本単価・締め日",log?.terms||[],r=>r.clientId,r=>names.get(r.clientId))
+        group("日報の基本単価・締め日",log?.terms||[],r=>r.clientId,r=>names.get(r.clientId)),
+        group("交通費なし確認",log?.noTravel||[],key=>key,key=>{
+            const e=log.entries.find(e=>e.id===key);
+            return e.workDate+" "+names.get(e.clientId);
+        }),
+        group("請求原本・取消履歴",ledger?invoices.history(ledger):[],r=>r.doc.header.number.toUpperCase(),
+            r=>r.doc.header.number+(r.voided?"（取消済み）":""))
     ];
 }
 function diff(before,after){
@@ -156,4 +168,4 @@ function equivalent(a,b){
 function summary(data){
     return groups(data).map(({label,items})=>[label,items.size]);
 }
-module.exports={validate,pack,unpack,checkImages,sameBytes,password,limit,diff,equivalent,summary};
+module.exports={protect:invoices.protect,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,equivalent,summary};

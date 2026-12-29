@@ -87,8 +87,9 @@ function reconcile(entries,confirmId,validateOnly=false){
     }
 }
 function validate(record,book){
-    shape(record,["id","version","kind","revision","entries","terms"]);
-    check(record.id===id && record.kind==="worklog" && record.version===1 &&
+    const flags=record?.version===2;
+    shape(record,["id","version","kind","revision","entries","terms",...(flags?["noTravel","billed"]:[])]);
+    check(record.id===id && record.kind==="worklog" && (record.version===1 || flags) &&
         Number.isSafeInteger(record.revision) && record.revision>0 &&
         Array.isArray(record.entries) && Array.isArray(record.terms));
     const clients=new Set(parties.validate(book).clients.map(c=>c.id));
@@ -99,6 +100,20 @@ function validate(record,book){
         linked(e);
         check(!ids.has(e.id));
         ids.add(e.id);
+    }
+    if(flags){
+        const active=new Map(record.entries.filter(e=>!e.planned && !e.omit && e.status==="confirmed").map(e=>[e.id,e]));
+        check(Array.isArray(record.noTravel) && Array.isArray(record.billed));
+        const clear=new Set(record.noTravel), locked=new Set();
+        check(clear.size===record.noTravel.length);
+        for(const key of clear)check(active.has(key) && !active.get(key).travel);
+        for(const ref of record.billed){
+            shape(ref,["id","number"]);
+            const e=active.get(ref.id);
+            check(e && !locked.has(ref.id) && (e.travel || clear.has(ref.id)) &&
+                typeof ref.number==="string" && /^[A-Za-z0-9_-]{1,40}$/.test(ref.number));
+            locked.add(ref.id);
+        }
     }
     reconcile(record.entries,undefined,true);
     for(const t of record.terms){
@@ -117,6 +132,22 @@ function snapshot(book,record){
     return {book:book===undefined?null:parties.validate(book),
         record:record===undefined?null:validate(record,book)};
 }
+// Only an explicit travel decision or a linked issue writes v2. Older editors
+// reject the new shape instead of overwriting the billing locks.
+function enableFlags(record){
+    if(record.version===1)Object.assign(record,{version:2,noTravel:[],billed:[]});
+    return record;
+}
+function forReview(record){
+    if(!record?.billed?.length)return record?.entries||[];
+    const locked=new Map(record.billed.map(r=>[r.id,r.number]));
+    return record.entries.map(e=>locked.has(e.id)?{...e,closed:true,invoiceNo:locked.get(e.id)}:e);
+}
+function unverified(record,lines){
+    const ids=new Set(lines.map(l=>l.sourceId));
+    const clear=new Set(record?.noTravel);
+    return record.entries.filter(e=>ids.has(e.id) && !e.travel && !clear.has(e.id));
+}
 // No general replace command. One transaction can append several dates,
 // correct a single record, or confirm a set of distinct same-day jobs.
 function apply(current,command){
@@ -124,7 +155,15 @@ function apply(current,command){
     record??={id,version:1,kind:"worklog",revision:0,entries:[],terms:[]};
     record.revision++;
     const {entries,terms}=record;
-    if(command.confirmId!==undefined){
+    if(command.noTravel!==undefined){
+        shape(command,["noTravel"]);
+        check(Array.isArray(command.noTravel) && command.noTravel.length);
+        enableFlags(record);
+        for(const key of command.noTravel){
+            check(!record.billed.some(r=>r.id===key));
+            record.noTravel.push(key);
+        }
+    }else if(command.confirmId!==undefined){
         shape(command,["confirmId"]);
         reconcile(entries,command.confirmId);
     }else{
@@ -140,6 +179,8 @@ function apply(current,command){
             book=parties.prepare(book,[...clients,{id:clientId,formal:newClient,label:"",address:"",
                 salute:/(御中|様)$/.test(newClient)?"":"御中",archived:false}]);
         }
+        check(!record.billed?.some(r=>r.id===editId),"請求済みの日報です。訂正は発行履歴から取消後に行ってください。");
+        if(record.noTravel)record.noTravel=record.noTravel.filter(key=>key!==editId);
         const old=entries.find(e=>e.id===editId);
         const client=book?.clients.find(c=>c.id===clientId);
         check(client && (!client.archived || old?.clientId===clientId),"有効な取引先を選んでください。");
@@ -166,4 +207,4 @@ function apply(current,command){
     }
     return {book,record:validate(record,book)};
 }
-module.exports={id,engine,period,validate,conflict,snapshot,apply};
+module.exports={id,engine,period,enableFlags,forReview,unverified,validate,conflict,snapshot,apply};

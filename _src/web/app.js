@@ -475,12 +475,16 @@ function outLineFields(plan,e){
 // Later changes in the old form still require the original discard guard.
 const savedEstimateSettings=new WeakMap();
 const documents=require("../dist/document-store.js").documents(require("../dist/estimate.js"),trial,session);
-const worklog=require("./worklog-ui.js").worklog({store:documents.worklog,trial,makeId,escape});
+const billing=require("./invoice-check.js");
+const invoiceDesk=require("./invoices.js").invoices({store:documents.billing,escape,download:outDownload,notify:billing.notify});
+const billReview=billing.invoiceCheck({store:documents.worklog,trial,escape,start:invoiceDesk.open});
+const worklog=require("./worklog-ui.js").worklog({store:documents.worklog,trial,makeId,escape,
+    showInvoice:billReview.open});
 const estimates=require("./estimates.js").estimates({
  trial,store:documents,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
 });
 function outScreen(p,e){
- const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry();
+ const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry()+billReview.entry();
  if(!p)return top+'<section class="panel empty"><p>数量や材料・費用から作る場合は、先に現場を作成してください。</p><button class="primary" data-action="create">＋ 新規現場</button></section>';
  const active=index_js_1.quantityCSV(p),takeoff=index_js_1.takeoffCSV(p);
  let html=top+'<section id="out-check" class="panel" hidden><p class="note warning" role="alert"></p><button data-action="out-reload">保存済みの内容を読み直す</button></section>'+
@@ -1825,8 +1829,13 @@ document.addEventListener('click', e => {
  }
  if(busy||estimates.pending)return;
  if(d.action==='worklog' && view==='home' && workspace){worklog.open();return;}
+ if((d.action==='invoice-new'||d.action==='invoice-list') && view==='output' && workspace && !trial){
+  invoiceDesk.open({history:d.action==='invoice-list'});return;
+ }
+ if(d.action==='invoice-review' && view==='output' && workspace){worklog.open(true);return;}
  if(d.backup && view==='settings' && !trial && workspace){
   fullBackup.open({restore:d.backup==='restore',session,workspace,escape,download,done(next){
+   billing.notify();
    activeId=null;lastQuote=null;restored(next);clearError();render();
    window.alert('一括復元しました。現場・保存した見積・日報を確認してください。');
   }});
