@@ -13,7 +13,7 @@ const fmt = (x, d = 3) => Number(x).toLocaleString('ja-JP', { maximumFractionDig
 const escape = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const paths = { worklog: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18m-13 5 2 2 5-5"/>', home: '<path d="m3 11 9-8 9 8M5 9v12h14V9M9 21v-8h6v8"/>', takeoff: '<path d="m3 15 12-12 6 6L9 21zM12 6l3 3M9 9l2 2m-5 1 3 3"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 6h8v4H8zM8 14h2m4 0h2m-8 4h2m4 0h2"/>', output: '<path d="M13 3H5v18h14v-6M13 3v6h6l-6-6zM9 13h5m-5 4h4M17 12h5m-2-2 2 2-2 2"/>' };
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[k]}</svg>`;
-const modules = [['takeoff', '数量拾い', 'TAKEOFF', '長さ・個数を数える'], ['calc', '材料・費用', 'CALC', '必要な材料と費用を確認'], ['output', '出力', 'OUTPUT', '共通売上・出力データの確認']];
+const modules = [['takeoff', '数量拾い', 'TAKEOFF', '長さ・個数を数える'], ['calc', '材料・費用', 'CALC', '材料と費用を計算'], ['output', '出力', 'OUTPUT', '見積作成・数量出力']];
 function current() { return workspace?.projects.find(r => r.current.project.id === activeId); }
 function counterStatus(){
  return trial?'試用モード｜再読み込みでリセット（端末保存なし）':'端末内保存 · '+(navigator.onLine?'オンライン':'オフライン');

@@ -2,6 +2,7 @@
 import backup_ui
 from playwright.sync_api import expect
 from quantity_ui import BrowserCase, URL
+from quote_ui import fixture
 
 
 class MainWorklog(BrowserCase):
@@ -49,6 +50,25 @@ class MainWorklog(BrowserCase):
 
     def record(self, db="tcs-output"):
         return next(x for x in self.raw(db)["documents"] if x["id"] == "worklog:days")
+
+    def test_open_from_active_project_without_scroll(self):
+        p = self.page
+        seed = fixture()
+        self.state(seed)
+        p.reload()
+        self.ready()
+        for width, height in [(390, 844), (820, 1180)]:
+            p.set_viewport_size({"width": width, "height": height})
+            self.assertTrue(p.evaluate("""() => {
+                const day=document.querySelector('[data-action="worklog"]');
+                const box=day.getBoundingClientRect();
+                return window.scrollY===0 && box.top>=0 && box.right<=innerWidth &&
+                  box.bottom<=document.querySelector('#nav').getBoundingClientRect().top &&
+                  day.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+            }"""))
+            self.log()
+            self.do("close")
+            self.assertEqual(self.state(), seed)
 
     def test_home_calendar_same_tab_reload_common_client_and_cancel(self):
         p = self.page

@@ -175,8 +175,19 @@ html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-beha
 .safe-list ul{margin:4px 0 12px;padding-left:22px}
 
 @media(max-width:619px){
- .workspace .module{padding-block:8px}
- .workspace .module strong{margin:2px 0}
+ .workspace{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace .module{display:grid;grid-template-columns:32px minmax(0,1fr);gap:3px 9px;align-content:start;padding:11px 10px;min-width:0}
+ .workspace .module>span:nth-child(2){display:contents}
+ .workspace .module strong{margin:0}
+ .workspace .module-icon{grid-row:1/3;width:32px;height:36px}
+ .workspace .module-icon svg{width:21px;height:21px}
+ .workspace .module .muted{grid-column:1/-1;font-size:12px;margin-top:4px}
+ .workspace .module .arrow{display:none}
+}
+@media(max-width:350px){
+ .workspace .module{grid-template-columns:24px minmax(0,1fr);gap:3px 6px;padding:10px 7px}
+ .workspace .module-icon{width:24px;height:32px}
+ .workspace .module strong{font-size:15px}
 }
 @media(min-width:620px){
  .workspace{grid-template-columns:repeat(2,minmax(0,1fr))}
