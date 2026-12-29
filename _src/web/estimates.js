@@ -1,6 +1,5 @@
 "use strict";
 const estimate = require("../dist/estimate.js");
-const {documents} = require("../dist/document-store.js");
 const {quoteDate, quoteTaxLabels} = require("../dist/output.js");
 const {canonical} = require("../dist/storage-validation.js");
 
@@ -9,8 +8,7 @@ const taxes = Object.entries(quoteTaxLabels);
 const basis = [["exclusive","税抜"],["inclusive","税込"]];
 const money = n => "¥"+n.toLocaleString("ja-JP");
 
-function estimates({trial,session,makeId,escape,select,rounding,download,preview}) {
-    const store = documents(estimate,trial,session);
+function estimates({trial,store,makeId,escape,select,rounding,download,preview}) {
     const master=require("./parties.js").masterUI({store,trial,makeId,escape});
     const notice = trial ? "試用中のため再読み込みで見積は消えます。" :
         "このブラウザだけに保存します。現場のバックアップには含まれません。設定から一括バックアップを作成できます。";

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.18</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.19</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -174,15 +174,73 @@ html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-beha
 .safe-list details[open] summary::before{content:"−"}
 .safe-list small{width:100%;color:var(--warn)}
 .safe-list ul{margin:4px 0 12px;padding-left:22px}
+
+@media(max-width:619px){
+ .workspace{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace .module{display:grid;grid-template-columns:32px minmax(0,1fr);gap:3px 9px;align-content:start;padding:11px 10px;min-width:0}
+ .workspace .module>span:nth-child(2){display:contents}
+ .workspace .module strong{margin:0}
+ .workspace .module-icon{grid-row:1/3;width:32px;height:36px}
+ .workspace .module-icon svg{width:21px;height:21px}
+ .workspace .module .muted{grid-column:1/-1;font-size:12px;margin-top:4px}
+ .workspace .module .arrow{display:none}
+}
+@media(max-width:350px){
+ .workspace .module{grid-template-columns:24px minmax(0,1fr);gap:3px 6px;padding:10px 7px}
+ .workspace .module-icon{width:24px;height:32px}
+ .workspace .module strong{font-size:15px}
+}
+@media(min-width:620px){
+ .workspace{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace .module{flex-direction:row;align-items:center;min-height:98px}
+}
+/* Worklog is a separate task on Home. Keep the four site tabs underneath it. */
+html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
+#worklog{width:min(100%,680px);max-width:none;height:100vh;height:100dvh;max-height:none;margin:auto;padding:0;border:none;color:var(--ink);background:var(--bg);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#worklog::backdrop{background:#06090cca}
+#worklog [hidden]{display:none}
+.wl-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
+.wl-head h2{font-size:19px}
+.wl-body{padding:12px max(10px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.wl-body section,.wl-body form,.wl-body details[open],.wl-body details div,#wl-lines{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.wl-body section{padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.wl-body section:has(.wl-grid){padding:8px}
+.wl-body label{display:grid;gap:6px;font-size:14px;color:var(--muted);min-width:0}
+.wl-body select,.wl-body input:not([type=checkbox]){display:block;width:100%;max-width:100%;min-width:0;border:1px solid #59616a;background:#111418;color:var(--ink);font:inherit;font-size:16px;border-radius:5px;min-height:46px;padding:10px 8px}
+.wl-body .wl-check{display:flex;align-items:center;min-height:44px;color:var(--ink);gap:10px}
+.wl-check input[type=checkbox]{width:21px;min-height:21px;height:21px;padding:0;accent-color:var(--result);flex-shrink:0}
+.wl-body p,.wl-body small{display:block;color:var(--muted);font-size:14px;line-height:1.55}
+.wl-body p:empty,#wl-lines:empty{display:none}
+.wl-body strong{display:block;font-size:clamp(22px,7vw,30px);font-variant-numeric:tabular-nums;color:var(--result)}
+.wl-body summary{padding:12px 0;cursor:pointer}
+.wl-body h3{font-size:17px}
+.wl-body button{padding:8px 5px;text-align:center;min-width:0}
+.wl-body button[aria-pressed=true]{background:var(--accent);color:#14181b;font-weight:700}
+.wl-body [role=alert],.wl-body .wl-warn{color:var(--warn)}
+.wl-body [role=status],#wl-total{color:var(--result)}
+.wl-pair,#wl-terms .wl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wl-month{display:flex;justify-content:space-between;align-items:center}
+.wl-month button{width:48px;font-size:20px}
+.wl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.wl-grid span{font-size:13px;color:var(--muted);padding:2px}
+.wl-grid button{padding:4px 0 2px;font-size:16px;min-height:46px;font-variant-numeric:tabular-nums}
+.wl-grid small{font-size:11px;line-height:15px;min-height:15px;color:var(--result)}
+.wl-grid [aria-current=date]{border-color:var(--result)}
+.wl-grid [aria-pressed=true] small{color:#162420}
+.wl-body .wl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:12px;font-size:15px}
+.wl-row b{color:var(--result);font-size:14px;flex-shrink:0;max-width:48%;text-align:right}
+.wl-row small{margin-top:4px;font-size:13px}
+@media(max-width:360px){.wl-body section{padding:9px}.wl-grid{gap:2px}.wl-grid small{font-size:10px}.wl-body button{font-size:14px}}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.18</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.19</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
 </script><script>(()=>{'use strict';const modules={"dist/backup.js":function(require,module,exports){
 "use strict";
 // File encryption and document validation are independent of IndexedDB.
 const {validateWorkspace,canonical}=require("./storage-validation.js");
 const estimate=require("./estimate.js");
+const days=require("./days.js");
 const parties=require("./parties.js");
 const format="tcs-workspace-and-output";
 const encoder=new TextEncoder();
@@ -205,6 +263,7 @@ function validate(data){
         ids.add(row.id);
         if(row.id===estimate.defaultsId)estimate.validateDefaults(row);
         else if(row.id===parties.id)parties.validate(row);
+        else if(row.id===days.id)days.validate(row,data.documents.find(d=>d?.id===parties.id));
         else{
             estimate.validate(row);
             if(row.status==="issued"){
@@ -215,6 +274,8 @@ function validate(data){
     }
     return data;
 }
+// Keep writing the old payload for devices with no native Worklog records.
+const versionOf=data=>data.documents.some(r=>r.id===days.id)?2:1;
 function sameBytes(a,b){
     return a instanceof Uint8Array && b instanceof Uint8Array && a.length===b.length &&
         a.every((v,i)=>v===b[i]);
@@ -236,7 +297,7 @@ function params(header){
 async function pack(data,pass){
     password(pass);
     validate(data);
-    const payload={format,version:1,createdAt:new Date().toISOString(),data};
+    const payload={format,version:versionOf(data),createdAt:new Date().toISOString(),data};
     const json=JSON.stringify(payload);
     // Do not silently drop internal fields when serializing a local record.
     check(canonical(JSON.parse(json).data)===canonical(data));
@@ -265,7 +326,7 @@ async function unpack(bytes,pass){
         const json=new TextDecoder("utf-8",{fatal:true}).decode(clear);
         const payload=JSON.parse(json);
         keys(payload,["format","version","createdAt","data"]);
-        check(payload.format===format && payload.version===1 && JSON.stringify(payload)===json);
+        check(payload.format===format && payload.version===versionOf(payload.data) && JSON.stringify(payload)===json);
         check(new Date(payload.createdAt).toISOString()===payload.createdAt);
         validate(payload.data);
         return payload;
@@ -289,6 +350,8 @@ function groups(data){
     const w=data.workspace, docs=data.documents;
     const issuer=docs.find(r=>r.id===estimate.defaultsId);
     const entries=docs.find(r=>r.id===parties.id)?.clients||[];
+    const log=docs.find(r=>r.id===days.id);
+    const names=new Map(entries.map(c=>[c.id,c.formal]));
     const group=(label,values,id,display)=>({label,items:new Map(values.map(v=>[id(v),{value:v,name:display(v)}]))});
     const project=(label,values)=>group(label,values,r=>r.current.project.id,r=>r.current.project.name);
     const doc=(status,label)=>group(label,docs.filter(r=>r.status===status),
@@ -300,7 +363,10 @@ function groups(data){
         group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity}]:[],
             ()=>"self",()=>"自社情報"),
         group("登録印影",issuer?.seal?[issuer.seal]:[],()=>"seal",()=>"印影"),
-        group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal)
+        group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal),
+        group("日報（予定・下書き含む）",log?.entries||[],r=>r.id,
+            r=>r.workDate+" "+names.get(r.clientId)+" "+r.siteLabel),
+        group("日報の基本単価・締め日",log?.terms||[],r=>r.clientId,r=>names.get(r.clientId))
     ];
 }
 function diff(before,after){
@@ -983,6 +1049,178 @@ function evaluateProject(p) {
 }
 
 },
+"dist/days.js":function(require,module,exports){
+"use strict";
+// The main app shares the calculation engine, never the trial's store or ledger.
+const engine=require("../../labs/billing/_source/worklog");
+const period=require("../../labs/billing/_source/period");
+const parties=require("./parties.js");
+const id="worklog:days";
+const conflict="別の画面で日報か取引先が更新されました。入力を控えてから、日報を開き直してください。";
+function check(ok,message="日報の保存内容を確認できません。"){
+    if(!ok)throw Error(message);
+}
+function shape(obj,fields){
+    check(obj && typeof obj==="object" && !Array.isArray(obj) &&
+        Object.keys(obj).length===fields.length && fields.every(k=>Object.hasOwn(obj,k)));
+}
+function text(s,max){
+    check(typeof s==="string" && s.length<=max && !s.includes("\0"));
+}
+const base=["schema","id","revision","clientId","workDate","kind","status","planned","siteLabel",
+    "quantity","unitRateYen","expenses","memo","address","activity","materials","overtime"];
+function verifyTravel(t){
+    const fields=["mode","rule","verified","toll","fuel"];
+    if(t?.fuel==="yes"){
+        fields.push("km","kmPerL","yenPerL","fuelRound","origin","route");
+        check(["floor","ceil","nearest",""].includes(t.fuelRound));
+    }
+    if(t?.toll!=="none")fields.push("tollYen");
+    if(t?.toll==="both")fields.push("returnYen");
+    shape(t,fields);
+    text(t.rule,200);
+    check(t.mode==="daily" && t.verified===true,"その日の交通費の条件と実績を確認してください。");
+}
+function verifyDay(day){
+    const fields=base.slice();
+    if(Object.hasOwn(day,"travel")){
+        fields.push("travel");
+        verifyTravel(day.travel);
+    }
+    if(Object.hasOwn(day,"omit")){
+        fields.push("omit");
+        check(day.omit===true);
+    }
+    if(Object.hasOwn(day,"distinct")){
+        fields.push("distinct");
+        check(typeof day.distinct==="string");
+    }
+    shape(day,fields);
+    check(typeof day.overtime==="boolean" && typeof day.planned==="boolean" &&
+        (!day.planned || day.status==="draft"));
+    text(day.siteLabel,120);
+    text(day.address,200);
+    for(const k of ["activity","materials","memo"])text(day[k],500);
+    // The native editor currently accepts only daily travel extras.
+    check(Array.isArray(day.expenses) && !day.expenses.length);
+    for(const issue of engine.entryIssues(day)){
+        if(day.status==="draft" && issue.code==="invalid_rate" && day.unitRateYen==="")continue;
+        throw Error(issue.message);
+    }
+}
+function groups(entries){
+    const same=new Map();
+    for(const e of entries){
+        if(e.planned || e.omit)continue;
+        const key=e.clientId+":"+e.workDate;
+        if(!same.has(key))same.set(key,[]);
+        same.get(key).push(e);
+    }
+    return same;
+}
+// Follow engine.review's ordering. Any correction or exclusion invalidates
+// acknowledgement for the entire affected group, including the old date.
+function reconcile(entries,confirmId,validateOnly=false){
+    const acknowledged=new Set();
+    let matched=false;
+    for(const group of groups(entries).values()){
+        if(group.length<2)continue;
+        const signature=JSON.stringify(group.map(e=>[e.id,e.revision]));
+        if(group.some(e=>e.id===confirmId)){
+            for(const e of group)e.distinct=signature;
+            matched=true;
+        }
+        if(group.every(e=>e.distinct===signature))for(const e of group)acknowledged.add(e.id);
+    }
+    if(confirmId!==undefined)check(matched,"同日の記録を確認し直してください。");
+    for(const e of entries)if(e.distinct!==undefined && !acknowledged.has(e.id)){
+        check(!validateOnly);
+        delete e.distinct;
+    }
+}
+function validate(record,book){
+    shape(record,["id","version","kind","revision","entries","terms"]);
+    check(record.id===id && record.kind==="worklog" && record.version===1 &&
+        Number.isSafeInteger(record.revision) && record.revision>0 &&
+        Array.isArray(record.entries) && Array.isArray(record.terms));
+    const clients=new Set(parties.validate(book).clients.map(c=>c.id));
+    const linked=x=>check(clients.has(x.clientId),"日報に紐づく取引先を確認できません。");
+    const ids=new Set(), known=new Set();
+    for(const e of record.entries){
+        verifyDay(e);
+        linked(e);
+        check(!ids.has(e.id));
+        ids.add(e.id);
+    }
+    reconcile(record.entries,undefined,true);
+    for(const t of record.terms){
+        shape(t,["clientId","cutoff","rate"]);
+        linked(t);
+        check(!known.has(t.clientId));
+        known.add(t.clientId);
+        check(typeof t.rate==="string" && (t.rate==="" || /^(0|[1-9]\d{0,11})$/.test(t.rate)),
+            "基本単価は整数円で入力してください。");
+        check(t.cutoff==="" || period.cutoffDay(t.cutoff) && String(period.cutoffDay(t.cutoff))===t.cutoff,
+            "締め日は1〜31の日付か「月末」を入力してください。");
+    }
+    return record;
+}
+function snapshot(book,record){
+    return {book:book===undefined?null:parties.validate(book),
+        record:record===undefined?null:validate(record,book)};
+}
+// No general replace command. One transaction can append several dates,
+// correct a single record, or confirm a set of distinct same-day jobs.
+function apply(current,command){
+    let {book,record}=structuredClone(current);
+    record??={id,version:1,kind:"worklog",revision:0,entries:[],terms:[]};
+    record.revision++;
+    const {entries,terms}=record;
+    if(command.confirmId!==undefined){
+        shape(command,["confirmId"]);
+        reconcile(entries,command.confirmId);
+    }else{
+        const {days,editId,newClient,defaults}=structuredClone(command);
+        check(Array.isArray(days) && days.length && (editId===null || days.length===1));
+        const clientId=days[0].clientId;
+        if(newClient!==undefined){
+            const clients=book?.clients||[];
+            check(typeof newClient==="string" && newClient.trim() && newClient===newClient.trim(),
+                "取引先名を入力してください。");
+            check(!clients.some(c=>c.formal.trim()===newClient),
+                "同じ名前の取引先があります。一覧または設定の非表示一覧を確認してください。");
+            book=parties.prepare(book,[...clients,{id:clientId,formal:newClient,label:"",address:"",
+                salute:/(御中|様)$/.test(newClient)?"":"御中",archived:false}]);
+        }
+        const old=entries.find(e=>e.id===editId);
+        const client=book?.clients.find(c=>c.id===clientId);
+        check(client && (!client.archived || old?.clientId===clientId),"有効な取引先を選んでください。");
+        if(defaults!==undefined){
+            check(!client.archived);
+            shape(defaults,["cutoff","rate"]);
+            const i=terms.findIndex(t=>t.clientId===clientId);
+            const term={clientId,...defaults};
+            if(i>=0)terms[i]=term;
+            else terms.push(term);
+        }
+        const dates=new Set();
+        for(const e of days){
+            check(!Object.hasOwn(e,"distinct") && e.clientId===clientId && !dates.has(e.workDate));
+            dates.add(e.workDate);
+            check(days.length===1 || (!e.travel && !e.omit),
+                "交通費と集計対象外の指定は1日ずつ確認してください。");
+            check(e.revision===(old?.revision??0)+1 && (editId===null ?
+                !entries.some(r=>r.id===e.id) : old && e.id===editId),conflict);
+            if(old)entries[entries.indexOf(old)]=e;
+            else entries.push(e);
+        }
+        reconcile(entries);
+    }
+    return {book,record:validate(record,book)};
+}
+module.exports={id,engine,period,validate,conflict,snapshot,apply};
+
+},
 "dist/decimal.js":function(require,module,exports){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -1047,6 +1285,7 @@ exports.D = Decimal.from;
 // Document records have their own lifetime. Opening this database never opens,
 // upgrades or writes the project workspace. No storage fallback on failure.
 const {canonical} = require("./storage-validation.js");
+const days = require("./days.js");
 const parties = require("./parties.js");
 const conflict = "別の画面で書類が更新されています。保存済みの一覧から開き直してください。";
 const duplicate = "この見積番号は発行済みです。別の番号で発行してください。";
@@ -1154,6 +1393,8 @@ function documents(codec, trial, session) {
       async function save(prior,values) {
         const expected=canonical(prior);
         const next=prepare(prior,values);
+        if(id===parties.id && prior?.clients.some(c=>!next.clients.some(n=>n.id===c.id)))
+            throw Error("取引先は削除せず非表示にしてください。");
         function compare(row) {
             if(canonical(checked(row))!==expected)throw Error(conflictText);
         }
@@ -1174,7 +1415,31 @@ function documents(codec, trial, session) {
         "別の画面で初期値が変わりました。自社情報を開き直してください。");
     const clients=settings(parties.id,parties.validate,parties.prepare,
         "別の画面で取引先が変わりました。取引先を開き直してください。");
-    return {list,current,save,readDefaults:profile.load,saveDefaults:profile.save,clients};
+    // Read only these two keys, in order, inside one restore-aware transaction.
+    // A client created with a day and all dates in a batch commit together.
+    function withDays(mode,run){
+        if(memory)return structuredClone(run(days.snapshot(structuredClone(memory.get(parties.id)),
+            structuredClone(memory.get(days.id))),{put:row=>memory.set(row.id,row)}));
+        return transaction(mode,(store,read)=>{
+            const book=store.get(parties.id);
+            read(store.get(days.id),record=>run(days.snapshot(book.result,record),store));
+        });
+    }
+    const worklog={
+        async load(){return withDays("readonly",current=>current);},
+        async save(prior,command){
+            const expected=canonical(prior);
+            command=structuredClone(command);
+            return withDays("readwrite",(current,store)=>{
+                if(canonical(current)!==expected)throw Error(days.conflict);
+                const next=days.apply(current,command);
+                if(next.book.revision!==current.book?.revision)store.put(next.book);
+                store.put(next.record);
+                return next;
+            });
+        }
+    };
+    return {list,current,save,readDefaults:profile.load,saveDefaults:profile.save,clients,worklog};
 }
 exports.documents = documents;
 exports.createTable = createTable;
@@ -2659,7 +2924,7 @@ const {supported}=require("../dist/recovery.js");
 
 const button=(key,label,primary=false)=>
     `<button type="button" data-safe="${key}"${primary?' class="primary"':""}>${label}</button>`;
-const scope="全現場・履歴・削除済み現場・現場マスター・保存した見積（下書きと発行原本）・自社情報・印影・取引先";
+const scope="全現場・履歴・削除済み現場・現場マスター・保存した見積（下書きと発行原本）・自社情報・印影・取引先・本体の日報と締め条件";
 function settings(){
     return `<section class="panel safe-panel"><h3>一括バックアップ</h3>
       <p class="note">${scope}を暗号化してまとめます。未保存の入力、PDF、Worklog試用版は対象外です。</p>
@@ -2792,7 +3057,7 @@ function open({restore,session,workspace,escape,download,done}){
         if(key==="download")return download(bytes,restore?"tcs-before-restore":"tcs-backup","application/octet-stream","tcs");
         if(key==="share")return navigator.share({files:[file]});
         if(key==="apply" && before && incoming && (!bytes || verified)){
-            if(!confirm("この端末のTCSの全現場・見積原本・マスター・印影を置き換えます。復元しますか？"))return;
+            if(!confirm("この端末のTCSの全現場・見積原本・マスター・印影・日報を置き換えます。復元しますか？"))return;
             const next=await session.restore(before,incoming);
             close();
             done(next);
@@ -2833,7 +3098,6 @@ module.exports={settings,open};
 "web/estimates.js":function(require,module,exports){
 "use strict";
 const estimate = require("../dist/estimate.js");
-const {documents} = require("../dist/document-store.js");
 const {quoteDate, quoteTaxLabels} = require("../dist/output.js");
 const {canonical} = require("../dist/storage-validation.js");
 
@@ -2842,8 +3106,7 @@ const taxes = Object.entries(quoteTaxLabels);
 const basis = [["exclusive","税抜"],["inclusive","税込"]];
 const money = n => "¥"+n.toLocaleString("ja-JP");
 
-function estimates({trial,session,makeId,escape,select,rounding,download,preview}) {
-    const store = documents(estimate,trial,session);
+function estimates({trial,store,makeId,escape,select,rounding,download,preview}) {
     const master=require("./parties.js").masterUI({store,trial,makeId,escape});
     const notice = trial ? "試用中のため再読み込みで見積は消えます。" :
         "このブラウザだけに保存します。現場のバックアップには含まれません。設定から一括バックアップを作成できます。";
@@ -3555,6 +3818,412 @@ function masterUI({store,trial,makeId,escape}){
 exports.masterUI=masterUI;
 
 },
+"web/worklog-ui.js":function(require,module,exports){
+"use strict";
+const {engine,period}=require("../dist/days.js");
+const stamp=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),
+    String(d.getDate()).padStart(2,"0")].join("-");
+const money=n=>n===null?"未算出":"¥"+BigInt(n).toLocaleString("ja-JP");
+const state=e=>e.omit?"対象外":e.planned?"予定":e.status==="draft"?"下書き":"実績";
+const monthLabel=m=>m.slice(0,4)+"年"+Number(m.slice(5))+"月";
+const cutoffOptions=[["","未設定"],...Array.from({length:30},(_,i)=>[String(i+1),(i+1)+"日"]),["31","月末"]];
+
+function worklog({store,trial,makeId,escape:h}){
+    const win=document.createElement("dialog");
+    win.id="worklog";
+    win.setAttribute("aria-label","応援日報");
+    document.body.append(win);
+    const find=s=>win.querySelector(s);
+    const field=k=>find('[name="'+k+'"]');
+    const value=k=>field(k).value.trim();
+    let saved,screen,busy=false,dirty=false,month,selected,batch,edit,back,clientId,closingMonth,cutoff;
+    const entries=()=>saved.record?.entries||[];
+    const clients=()=>saved.book?.clients||[];
+    const client=id=>clients().find(c=>c.id===id);
+    const terms=id=>saved.record?.terms.find(t=>t.clientId===id);
+    const label=c=>(c.archived?"［非表示］":"")+(c.label?c.label+" · ":"")+c.formal;
+    const button=(act,title,attr="")=>`<button type="button" data-wl="${act}" ${attr}>${title}</button>`;
+    const input=(name,title,v="",opts="")=>`<label>${title}<input name="${name}" value="${h(v)}" ${opts}></label>`;
+    const choice=(name,title,options,v)=>`<label>${title}<select name="${name}">${options.map(([k,s])=>
+        `<option value="${h(k)}"${v===k?" selected":""}>${h(s)}</option>`).join("")}</select></label>`;
+    const check=(name,title,on)=>`<label class="wl-check"><input type="checkbox" name="${name}" ${on?"checked":""}>${title}</label>`;
+    const pair=(a,b)=>`<div class="wl-pair">${a}${b}</div>`;
+    const yen='inputmode="numeric" maxlength="12"';
+    const decimal='inputmode="decimal" maxlength="10"';
+    const rows=(list,key="open")=>list.map(e=>button(key,
+        `<span>${h(label(client(e.clientId)))}${e.siteLabel?" · "+h(e.siteLabel):""}
+        <small>${e.workDate} ／ ${e.quantity}人工${e.travel?" ＋ 交通費":""}</small></span><b>${state(e)} ›</b>`,
+        `class="wl-row" data-id="${e.id}"`)).join("");
+    function layout(title,content,note=""){
+        win.innerHTML=`<div class="wl-head"><h2>${title}</h2>${button("close","閉じる")}</div>
+            <div class="wl-body">
+            ${screen==="form"?button("back",back==="review"?"‹ 締め確認へ":"‹ カレンダーへ"):
+                screen==="load"?"":pair(...[["cal","日報"],["review","締め確認"]].map(([k,l])=>
+                    button(k,l,'aria-pressed="'+(k===screen)+'"')))}
+            ${trial?'<p class="wl-warn">試用中です。再読み込みで入力は消えます。</p>':""}
+            <p role="status">${h(note)}</p><p role="alert" hidden></p>${content}</div>`;
+        win.scrollTop=0;
+    }
+    function showError(err){
+        const el=find('[role="alert"]');
+        el.hidden=false;
+        el.textContent=err.message || "保存内容を確認できません。";
+        win.scrollTop=0;
+    }
+    function calendar(note=""){
+        screen="cal";
+        const [y,m]=month.split("-").map(Number);
+        const count=new Date(y,m,0).getDate(), start=new Date(y,m-1,1).getDay();
+        const map=new Map();
+        for(const e of entries()){
+            if(!map.has(e.workDate))map.set(e.workDate,[]);
+            map.get(e.workDate).push(e);
+        }
+        const today=stamp(new Date());
+        let grid=[..."日月火水木金土"].map(w=>`<span>${w}</span>`).join("")+"<i></i>".repeat(start);
+        for(let n=1;n<=count;n++){
+            const date=month+"-"+String(n).padStart(2,"0");
+            const days=map.get(date)||[];
+            const tag=days.length>1?days.length+"件":days.length?state(days[0]):"";
+            grid+=button("day",`${n}<small>${tag}</small>`,`data-date="${date}" aria-label="${date} ${tag}"
+                aria-pressed="${selected.has(date)}" ${date===today?'aria-current="date"':""}`);
+        }
+        const dates=[...selected].sort();
+        const list=dates.flatMap(date=>map.get(date)||[]);
+        layout("応援日報",`<section><div class="wl-month">${button("prev","‹",'aria-label="前月"')}
+            <b>${monthLabel(month)}</b>${button("next","›",'aria-label="翌月"')}</div>
+            <div class="wl-grid">${grid}</div>
+            ${pair(button("today","今日"),button("batch",batch?"複数選択を終了":"複数日を選ぶ",'aria-pressed="'+batch+'"'))}</section>
+            <section><h3>${batch?"選択中 "+dates.length+"日":dates[0]}</h3>
+            ${batch?`<p>${dates.length?dates.join("、"):"日付をタップして選択"}</p>`:""}
+            ${button("add",batch?"＋ 選択日にまとめて記入":"＋ 日報を記入",'class="primary" '+(!dates.length?"disabled":""))}
+            ${rows(list)||"<p>選択日の記録はありません。</p>"}</section>
+            <p>取引先を見積と共用します。${trial?"":"日報は設定の一括バックアップに含まれます。"}別ページの試用版とは連携しません。</p>`,note);
+    }
+    function travelFields(t){
+        return `<details ${t?"open":""}><summary>ガソリン代・ETC</summary>
+            ${choice("fuel","ガソリン代",[["no","なし"],["yes","距離から計算"]],t?.fuel)}
+            <div id="wl-fuel">${input("origin","出発地点",t?.origin,'maxlength="120"')}
+            ${pair(choice("route","距離区分",["片道","往復","その他"].map(s=>[s,s]),t?.route),
+                input("km","請求距離（km）",t?.km,decimal))}
+            ${pair(input("kmPerL","燃費（km/L）",t?.kmPerL,decimal),input("yenPerL","単価（円/L）",t?.yenPerL,decimal))}
+            ${choice("fuelRound","1円未満の端数",[["","端数があれば保留"],["floor","切り捨て"],["nearest","四捨五入"],["ceil","切り上げ"]],t?.fuelRound)}</div>
+            ${choice("toll","ETC",[["none","なし"],["one","片道"],["both","往路・復路"],["total","往復合計"]],t?.toll)}
+            <div id="wl-toll">${input("tollYen","ETC（円）",t?.tollYen, yen)}
+            ${input("returnYen","復路（円）",t?.returnYen,yen)}</div>
+            <div id="wl-rule">${input("rule","その日の交通費条件",t?.rule,'maxlength="200"')}
+            ${check("verified","交通費の条件・実績を確認した",false)}</div></details>`;
+    }
+    function form(e){
+        back=screen;
+        edit=e;
+        screen="form";
+        const dates=e?[e.workDate]:[...selected].sort();
+        const active=clients().filter(c=>!c.archived || e?.clientId===c.id);
+        const id=e?.clientId||(!client(clientId)?.archived && clientId)||"";
+        const term=terms(id);
+        const states=[["confirmed","実績"],["draft","下書き"],["planned","予定"]];
+        const info=["siteLabel","address","activity","materials","memo"];
+        const labels=["現場名","住所","作業内容","使用材料・数量","社内メモ"];
+        const opts=active.map(c=>[c.id,label(c)]);
+        if(opts.length)opts.unshift(["","選択してください"]);
+        opts.push(["+","＋ 新しい取引先"]);
+        layout(e?"日報を編集":"日報を記入",`<form id="wl-form" novalidate>
+            <section>${dates.length===1?input("workDate","作業日",dates[0],'type="date" min="1900-01-01" max="9999-12-31"'):
+            `<h3>${dates.length}日分</h3><p>${dates.join("、")}</p>`}
+            ${choice("client","取引先",opts,id)}
+            <div id="wl-new">${input("formal","取引先名","","maxlength=120")}<p>保存時に共通の取引先にも追加します。</p></div>
+            ${choice("status","区分",states,e?.planned?"planned":e?.status)}
+            ${pair(input("qty","人工",e?.quantity??"1",decimal),input("rate","単価（円・税別）",e?.unitRateYen??term?.rate,yen))}
+            <p id="wl-total"></p>
+            <div id="wl-defaults">${check("remember","取引先の基本単価・締め日を設定",false)}
+                <div id="wl-terms">${pair(input("base","基本単価（円）",term?.rate,yen),
+                    choice("cutoff","締め日",cutoffOptions,term?.cutoff))}
+                    <p>次の入力から参照します。過去の日報の単価は変わりません。</p></div></div>
+            </section><section>${input(info[0],labels[0]+"（任意）",e?.siteLabel,"maxlength=120")}
+            ${check("overtime","残業あり",e?.overtime)}
+            <details ${info.slice(1).some(k=>e?.[k])?"open":""}><summary>住所・作業内容・メモ</summary>
+              ${info.slice(1).map((k,i)=>input(k,labels[i+1],e?.[k],i?"maxlength=500":"maxlength=200")).join("")}</details>
+            ${dates.length===1?travelFields(e?.travel):"<p>交通費は保存後に1日ずつ確認して追加できます。</p>"}
+            ${e?check("omit","この日報を締めの対象から外す",e.omit):""}</section>
+            <button class="primary" type="submit">${dates.length>1?dates.length+"日分を保存":"日報を保存"}</button></form>`);
+        refresh();
+    }
+    function travel(){
+        if(!field("fuel"))return;
+        const fuel=value("fuel"),toll=value("toll");
+        if(fuel==="no" && toll==="none")return;
+        const t={mode:"daily",fuel,toll,rule:value("rule"),verified:field("verified").checked};
+        if(fuel==="yes")for(const k of ["origin","route","km","kmPerL","yenPerL","fuelRound"])t[k]=value(k);
+        if(toll!=="none")t.tollYen=value("tollYen");
+        if(toll==="both")t.returnYen=value("returnYen");
+        return t;
+    }
+    function entry(workDate,id,clientId){
+        const s=value("status"), t=travel();
+        const day={schema:engine.INPUT,kind:"supportLabor",id,revision:(edit?.revision??0)+1,clientId,workDate,
+            planned:s==="planned",status:s==="confirmed"?"confirmed":"draft",quantity:value("qty"),
+            unitRateYen:value("rate"),overtime:field("overtime").checked,expenses:[]};
+        for(const k of ["siteLabel","address","activity","materials","memo"])day[k]=value(k);
+        if(t)day.travel=t;
+        if(field("omit")?.checked)day.omit=true;
+        return day;
+    }
+    function refresh(){
+        const id=value("client");
+        find("#wl-new").hidden=id!=="+";
+        find("#wl-defaults").hidden=!!client(id)?.archived;
+        find("#wl-terms").hidden=!field("remember").checked;
+        if(field("fuel")){
+            const fuel=value("fuel")==="yes", toll=value("toll");
+            find("#wl-fuel").hidden=!fuel;
+            find("#wl-toll").hidden=toll==="none";
+            field("returnYen").parentElement.hidden=toll!=="both";
+            field("tollYen").parentElement.firstChild.textContent=toll==="both"?"往路（円）":"ETC（円）";
+            find("#wl-rule").hidden=!fuel && toll==="none";
+        }
+        const date=field("workDate")?value("workDate"):[...selected][0];
+        const one=entry(date,"preview","client");
+        const total=find("#wl-total");
+        if(one.planned || one.omit || one.status==="draft"){
+            total.textContent="予定・下書き・対象外は締めに含みません。";
+        }else if(engine.isDate(date)){
+            const draft=engine.review([one],{clientId:"client",start:date,end:date});
+            total.textContent=draft.pending[0]?.issues[0].message || "1日分の小計（税別） "+money(draft.candidateSubtotalYen);
+        }else total.textContent="作業日を確認してください。";
+    }
+    function closingFor(date,rule){
+        const m=date.slice(0,7);
+        const range=period.suggest(rule,m);
+        if(!range || date<=range.end || m==="9999-12")return m;
+        const [year,number]=m.split("-").map(Number);
+        return stamp(new Date(year,number,1)).slice(0,7);
+    }
+    function review(note=""){
+        screen="review";
+        if(!clients().length){
+            layout("締め確認","<section><p>日報を記入すると、取引先ごとに集計できます。</p></section>");
+            return;
+        }
+        if(!client(clientId)){
+            clientId=clients().find(c=>!c.archived)?.id||clients()[0].id;
+            cutoff=terms(clientId)?.cutoff;
+            closingMonth=closingFor([...selected].sort().at(-1)||month+"-01",cutoff);
+        }
+        layout("締め確認",`<section>
+            ${choice("client","取引先",clients().map(c=>[c.id,label(c)]),clientId)}
+            ${pair(input("month","締め月",closingMonth,'type="month"'),choice("cutoff","今回の締め日",cutoffOptions,cutoff))}
+            <div id="wl-summary"></div></section><div id="wl-lines"></div>
+            <p>この端末の応援日報を集計します。請求済みの照合と請求書の発行はまだ行いません。</p>`,note);
+        summary();
+    }
+    function summary(){
+        const el=find("#wl-summary"),lines=find("#wl-lines");
+        const range=period.suggest(cutoff,closingMonth);
+        if(!range){
+            el.textContent="集計する締め月と締め日を選んでください。";
+            lines.replaceChildren();
+            return;
+        }
+        const list=entries();
+        const draft=engine.review(list,{clientId,...range});
+        const pending=draft.pending;
+        const subtotal=pending.length && !draft.lines.length?null:draft.candidateSubtotalYen;
+        const excluded=new Set(draft.excluded.map(x=>x.sourceId));
+        el.innerHTML=`<p>${range.start} 〜 ${range.end}</p>
+            <small>${pending.length?"確認済み分のみ（税別）":"実績の小計（税別）"}</small><strong>${money(subtotal)}</strong>
+            <p>集計 ${draft.count-pending.length-excluded.size}件 ／ 要確認 ${pending.length}件 ／ 除外 ${excluded.size}件</p>
+            ${draft.issues.map(i=>`<p class="wl-warn">${h(i.message)}</p>`).join("")}`;
+        const seen=new Set();
+        lines.innerHTML=(pending.length?`<section><h3>要確認</h3>${pending.map(p=>{
+            const e=list[p.inputIndex];
+            const duplicate=p.issues.some(i=>i.code==="same_day") && !seen.has(e.workDate);
+            seen.add(e.workDate);
+            return rows([e])+`<p class="wl-warn">${p.issues.map(i=>h(i.message)).join(" ")}</p>`+
+                (duplicate?button("distinct","同日の記録を照合",`data-id="${e.id}"`):"");
+        }).join("")}</section>`:"")+
+        (draft.lines.length?`<section><h3>集計した明細</h3>${draft.lines.map(l=>
+            button("open",`<span>${l.workDate.slice(5).replace("-","/")}　${h(l.label)}
+                <small>${h(l.siteLabel)} ${l.quantity}${l.unit} × ${money(l.unitRateYen)}</small></span>
+                <b>${money(l.amountYen)}</b>`,`class="wl-row" data-id="${l.sourceId}"`)).join("")}</section>`:"")+
+        (excluded.size?`<section><h3>予定・対象外</h3>${rows(list.filter(e=>excluded.has(e.id)))}</section>`:"");
+    }
+    async function commit(command){
+        busy=true;
+        find(".wl-body").inert=true;
+        try{
+            saved=await store.save(saved,command);
+            dirty=false;
+            if(command.confirmId){review("別作業として確認しました。");return;}
+            const day=command.days[0],previous=clientId;
+            clientId=day.clientId;
+            if(command.defaults || previous!==clientId || back==="cal")cutoff=terms(clientId)?.cutoff;
+            selected=new Set([day.workDate]);
+            month=day.workDate.slice(0,7);
+            batch=false;
+            const note=command.days.length+"件の日報を保存しました。";
+            if(back==="review")review(note);
+            else{
+                closingMonth=closingFor(day.workDate,cutoff);
+                calendar(note);
+            }
+        }catch(err){showError(err);}
+        finally{find(".wl-body").inert=false;busy=false;}
+    }
+    function submit(){
+        const id=value("client");
+        if(!id)throw Error("取引先を選んでください。");
+        const target=id==="+"?makeId():id;
+        const dates=field("workDate")?[value("workDate")]:[...selected].sort();
+        const days=dates.map(date=>entry(date,edit?.id||makeId(),target));
+        const command={days,editId:edit?.id??null};
+        if(id==="+")command.newClient=value("formal");
+        if(field("remember").checked)command.defaults={rate:value("base"),cutoff:value("cutoff")};
+        return commit(command);
+    }
+    function leave(){
+        if(busy || dirty && !confirm("保存していない日報の入力を破棄しますか？"))return false;
+        dirty=false;
+        return true;
+    }
+    async function loadReview(){
+        busy=true;
+        find(".wl-body").inert=true;
+        try{
+            const latest=await store.load();
+            const updated=saved.record?.revision!==latest.record?.revision || saved.book?.revision!==latest.book?.revision;
+            saved=latest;
+            if(updated)cutoff=terms(clientId)?.cutoff;
+            if(screen==="cal" && clientId && selected.size===1)
+                closingMonth=closingFor([...selected][0],cutoff);
+            review(updated?"他の画面の更新を反映しました。":"");
+        }catch(err){showError(err);}
+        finally{find(".wl-body").inert=false;busy=false;}
+    }
+    function navigate(act,b){
+        if(act==="close"){if(leave())win.close();return;}
+        if(act==="back"){
+            if(leave())back==="review"?review():calendar();
+            return;
+        }
+        if(act==="review"){loadReview();return;}
+        if(act==="add"){form(null);return;}
+        if(act==="open"){form(entries().find(e=>e.id===b.dataset.id));return;}
+        if(act==="distinct"){
+            const e=entries().find(x=>x.id===b.dataset.id);
+            const same=entries().filter(x=>x.workDate===e.workDate && x.clientId===clientId && !x.omit && !x.planned);
+            const details=same.map(x=>[x.siteLabel||"現場名なし",x.activity,x.quantity+"人工",state(x)].filter(Boolean).join(" ／ ")).join("\n");
+            if(confirm(e.workDate+" の記録\n"+details+"\nすべて別の作業として集計しますか？"))
+                commit({confirmId:e.id});
+            return;
+        }
+        if(act==="day"){
+            const date=b.dataset.date;
+            if(!batch)selected=new Set([date]);
+            else if(selected.has(date))selected.delete(date);
+            else selected.add(date);
+        }
+        if(act==="batch"){
+            batch=!batch;
+            selected=new Set(batch?[]:[[...selected].find(d=>d.startsWith(month))||month+"-01"]);
+        }
+        if(act==="today"){
+            const date=stamp(new Date());
+            month=date.slice(0,7);
+            if(!batch)selected=new Set([date]);
+        }
+        if(act==="prev"||act==="next"){
+            const [y,m]=month.split("-").map(Number);
+            const first=stamp(new Date(y,m+(act==="prev"?-2:0),1));
+            if(!engine.isDate(first))return;
+            month=first.slice(0,7);
+            if(!batch)selected=new Set([first]);
+        }
+        calendar();
+    }
+    let swipe=null;
+    win.addEventListener("touchstart",e=>{
+        swipe=e.touches.length===1 && e.target.closest(".wl-grid")?e.touches[0]:null;
+    },{passive:true});
+    win.addEventListener("touchend",e=>{
+        if(!swipe || busy || screen!=="cal")return;
+        const dx=e.changedTouches[0].clientX-swipe.clientX;
+        const dy=e.changedTouches[0].clientY-swipe.clientY;
+        swipe=null;
+        if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy)){
+            if(e.cancelable)e.preventDefault();
+            navigate(dx<0?"next":"prev");
+        }
+    });
+    win.addEventListener("cancel",e=>{
+        e.preventDefault();
+        if(screen==="form")navigate("back");
+        else navigate("close");
+    });
+    win.addEventListener("click",e=>{
+        e.stopPropagation();
+        const b=e.target.closest("button[data-wl]");
+        if(!busy && b)navigate(b.dataset.wl,b);
+    });
+    win.addEventListener("submit",e=>{
+        e.stopPropagation();
+        e.preventDefault();
+        if(!busy && screen==="form")try{submit();}catch(err){showError(err);}
+    });
+    win.addEventListener("input",e=>{
+        e.stopPropagation();
+        if(screen!=="form" || busy)return;
+        dirty=true;
+        if(field("verified") && ["workDate","client","overtime","toll","fuel","tollYen","returnYen","rule",
+            "km","kmPerL","yenPerL","origin","route","fuelRound"].includes(e.target.name))field("verified").checked=false;
+        refresh();
+    });
+    win.addEventListener("change",e=>{
+        e.stopPropagation();
+        const name=e.target.name;
+        if(busy)return;
+        if(screen==="form"){
+            dirty=true;
+            if(name==="client"){
+                const t=terms(value("client"));
+                field("rate").value=t?.rate||"";
+                field("remember").checked=false;
+                field("base").value=t?.rate||"";
+                field("cutoff").value=t?.cutoff||"";
+            }
+            if(name==="remember" && !field("base").value)field("base").value=value("rate");
+            refresh();
+        }else if(screen==="review"){
+            clientId=value("client");
+            closingMonth=value("month");
+            if(name==="client")field("cutoff").value=terms(clientId)?.cutoff||"";
+            cutoff=value("cutoff");
+            summary();
+        }
+    });
+    window.addEventListener("beforeunload",e=>{
+        if(win.open && (dirty || busy)){e.preventDefault();e.returnValue="";}
+    });
+    async function open(){
+        if(win.open)return;
+        const today=stamp(new Date());
+        month=closingMonth=today.slice(0,7);
+        batch=dirty=false;
+        selected=new Set([today]);
+        clientId=cutoff=undefined;
+        busy=true;
+        screen="load";
+        layout("応援日報","<p>読み込み中…</p>");
+        win.showModal();
+        try{saved=await store.load();calendar();}
+        catch(err){layout("応援日報","");showError(err);}
+        finally{busy=false;}
+    }
+    return {open};
+}
+module.exports={worklog};
+
+},
 "web/app.js":function(require,module,exports){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -3569,9 +4238,9 @@ let store, workspace = null, activeId = null, view = 'home', busy = false, faile
 let counts=null;
 const fmt = (x, d = 3) => Number(x).toLocaleString('ja-JP', { maximumFractionDigits: d });
 const escape = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const paths = { home: '<path d="m3 11 9-8 9 8M5 9v12h14V9M9 21v-8h6v8"/>', takeoff: '<path d="m3 15 12-12 6 6L9 21zM12 6l3 3M9 9l2 2m-5 1 3 3"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 6h8v4H8zM8 14h2m4 0h2m-8 4h2m4 0h2"/>', output: '<path d="M13 3H5v18h14v-6M13 3v6h6l-6-6zM9 13h5m-5 4h4M17 12h5m-2-2 2 2-2 2"/>' };
+const paths = { worklog: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18m-13 5 2 2 5-5"/>', home: '<path d="m3 11 9-8 9 8M5 9v12h14V9M9 21v-8h6v8"/>', takeoff: '<path d="m3 15 12-12 6 6L9 21zM12 6l3 3M9 9l2 2m-5 1 3 3"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 6h8v4H8zM8 14h2m4 0h2m-8 4h2m4 0h2"/>', output: '<path d="M13 3H5v18h14v-6M13 3v6h6l-6-6zM9 13h5m-5 4h4M17 12h5m-2-2 2 2-2 2"/>' };
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[k]}</svg>`;
-const modules = [['takeoff', '数量拾い', 'TAKEOFF', '長さ・個数を数える'], ['calc', '材料・費用', 'CALC', '必要な材料と費用を確認'], ['output', '出力', 'OUTPUT', '共通売上・出力データの確認']];
+const modules = [['takeoff', '数量拾い', 'TAKEOFF', '長さ・個数を数える'], ['calc', '材料・費用', 'CALC', '材料と費用を計算'], ['output', '出力', 'OUTPUT', '見積作成・数量出力']];
 function current() { return workspace?.projects.find(r => r.current.project.id === activeId); }
 function counterStatus(){
  return trial?'試用モード｜再読み込みでリセット（端末保存なし）':'端末内保存 · '+(navigator.onLine?'オンライン':'オフライン');
@@ -3816,7 +4485,7 @@ function render() {
     }
     const s = r ? summary(r) : null;
     if (view === 'home') {
-        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p>${caHome(p,s.e)}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場を作成してください</h2><p class="muted">現場ごとに数量・材料・費用を管理します。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}</div><p class="note"></p>`;
+        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p>${caHome(p,s.e)}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場はまだありません</h2><p class="muted">日報・見積は現場を作らずに使えます。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}<button class="module" data-action="worklog"><span class="module-icon">${icon('worklog')}</span><span><span class="mono">WORKLOG</span><strong>日報</strong><span class="muted">応援の記録・締め確認</span></span><span class="arrow">›</span></button></div><p class="note"></p>`;
     }
     else if (view === 'takeoff') { main.innerHTML = tkScreen(p,s?.a); }
     else if (view === 'calc') { main.innerHTML = caScreen(p,s?.e); }
@@ -4032,8 +4701,10 @@ function outLineFields(plan,e){
 // Copying the form into a saved document consumes those temporary settings.
 // Later changes in the old form still require the original discard guard.
 const savedEstimateSettings=new WeakMap();
+const documents=require("../dist/document-store.js").documents(require("../dist/estimate.js"),trial,session);
+const worklog=require("./worklog-ui.js").worklog({store:documents.worklog,trial,makeId,escape});
 const estimates=require("./estimates.js").estimates({
- trial,session,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
+ trial,store:documents,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
 });
 function outScreen(p,e){
  const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry();
@@ -5380,10 +6051,11 @@ document.addEventListener('click', e => {
   return;
  }
  if(busy||estimates.pending)return;
+ if(d.action==='worklog' && view==='home' && workspace){worklog.open();return;}
  if(d.backup && view==='settings' && !trial && workspace){
   fullBackup.open({restore:d.backup==='restore',session,workspace,escape,download,done(next){
    activeId=null;lastQuote=null;restored(next);clearError();render();
-   window.alert('一括復元しました。現場と保存した見積を確認してください。');
+   window.alert('一括復元しました。現場・保存した見積・日報を確認してください。');
   }});
   return;
  }
@@ -5478,5 +6150,272 @@ window.addEventListener('offline', setStatus);
 catch (e) {
     showError(e);
 } })();
+
+},
+"labs/billing/_source/worklog":function(require,module,exports){
+/* Fortress Worklog Engine v0.4; dependency-free, no I/O. */
+(function (root, factory) {
+  "use strict";
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.FortressWorklog = api;
+})(globalThis, function () {
+  "use strict";
+  const INPUT = "fortress.worklog.entry.v1";
+  const DRAFT = "fortress.billing.draft.v1";
+  const MAX_YEN = 999999999999n;
+  const idPattern = /^[A-Za-z0-9_-]{1,100}$/;
+  const expenseKinds = new Set(["ETC", "交通費", "その他"]);
+  const nonblank = (v, max) => typeof v === "string" && v.trim() !== "" && v.length <= max;
+  const idOk = (v) => typeof v === "string" && idPattern.test(v);
+  const obj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  function isDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const y = Number(value.slice(0,4)), m = Number(value.slice(5,7)), d = Number(value.slice(8));
+    const days = [31, y%400 === 0 || (y%4 === 0 && y%100 !== 0) ? 29 : 28,31,30,31,30,31,31,30,31,30,31];
+    return y >= 1900 && m >= 1 && m <= 12 && d >= 1 && d <= days[m-1];
+  }
+  function yen(v) {
+    if (typeof v !== "string" || !/^(?:0|[1-9]\d{0,11})$/.test(v)) return null;
+    return BigInt(v);
+  }
+  function milli(v) {
+    if (typeof v !== "string" || !/^(?:0|[1-9]\d{0,5})(?:\.\d{1,3})?$/.test(v)) return null;
+    const [w, f = ""] = v.split(".");
+    return BigInt(w) * 1000n + BigInt(f.padEnd(3,"0"));
+  }
+  function makeIssue(code, field, message) { return {code, field, message}; }
+  function travelCost(t, date) {
+    const fail = (code, message) => ({issue:makeIssue(code,"travel",message)});
+    if(t?.mode==="daily"){
+      if(!isDate(date)||!t.rule?.trim()||t.verified!==true)
+        return fail("rule","その日の取引先ルールを記入し、実績を確認してください。");
+      const parts=[];
+      if(t.fuel==="yes"){
+        const km=milli(t.km),eff=milli(t.kmPerL),price=milli(t.yenPerL);
+        if(!km||!eff||price===null||!nonblank(t.origin,120)||!["片道","往復","その他"].includes(t.route))
+          return fail("fuel","出発地点、距離区分、請求距離、燃費、単価を確認してください。");
+        const a=km*price,b=eff*1000n;
+        if(a%b&&!["floor","ceil","nearest"].includes(t.fuelRound))return fail("fractional_yen","日別の燃料費の丸めを選択してください。");
+        const amount=(a+(t.fuelRound==="ceil"?b-1n:t.fuelRound==="nearest"?b/2n:0n))/b;
+        parts.push({key:"fuel",label:"ガソリン代",amount:String(amount)});
+      }
+      if(!["none","one","both","total"].includes(t.toll)||!["yes","no"].includes(t.fuel))return fail("mode","交通費区分を確認してください。");
+      if(t.toll!=="none"){
+        if(yen(t.tollYen)===null||(t.toll==="both"&&yen(t.returnYen)===null))return fail("toll","ETCの対象額を整数円で入力してください。");
+        if(t.toll!=="both"&&t.returnYen)return fail("toll","復路金額の重複を確認してください。");
+        parts.push({key:"toll",label:"ETC（"+({one:"片道",both:"往路",total:"往復合計"})[t.toll]+"）",amount:t.tollYen});
+        if(t.toll==="both")parts.push({key:"return",label:"ETC（復路）",amount:t.returnYen});
+      }
+      const total=parts.reduce((a,x)=>a+BigInt(x.amount),0n);
+      if(!parts.length||total>MAX_YEN)return fail("limit","交通費の対象と上限を確認してください。");
+      return {parts,total:String(total)};
+    }
+    if (!obj(t) || !["weekday","overtime"].includes(t.mode) || !isDate(date) ||
+        [0,6].includes(new Date(date+"T00:00:00Z").getUTCDay()))
+      return fail("travel_mode","平日の区分と作業日を確認してください。土日・祝休日の条件は未確定です。");
+    const km=milli(t.km), efficiency=milli(t.kmPerL), price=milli(t.yenPerL);
+    if (km===null || !efficiency || price===null)
+      return fail("travel_input","距離・燃費・単価を入力してください（整数6桁、小数3桁まで、燃費は0より大きい値）。");
+    const overtime=t.mode==="overtime";
+    const out=yen(t.tollYen), back=overtime ? yen(t.returnYen) : 0n;
+    if (out===null || back===null)
+      return fail("travel_toll","対象のETC実額を整数円で入力してください。利用なしは0です。");
+    if (!overtime && t.returnYen!=null && t.returnYen!=="")
+      return fail("travel_return","通常の平日は片道分だけ入力してください。");
+    // Both distance and efficiency use thousandths. Only price retains its scale.
+    const numerator=km*price, denominator=efficiency*1000n;
+    if (numerator%denominator)
+      return fail("fractional_yen","ガソリン代に1円未満の端数があります。丸め方法が未確定のため要確認です。");
+    const fuel=numerator/denominator, total=fuel+out+back;
+    if (total>MAX_YEN) return fail("line_limit","遠方交通費が上限を超えています。");
+    const parts=[
+      {key:"fuel",label:"ガソリン代",amount:String(fuel)},
+      {key:"toll",label:overtime?"ETC（往路）":"ETC（片道）",amount:String(out)}
+    ];
+    if (overtime) parts.push({key:"return",label:"ETC（復路）",amount:String(back)});
+    return {parts,total:String(total)};
+  }
+  function entryIssues(e) {
+    const out = [], add = (c,f,m) => out.push(makeIssue(c,f,m));
+    if (!obj(e)) return [makeIssue("invalid_entry",null,"日報の形式が不正です。")];
+    if (e.schema !== INPUT) add("invalid_schema","schema","対応していない日報形式です。");
+    if (!idOk(e.id)) add("invalid_id","id","日報IDが不正です。");
+    if (!Number.isSafeInteger(e.revision) || e.revision < 1) add("invalid_revision","revision","日報の版が不正です。");
+    if (!isDate(e.workDate)) add("invalid_date","workDate","実在する作業日を入力してください。");
+    if (!idOk(e.clientId)) add("invalid_client","clientId","取引先を選んでください。");
+    if (e.siteLabel!=null && (typeof e.siteLabel!=="string" || e.siteLabel.length>120)) add("missing_site","siteLabel","現場名を入力してください（120文字以内）。");
+    if (e.projectId != null && !nonblank(e.projectId,128)) add("invalid_project","projectId","関連現場IDが不正です。");
+    if (e.kind !== "supportLabor") add("unsupported_kind","kind","この版は応援人工のみ対応します。");
+    if (!["draft","confirmed"].includes(e.status)) add("invalid_status","status","日報状態が不正です。");
+    if (e.memo != null && (typeof e.memo !== "string" || e.memo.length > 500)) add("invalid_memo","memo","メモは500文字以内です。");
+    const q = milli(e.quantity), unit = yen(e.unitRateYen);
+    if (q === null || q <= 0n) add("invalid_quantity","quantity","人工は0より大きく、小数第3位まで入力してください。");
+    if (unit === null) add("invalid_rate","unitRateYen","日当は未入力と0円を区別します。整数円を入力してください。");
+    if (q !== null && q > 0n && unit !== null) {
+      const gross = q * unit;
+      if (gross % 1000n !== 0n) add("fractional_yen","unitRateYen","人工×日当が1円未満の端数になります。丸めず要確認にします。");
+      if (gross / 1000n > MAX_YEN) add("line_limit","unitRateYen","作業金額が上限を超えています。");
+    }
+    const expenses = e.expenses;
+    if (!Array.isArray(expenses) || expenses.length > 50) {
+      add("invalid_expenses","expenses","経費は50件以内の配列にしてください。");
+      return out;
+    }
+    if (e.travel !== undefined) {
+      const {issue}=travelCost(e.travel,e.workDate);
+      if (issue) out.push(issue);
+      if (expenses.some(x=>x?.billing==="included" && ["ETC","交通費"].includes(x.kind)))
+        add("travel_overlap","expenses","ETC・交通費の二重計上を防ぐため、手入力の別途請求か遠方交通費のどちらかを選んでください。");
+    }
+    const seen = new Set();
+    expenses.forEach((x,i)=>{
+      const f = "expenses." + i + ".";
+      if (!obj(x)) { add("invalid_expense",f,"経費の形式が不正です。"); return; }
+      if (!idOk(x.id) || seen.has(x.id)) add("duplicate_or_invalid_expense_id", f+"id", "経費IDが重複または不正です。");
+      seen.add(x.id);
+      if (!expenseKinds.has(x.kind)) add("invalid_expense_kind", f+"kind", "経費の種別を選んでください。");
+      if (x.billing !== "included" && x.billing !== "excluded")
+        add("undecided_expense", f+"billing", "経費を別途請求するか選んでください。");
+      if (x.billing === "included" && yen(x.amountYen) === null)
+        add("invalid_expense_amount", f+"amountYen", "別途請求する経費には整数円の金額が必要です。");
+      if (x.billing === "excluded" && x.amountYen !== "" && x.amountYen != null && yen(x.amountYen) === null)
+        add("invalid_excluded_amount", f+"amountYen", "請求外経費の金額は空欄または整数円にしてください。");
+    });
+    return out;
+  }
+  function createInvoiceDraft(entries, filter) {
+    if (!obj(filter) || !idOk(filter.clientId) || !isDate(filter.start) || !isDate(filter.end) || filter.start > filter.end)
+      throw new TypeError("取引先と対象期間（開始日・終了日、両端を含む）を確認してください。");
+    const {clientId,start,end} = filter;
+    const prev = filter.alreadyBilledSourceIds ?? [];
+    if (!Array.isArray(entries) || !Array.isArray(prev) || !prev.every(idOk))
+      throw new TypeError("日報一覧または請求済み日報IDの形式が不正です。");
+    const seen = new Map();
+    for (const e of entries) if (obj(e) && idOk(e.id)) seen.set(e.id, (seen.get(e.id) || 0) + 1);
+    const locked = new Set(prev), lines = [], pending = [], excluded = [];
+    entries.forEach((e,i)=>{
+      if (obj(e) && idOk(e.clientId) && e.clientId !== clientId) return;
+      if (obj(e) && isDate(e.workDate) && (e.workDate < start || e.workDate > end)) return;
+      const sourceId = obj(e) && idOk(e.id) ? e.id : null;
+      const securityIssues = entryIssues(e);
+      if (seen.get(sourceId) > 1)
+        securityIssues.unshift(makeIssue("duplicate_source","id","同じ日報IDが複数あります。どちらも請求候補に入れません。"));
+      if (locked.has(sourceId)) {
+        excluded.push({sourceId,reason:"already_billed",sourceRevision:e.revision});
+        return;
+      }
+      if (e?.status === "draft")
+        securityIssues.unshift(makeIssue("unconfirmed","status","日報が未確定です。"));
+      if (securityIssues.length) {
+        pending.push({sourceId,inputIndex:i,workDate:isDate(e?.workDate)?e.workDate:null,issues:securityIssues});
+        return;
+      }
+      const identity = {sourceId,sourceRevision:e.revision,workDate:e.workDate,siteLabel:(e.siteLabel||"").trim()};
+      if (e.projectId != null) identity.projectId=e.projectId;
+      lines.push({...identity,id:sourceId+":labor",kind:"supportLabor",label:"応援人工",unit:"人工",quantity:e.quantity,
+        unitRateYen:e.unitRateYen,amountYen:String(milli(e.quantity)*yen(e.unitRateYen)/1000n)});
+      if (e.travel) {
+        for (const part of travelCost(e.travel,e.workDate).parts)
+          lines.push({...identity,id:sourceId+":travel:"+part.key,kind:"expense",label:part.label,
+            unit:"件",quantity:"1",unitRateYen:part.amount,amountYen:part.amount});
+      }
+      for (const x of e.expenses) {
+        if (x.billing === "included") lines.push({...identity,id:sourceId+":expense:"+x.id,kind:"expense",
+          label:x.kind,unit:"件",quantity:"1",unitRateYen:x.amountYen,amountYen:x.amountYen});
+      }
+    });
+    const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+    lines.sort((a,b) => cmp(a.workDate,b.workDate) || cmp(a.sourceId,b.sourceId) ||
+      (a.kind === b.kind ? cmp(a.id,b.id) : a.kind === "supportLabor" ? -1 : 1));
+    const sum = lines.reduce((n,x)=>n+BigInt(x.amountYen),0n);
+    const issues = sum > MAX_YEN ? [makeIssue("total_limit",null,"明細合計が上限を超えています。")] : [];
+    return {schema:DRAFT,clientId,period:{start,end,inclusive:true},
+      status:pending.length || issues.length ? "needs_review" : lines.length ? "ready_for_review" : "empty",
+      amountPolicy:"whole-jpy-no-rounding",taxStatus:"not_calculated",currency:"JPY",
+      candidateSubtotalYen:sum <= MAX_YEN ? String(sum) : null,lines,pending,excluded,issues};
+  }
+  function toDraftCsv(draft) {
+    if (draft?.schema !== DRAFT || draft.status !== "ready_for_review")
+      throw new TypeError("要確認または空の明細はCSV出力できません。");
+    const fields = ["作業日","現場名","品目","数量","単位","単価（円）","金額（円）"];
+    const quote = (v) => {
+      const s = String(v);
+      const safe = /^[\s\uFEFF\u200B]*[=+\-@＝＋－＠]|^[\r\n\t]/.test(s) ? "'" + s : s;
+      return '"' + safe.replaceAll('"','""') + '"';
+    };
+    return "\uFEFF" + [fields,...draft.lines.map(x=>[x.workDate,x.siteLabel,x.label,x.quantity,x.unit,x.unitRateYen,x.amountYen])]
+      .map(row=>row.map(quote).join(",")).join("\r\n") + "\r\n";
+  }
+  // Review is stricter than the legacy draft interface. Never mutate stored entries.
+  function review(entries,filter) {
+    const scope=entries.filter(e=>e.clientId===filter.clientId &&
+      (!isDate(e.workDate)||(e.workDate>=filter.start && e.workDate<=filter.end)));
+    const counts=new Map();
+    for(const e of entries)counts.set(e.id,(counts.get(e.id)||0)+1);
+    const outside=scope.filter(e=>counts.get(e.id)===1 && (e.closed || e.omit || e.planned));
+    const active=scope.filter(e=>!outside.includes(e));
+    const d=createInvoiceDraft(entries,{...filter,alreadyBilledSourceIds:outside.map(e=>e.id)});
+    for(const e of active){
+      const issues=[];
+      if(e.travel && e.travel.mode!=="daily" && (!nonblank(e.travel.origin,120)||!["片道","往復","その他"].includes(e.travel.route)))
+        issues.push(makeIssue("route","travel","出発地点と請求距離の区分を確認してください。"));
+      const sameDay=scope.filter(x=>x.workDate===e.workDate && (!x.planned && (!x.omit||x.closed))).map(x=>[x.id,x.revision]);
+      const signature=JSON.stringify(sameDay);
+      if(sameDay.length>1 && e.distinct!==signature)
+        issues.push(makeIssue("same_day","workDate","同じ日の記録があります。別作業か確認してください。"));
+      if(!issues.length)continue;
+      const i=entries.indexOf(e), p=d.pending.find(x=>x.inputIndex===i);
+      if(p)p.issues.push(...issues);
+      else d.pending.push({inputIndex:i,sourceId:e.id,workDate:e.workDate,issues});
+      d.pending.find(x=>x.inputIndex===i).signature=signature;
+    }
+    const blocked=new Set(d.pending.map(p=>p.sourceId));
+    d.lines=d.lines.filter(x=>!blocked.has(x.sourceId));
+    const sum=d.lines.reduce((a,x)=>a+BigInt(x.amountYen),0n);
+    d.candidateSubtotalYen=sum>MAX_YEN?null:String(sum);
+    if(sum<=MAX_YEN)d.issues=[];
+    if(d.pending.length)d.status="needs_review";
+    d.excluded=outside.map(e=>({sourceId:e.id,sourceRevision:e.revision,reason:e.planned?"planned":e.closed?"closed":"omitted"}));
+    d.count=scope.length;
+    return d;
+  }
+  return Object.freeze({review,INPUT,DRAFT,isDate,travelCost,entryIssues,createInvoiceDraft,toDraftCsv});
+});
+
+},
+"labs/billing/_source/period":function(require,module,exports){
+// The selected month contains the inclusive END of the period. No device timezone.
+(function(root, factory) {
+  "use strict";
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./worklog"));
+  else root.WorklogPeriod = factory(root.FortressWorklog);
+})(globalThis, function(E) {
+  "use strict";
+
+  function cutoffDay(value) {
+    if (typeof value !== "string") return null;
+    const s = value.trim().replace(/[０-９]/g, n => String(n.charCodeAt(0) - 0xff10));
+    if (/^(?:毎月|月)?末日?(?:締め?)?$/.test(s)) return 31;
+    const m = /^(?:毎月)?(0?[1-9]|[12]\d|3[01])日?(?:締め?)?$/.exec(s);
+    return m ? Number(m[1]) : null;
+  }
+
+  function suggest(value, month) {
+    const day = cutoffDay(value);
+    if (!day || typeof month !== "string" || !E.isDate(month + "-01")) return null;
+    const [year, number] = month.split("-").map(Number);
+    // Resolve each month separately, including February and the previous December.
+    function endOf(n) {
+      const last = new Date(Date.UTC(year, n, 0)).getUTCDate();
+      return Date.UTC(year, n - 1, Math.min(day, last));
+    }
+    const iso = t => new Date(t).toISOString().slice(0,10);
+    const start = iso(endOf(number - 1) + 86400000), end = iso(endOf(number));
+    return E.isDate(start) && E.isDate(end) ? {start, end} : null;
+  }
+
+  return Object.freeze({cutoffDay, suggest});
+});
 
 }};const cache={};function load(id){if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m={exports:{}};cache[id]=m;modules[id](p=>{const a=id.split('/');a.pop();for(const part of p.split('/')){if(part==='..')a.pop();else if(part!=='.')a.push(part);}return load(a.join('/'));},m,m.exports);return m.exports;}load('web/app.js');})();</script></body></html>
