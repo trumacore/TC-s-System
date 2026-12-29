@@ -214,3 +214,84 @@ test("saved day links detect new work or billed sources without invalidating bac
     data.documents.push(draft);
     backup.validate(data);
 });
+
+const bridge=require("../_src/dist/estimate-invoice.js");
+function estimateRow(patch={},issued=false){
+    const inputs={...estimate.blank("EST-01","2026-11-30"),projectName:"見本工事",recipient:client+" 御中",
+        lines:[{...estimate.newLine(),name:"補修",specification:"黒",quantity:"2.5",unit:"m",unitPrice:"200"},
+            {...estimate.newLine(),name:"見本",quantity:"1.5",unitPrice:"111",discount:"10",taxCategory:"reduced8"}],
+        ...patch};
+    return estimate.prepare("origin",null,inputs,issued,at);
+}
+function transfer(row){
+    const ref=bridge.reference(row);
+    const copy=bridge.convert(ref);
+    const input=form({basis:copy.basis,rounding:copy.rounding},copy.extra.map(l=>({...l,date:"2026-12-20"})));
+    const doc=invoices.compose(blank(),input,ref);
+    return {ref,copy,input,doc};
+}
+test("estimate basis, mixed rates, fractional rounding and discount reproduce every tax group",()=>{
+    for(const priceBasis of ["inclusive","exclusive"])for(const taxRounding of ["floor","ceil","halfUp"])
+        for(const lineRounding of ["floor","ceil","halfUp"]){
+            const row=estimateRow({priceBasis,taxRounding,lineRounding},true);
+            const {copy,doc}=transfer(row);
+            assert.equal(doc.total,String(row.original.summary.gross));
+            assert.equal(doc.tax,String(row.original.summary.tax));
+            assert.equal(doc.edited,false);
+            assert.deepEqual(copy.adjusted,[2]);
+            assert.equal(copy.extra[0].date,"");
+            assert.equal(copy.extra[0].qty,"2.5");
+            assert.equal(copy.extra[1].unit,"式");
+            assert.equal(copy.extra[1].price,lineRounding==="floor"?"156":"157");
+            assert.deepEqual(doc.groups.map(g=>g.tax),row.original.summary.taxBreakdown.map(g=>String(g.tax)));
+        }
+});
+test("unsupported categories, overlong lines and zero quantity are never silently converted",()=>{
+    for(const patch of [{taxCategory:"exempt"},{taxCategory:"outOfScope"},{quantity:"0"},{name:"長".repeat(161)}]){
+        const lines=[{...estimate.newLine(),name:"試験",unitPrice:"10",...patch}];
+        assert.throws(()=>transfer(estimateRow({lines})),/未対応|数量|上限/);
+    }
+});
+test("v6 restores both source and draft, and preserves old source evidence after estimate revision",async()=>{
+    const row=estimateRow();
+    const {ref,input,doc}=transfer(row);
+    const draft=drafts.prepare(null,"pending",input,blank(),ref);
+    const pass="synthetic-quote-to-invoice";
+    const roundtrip=async docs=>{
+        const d={workspace:emptyWorkspace(),documents:docs};
+        const result=await backup.unpack(await backup.pack(d,pass),pass);
+        assert.equal(result.version,6);
+        assert.deepEqual(result.data,d);
+    };
+    await roundtrip([row,draft]);
+    const revised=estimate.prepare(row.id,row,{...row.inputs,projectName:"第2版"},true,at);
+    await roundtrip([revised,draft]);
+    assert.throws(()=>bridge.current(ref,revised),/変更/);
+    const {ledger}=invoices.issue(blank(),invoices.validate(undefined,blank()),input,doc,at,ref);
+    await roundtrip([revised,ledger]);
+    assert.throws(()=>backup.validate({workspace:emptyWorkspace(),documents:[ledger]}));
+    assert.throws(()=>backup.validate({workspace:emptyWorkspace(),documents:[row,ledger,draft]}),/請求済み/);
+    const bad=structuredClone(ledger);
+    bad.events[0].doc.estimate.inputs.projectName="違う工事";
+    assert.throws(()=>backup.validate({workspace:emptyWorkspace(),documents:[row,bad]}));
+    assert.equal(render(doc).includes("origin"),false);
+    assert.equal(render(doc).includes("sourceRevision"),false);
+});
+test("an active estimate cannot be charged twice, including other revisions and numbers, until voided",()=>{
+    const row=estimateRow(), {ref,input,doc}=transfer(row);
+    const first=invoices.issue(blank(),invoices.validate(undefined,blank()),input,doc,at,ref).ledger;
+    const again=estimate.prepare(row.id,row,row.inputs,true,at);
+    const revised=bridge.reference(again);
+    input.header.number="A-2";
+    input.extra[0].price="100";
+    const changed=invoices.compose(blank(),input,revised);
+    assert.equal(changed.edited,true);
+    assert.throws(()=>invoices.issue(blank(),first,input,changed,at,revised),/請求済み/);
+    const voided=invoices.cancel(blank(),first,"A-1","訂正",at).ledger;
+    const next=invoices.issue(blank(),voided,input,changed,at,revised).ledger;
+    assert.equal(invoices.history(next).filter(item=>!item.voided).length,1);
+    assert.equal(invoices.history(next)[1].doc.total,doc.total);
+    const bad=structuredClone(next);
+    bad.events[2].doc.edited=false;
+    assert.throws(()=>invoices.validate(bad,blank()));
+});

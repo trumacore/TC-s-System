@@ -1,4 +1,5 @@
 "use strict";
+const bridge=require("./estimate-invoice.js");
 // File encryption and document validation are independent of IndexedDB.
 const {validateWorkspace,canonical}=require("./storage-validation.js");
 const estimate=require("./estimate.js");
@@ -38,11 +39,19 @@ function validate(data){
         }
     }
     const get=id=>data.documents.find(row=>row.id===id);
-    invoices.validate(get(invoices.id),days.snapshot(get(parties.id),get(days.id)));
+    const ledger=invoices.validate(get(invoices.id),days.snapshot(get(parties.id),get(days.id)));
+    const history=invoices.history(ledger);
+    const pending=data.documents.filter(r=>r.kind===drafts.kind && r.estimate);
+    for(const {doc} of history)if(doc.estimate)bridge.restored(doc.estimate,get(doc.estimate.id));
+    for(const row of pending){
+        bridge.restored(row.estimate,get(row.estimate.id));
+        bridge.available(row.estimate,history,pending,row.id);
+    }
     return data;
 }
 // Keep writing the old payload for devices with no native Worklog records.
-const versionOf=data=>data.documents.some(r=>r.kind===drafts.kind)
+const versionOf=data=>data.documents.some(r=>(r.kind===drafts.kind || r.id===invoices.id) && r.version===2)
+    ?6:data.documents.some(r=>r.kind===drafts.kind)
     ?5:data.documents.some(r=>r.id===estimate.defaultsId && r.version===3)
     ?4:data.documents.some(r=>r.id===invoices.id || r.id===days.id && r.version===2)
     ?3:data.documents.some(r=>r.id===days.id)?2:1;
