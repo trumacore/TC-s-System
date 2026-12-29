@@ -2,6 +2,7 @@
 // Document records have their own lifetime. Opening this database never opens,
 // upgrades or writes the project workspace. No storage fallback on failure.
 const {canonical} = require("./storage-validation.js");
+const days = require("./days.js");
 const parties = require("./parties.js");
 const conflict = "別の画面で書類が更新されています。保存済みの一覧から開き直してください。";
 const duplicate = "この見積番号は発行済みです。別の番号で発行してください。";
@@ -109,6 +110,8 @@ function documents(codec, trial, session) {
       async function save(prior,values) {
         const expected=canonical(prior);
         const next=prepare(prior,values);
+        if(id===parties.id && prior?.clients.some(c=>!next.clients.some(n=>n.id===c.id)))
+            throw Error("取引先は削除せず非表示にしてください。");
         function compare(row) {
             if(canonical(checked(row))!==expected)throw Error(conflictText);
         }
@@ -129,7 +132,31 @@ function documents(codec, trial, session) {
         "別の画面で初期値が変わりました。自社情報を開き直してください。");
     const clients=settings(parties.id,parties.validate,parties.prepare,
         "別の画面で取引先が変わりました。取引先を開き直してください。");
-    return {list,current,save,readDefaults:profile.load,saveDefaults:profile.save,clients};
+    // Read only these two keys, in order, inside one restore-aware transaction.
+    // A client created with a day and all dates in a batch commit together.
+    function withDays(mode,run){
+        if(memory)return structuredClone(run(days.snapshot(structuredClone(memory.get(parties.id)),
+            structuredClone(memory.get(days.id))),{put:row=>memory.set(row.id,row)}));
+        return transaction(mode,(store,read)=>{
+            const book=store.get(parties.id);
+            read(store.get(days.id),record=>run(days.snapshot(book.result,record),store));
+        });
+    }
+    const worklog={
+        async load(){return withDays("readonly",current=>current);},
+        async save(prior,command){
+            const expected=canonical(prior);
+            command=structuredClone(command);
+            return withDays("readwrite",(current,store)=>{
+                if(canonical(current)!==expected)throw Error(days.conflict);
+                const next=days.apply(current,command);
+                if(next.book.revision!==current.book?.revision)store.put(next.book);
+                store.put(next.record);
+                return next;
+            });
+        }
+    };
+    return {list,current,save,readDefaults:profile.load,saveDefaults:profile.save,clients,worklog};
 }
 exports.documents = documents;
 exports.createTable = createTable;

@@ -11,7 +11,7 @@ let store, workspace = null, activeId = null, view = 'home', busy = false, faile
 let counts=null;
 const fmt = (x, d = 3) => Number(x).toLocaleString('ja-JP', { maximumFractionDigits: d });
 const escape = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const paths = { home: '<path d="m3 11 9-8 9 8M5 9v12h14V9M9 21v-8h6v8"/>', takeoff: '<path d="m3 15 12-12 6 6L9 21zM12 6l3 3M9 9l2 2m-5 1 3 3"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 6h8v4H8zM8 14h2m4 0h2m-8 4h2m4 0h2"/>', output: '<path d="M13 3H5v18h14v-6M13 3v6h6l-6-6zM9 13h5m-5 4h4M17 12h5m-2-2 2 2-2 2"/>' };
+const paths = { worklog: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18m-13 5 2 2 5-5"/>', home: '<path d="m3 11 9-8 9 8M5 9v12h14V9M9 21v-8h6v8"/>', takeoff: '<path d="m3 15 12-12 6 6L9 21zM12 6l3 3M9 9l2 2m-5 1 3 3"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 6h8v4H8zM8 14h2m4 0h2m-8 4h2m4 0h2"/>', output: '<path d="M13 3H5v18h14v-6M13 3v6h6l-6-6zM9 13h5m-5 4h4M17 12h5m-2-2 2 2-2 2"/>' };
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[k]}</svg>`;
 const modules = [['takeoff', '数量拾い', 'TAKEOFF', '長さ・個数を数える'], ['calc', '材料・費用', 'CALC', '必要な材料と費用を確認'], ['output', '出力', 'OUTPUT', '共通売上・出力データの確認']];
 function current() { return workspace?.projects.find(r => r.current.project.id === activeId); }
@@ -258,7 +258,7 @@ function render() {
     }
     const s = r ? summary(r) : null;
     if (view === 'home') {
-        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p>${caHome(p,s.e)}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場を作成してください</h2><p class="muted">現場ごとに数量・材料・費用を管理します。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}</div><p class="note"></p>`;
+        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p>${caHome(p,s.e)}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場はまだありません</h2><p class="muted">日報・見積は現場を作らずに使えます。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}<button class="module" data-action="worklog"><span class="module-icon">${icon('worklog')}</span><span><span class="mono">WORKLOG</span><strong>日報</strong><span class="muted">応援の記録・締め確認</span></span><span class="arrow">›</span></button></div><p class="note"></p>`;
     }
     else if (view === 'takeoff') { main.innerHTML = tkScreen(p,s?.a); }
     else if (view === 'calc') { main.innerHTML = caScreen(p,s?.e); }
@@ -474,8 +474,10 @@ function outLineFields(plan,e){
 // Copying the form into a saved document consumes those temporary settings.
 // Later changes in the old form still require the original discard guard.
 const savedEstimateSettings=new WeakMap();
+const documents=require("../dist/document-store.js").documents(require("../dist/estimate.js"),trial,session);
+const worklog=require("./worklog-ui.js").worklog({store:documents.worklog,trial,makeId,escape});
 const estimates=require("./estimates.js").estimates({
- trial,session,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
+ trial,store:documents,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
 });
 function outScreen(p,e){
  const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry();
@@ -1822,10 +1824,11 @@ document.addEventListener('click', e => {
   return;
  }
  if(busy||estimates.pending)return;
+ if(d.action==='worklog' && view==='home' && workspace){worklog.open();return;}
  if(d.backup && view==='settings' && !trial && workspace){
   fullBackup.open({restore:d.backup==='restore',session,workspace,escape,download,done(next){
    activeId=null;lastQuote=null;restored(next);clearError();render();
-   window.alert('一括復元しました。現場と保存した見積を確認してください。');
+   window.alert('一括復元しました。現場・保存した見積・日報を確認してください。');
   }});
   return;
  }

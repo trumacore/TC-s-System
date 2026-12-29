@@ -33,8 +33,10 @@ function assemble() {
     if (!modules.includes(name.replaceAll('\\', '/'))) throw new Error('Unlisted module: ' + name);
   }
 
-  const table = modules.map(id => {
-    const js = read(id);
+  // Only pure Worklog and calendar logic. No trial UI, storage or sample data.
+  const shared = ['worklog', 'period'].map(name => 'labs/billing/_source/' + name);
+  const table = [...modules, ...shared].map(id => {
+    const js = read(shared.includes(id) ? '../' + id + '.js' : id);
     if (/<\/script\b/i.test(js)) throw new Error('Inline script closing tag in ' + id);
     return JSON.stringify(id) + ':function(require,module,exports){\n' + js + '\n}';
   }).join(',\n');

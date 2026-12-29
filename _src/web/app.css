@@ -173,3 +173,49 @@ html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-beha
 .safe-list details[open] summary::before{content:"−"}
 .safe-list small{width:100%;color:var(--warn)}
 .safe-list ul{margin:4px 0 12px;padding-left:22px}
+
+@media(max-width:619px){
+ .workspace .module{padding-block:8px}
+ .workspace .module strong{margin:2px 0}
+}
+@media(min-width:620px){
+ .workspace{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace .module{flex-direction:row;align-items:center;min-height:98px}
+}
+/* Worklog is a separate task on Home. Keep the four site tabs underneath it. */
+html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
+#worklog{width:min(100%,680px);max-width:none;height:100vh;height:100dvh;max-height:none;margin:auto;padding:0;border:none;color:var(--ink);background:var(--bg);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#worklog::backdrop{background:#06090cca}
+#worklog [hidden]{display:none}
+.wl-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
+.wl-head h2{font-size:19px}
+.wl-body{padding:12px max(10px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.wl-body section,.wl-body form,.wl-body details[open],.wl-body details div,#wl-lines{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.wl-body section{padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.wl-body section:has(.wl-grid){padding:8px}
+.wl-body label{display:grid;gap:6px;font-size:14px;color:var(--muted);min-width:0}
+.wl-body select,.wl-body input:not([type=checkbox]){display:block;width:100%;max-width:100%;min-width:0;border:1px solid #59616a;background:#111418;color:var(--ink);font:inherit;font-size:16px;border-radius:5px;min-height:46px;padding:10px 8px}
+.wl-body .wl-check{display:flex;align-items:center;min-height:44px;color:var(--ink);gap:10px}
+.wl-check input[type=checkbox]{width:21px;min-height:21px;height:21px;padding:0;accent-color:var(--result);flex-shrink:0}
+.wl-body p,.wl-body small{display:block;color:var(--muted);font-size:14px;line-height:1.55}
+.wl-body p:empty,#wl-lines:empty{display:none}
+.wl-body strong{display:block;font-size:clamp(22px,7vw,30px);font-variant-numeric:tabular-nums;color:var(--result)}
+.wl-body summary{padding:12px 0;cursor:pointer}
+.wl-body h3{font-size:17px}
+.wl-body button{padding:8px 5px;text-align:center;min-width:0}
+.wl-body button[aria-pressed=true]{background:var(--accent);color:#14181b;font-weight:700}
+.wl-body [role=alert],.wl-body .wl-warn{color:var(--warn)}
+.wl-body [role=status],#wl-total{color:var(--result)}
+.wl-pair,#wl-terms .wl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wl-month{display:flex;justify-content:space-between;align-items:center}
+.wl-month button{width:48px;font-size:20px}
+.wl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.wl-grid span{font-size:13px;color:var(--muted);padding:2px}
+.wl-grid button{padding:4px 0 2px;font-size:16px;min-height:46px;font-variant-numeric:tabular-nums}
+.wl-grid small{font-size:11px;line-height:15px;min-height:15px;color:var(--result)}
+.wl-grid [aria-current=date]{border-color:var(--result)}
+.wl-grid [aria-pressed=true] small{color:#162420}
+.wl-body .wl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:12px;font-size:15px}
+.wl-row b{color:var(--result);font-size:14px;flex-shrink:0;max-width:48%;text-align:right}
+.wl-row small{margin-top:4px;font-size:13px}
+@media(max-width:360px){.wl-body section{padding:9px}.wl-grid{gap:2px}.wl-grid small{font-size:10px}.wl-body button{font-size:14px}}

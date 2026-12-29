@@ -26,6 +26,8 @@ BROWSER["backup_ui"] = 13
 NODE["billing.test.cjs"] = 117
 BROWSER["closing_ui"] = 16
 BROWSER["worklog_ui"] = 5
+NODE["days.test.cjs"] = 8
+BROWSER["days_ui"] = 8
 
 # Restore behavior has separate in-memory and browser regression suites.
 NODE["phase2.test.cjs"] = 7

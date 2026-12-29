@@ -2,6 +2,7 @@
 // File encryption and document validation are independent of IndexedDB.
 const {validateWorkspace,canonical}=require("./storage-validation.js");
 const estimate=require("./estimate.js");
+const days=require("./days.js");
 const parties=require("./parties.js");
 const format="tcs-workspace-and-output";
 const encoder=new TextEncoder();
@@ -24,6 +25,7 @@ function validate(data){
         ids.add(row.id);
         if(row.id===estimate.defaultsId)estimate.validateDefaults(row);
         else if(row.id===parties.id)parties.validate(row);
+        else if(row.id===days.id)days.validate(row,data.documents.find(d=>d?.id===parties.id));
         else{
             estimate.validate(row);
             if(row.status==="issued"){
@@ -34,6 +36,8 @@ function validate(data){
     }
     return data;
 }
+// Keep writing the old payload for devices with no native Worklog records.
+const versionOf=data=>data.documents.some(r=>r.id===days.id)?2:1;
 function sameBytes(a,b){
     return a instanceof Uint8Array && b instanceof Uint8Array && a.length===b.length &&
         a.every((v,i)=>v===b[i]);
@@ -55,7 +59,7 @@ function params(header){
 async function pack(data,pass){
     password(pass);
     validate(data);
-    const payload={format,version:1,createdAt:new Date().toISOString(),data};
+    const payload={format,version:versionOf(data),createdAt:new Date().toISOString(),data};
     const json=JSON.stringify(payload);
     // Do not silently drop internal fields when serializing a local record.
     check(canonical(JSON.parse(json).data)===canonical(data));
@@ -84,7 +88,7 @@ async function unpack(bytes,pass){
         const json=new TextDecoder("utf-8",{fatal:true}).decode(clear);
         const payload=JSON.parse(json);
         keys(payload,["format","version","createdAt","data"]);
-        check(payload.format===format && payload.version===1 && JSON.stringify(payload)===json);
+        check(payload.format===format && payload.version===versionOf(payload.data) && JSON.stringify(payload)===json);
         check(new Date(payload.createdAt).toISOString()===payload.createdAt);
         validate(payload.data);
         return payload;
@@ -108,6 +112,8 @@ function groups(data){
     const w=data.workspace, docs=data.documents;
     const issuer=docs.find(r=>r.id===estimate.defaultsId);
     const entries=docs.find(r=>r.id===parties.id)?.clients||[];
+    const log=docs.find(r=>r.id===days.id);
+    const names=new Map(entries.map(c=>[c.id,c.formal]));
     const group=(label,values,id,display)=>({label,items:new Map(values.map(v=>[id(v),{value:v,name:display(v)}]))});
     const project=(label,values)=>group(label,values,r=>r.current.project.id,r=>r.current.project.name);
     const doc=(status,label)=>group(label,docs.filter(r=>r.status===status),
@@ -119,7 +125,10 @@ function groups(data){
         group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity}]:[],
             ()=>"self",()=>"自社情報"),
         group("登録印影",issuer?.seal?[issuer.seal]:[],()=>"seal",()=>"印影"),
-        group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal)
+        group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal),
+        group("日報（予定・下書き含む）",log?.entries||[],r=>r.id,
+            r=>r.workDate+" "+names.get(r.clientId)+" "+r.siteLabel),
+        group("日報の基本単価・締め日",log?.terms||[],r=>r.clientId,r=>names.get(r.clientId))
     ];
 }
 function diff(before,after){

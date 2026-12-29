@@ -1,0 +1,252 @@
+"""Main app, never the demo page. All data is synthetic."""
+import backup_ui
+from playwright.sync_api import expect
+from quantity_ui import BrowserCase, URL
+
+
+class MainWorklog(BrowserCase):
+    for method in ("raw", "other_page", "start_safe", "safe", "wait_safe", "save_file", "check",
+                   "pack", "unlock", "inspect", "protect", "accept_restore", "party", "add_client"):
+        locals()[method] = getattr(backup_ui.FullBackup, method)
+    del method
+
+    def log(self, p=None):
+        p = p or self.page
+        tabs = list(p.context.pages)
+        p.tap('[data-action="worklog"]')
+        expect(p.locator("#worklog[open] .wl-grid")).to_be_visible()
+        self.assertEqual(p.url, URL)
+        self.assertEqual(list(p.context.pages), tabs)
+        self.width(p)
+
+    def width(self, p):
+        self.assertTrue(p.locator("#worklog").evaluate("""d => d.scrollWidth<=d.clientWidth+1 &&
+            d.getBoundingClientRect().bottom<=innerHeight+1 &&
+            [...d.querySelectorAll("button,input,select")].filter(x=>x.getClientRects().length)
+            .every(x=>x.getBoundingClientRect().right<=innerWidth+1)"""))
+
+    def do(self, action, p=None):
+        (p or self.page).locator(f'[data-wl="{action}"]').first.tap()
+
+    def form(self, date="2026-12-20", name="架空の取引先", rate="18000"):
+        self.do("add")
+        if date:
+            self.page.fill("#wl-form [name=workDate]", date)
+        if name:
+            self.page.fill("#wl-form [name=formal]", name)
+        self.page.fill("#wl-form [name=rate]", rate)
+        self.page.check("#wl-form [name=remember]")
+        self.page.select_option("#wl-form [name=cutoff]", "20")
+        self.width(self.page)
+
+    def save(self, p=None, error=None):
+        p = p or self.page
+        p.tap("#wl-form [type=submit]")
+        if error:
+            expect(p.locator("#worklog [role=alert]")).to_contain_text(error)
+        else:
+            expect(p.locator("#worklog [role=status]")).to_contain_text("保存しました")
+
+    def record(self, db="tcs-output"):
+        return next(x for x in self.raw(db)["documents"] if x["id"] == "worklog:days")
+
+    def test_home_calendar_same_tab_reload_common_client_and_cancel(self):
+        p = self.page
+        self.assertEqual(p.locator("#nav [data-view]").count(), 4)
+        self.log()
+        self.form(name="架空<取引先>")
+        p.fill("#wl-form [name=siteLabel]", "<b>試験</b>")
+        self.save()
+        expect(p.locator(".wl-row")).to_contain_text("<b>試験</b>")
+        self.do("open")
+        p.fill("#wl-form [name=qty]", "2")
+        self.accept = False
+        self.do("close")
+        expect(p.locator("#wl-form [name=qty]")).to_have_value("2")
+        self.accept = True
+        self.do("close")
+        self.assertIn("破棄", self.dialogs[-1])
+        p.reload()
+        self.ready()
+        p.tap("#settings")
+        self.party("clients")
+        expect(p.locator("#party-list")).to_contain_text("架空<取引先>")
+        self.party("close")
+        p.tap("#nav [data-view=home]")
+        self.log()
+        self.do("review")
+        p.fill('#worklog [name=month]', "2026-12")
+        expect(p.locator("#wl-summary")).to_contain_text("¥18,000")
+        self.do("close")
+        expect(p.locator("#worklog")).to_be_hidden()
+        self.assertIsNone(self.state())
+
+    def test_month_boundary_rate_schedule_draft_and_daily_toll(self):
+        p = self.page
+        self.log()
+        self.form()
+        p.locator("#wl-form summary").last.tap()
+        p.select_option('#wl-form [name=toll]', "one")
+        p.fill('#wl-form [name=tollYen]', "880")
+        p.fill('#wl-form [name=rule]', "片道のみ")
+        self.save(error="確認")
+        p.check('#wl-form [name=verified]')
+        self.save()
+        for n, status in [(19, "planned"), (18, "draft"), (21, "confirmed")]:
+            p.tap(f'[data-date="2026-12-{n}"]')
+            self.do("add")
+            expect(p.locator('#wl-form [name=rate]')).to_have_value("18000")
+            p.select_option('#wl-form [name=status]', status)
+            p.fill('#wl-form [name=qty]', "0.5")
+            self.save()
+        self.do("review")
+        expect(p.locator("#wl-summary")).to_contain_text("2026-12-21 〜 2027-01-20")
+        expect(p.locator("#wl-summary")).to_contain_text("¥9,000")
+        p.fill('#worklog [name=month]', "2026-12")
+        expect(p.locator("#wl-summary")).to_contain_text("¥18,880")
+        expect(p.locator("#wl-summary")).to_contain_text("集計 1件 ／ 要確認 1件 ／ 除外 1件")
+        expect(p.locator("#wl-lines")).to_contain_text("ETC（片道）")
+        self.do("open")
+        p.select_option('#wl-form [name=status]', "confirmed")
+        self.save()
+        expect(p.locator("#wl-summary")).to_contain_text("¥27,880")
+        self.width(p)
+
+    def test_same_day_requires_review_and_recheck_after_edit(self):
+        p = self.page
+        self.log()
+        self.form()
+        self.save()
+        self.do("add")
+        p.fill('#wl-form [name=siteLabel]', "別の現場")
+        self.save()
+        self.do("review")
+        expect(p.locator("#wl-summary")).to_contain_text("要確認 2件")
+        expect(p.locator("#wl-summary")).to_contain_text("未算出")
+        self.do("distinct")
+        self.assertIn("別の現場", self.dialogs[-1])
+        expect(p.locator("#wl-summary")).to_contain_text("¥36,000")
+        self.do("open")
+        p.fill('#wl-form [name=qty]', "0.5")
+        self.save()
+        expect(p.locator("#wl-summary")).to_contain_text("要確認 2件")
+        self.do("open")
+        p.check('#wl-form [name=omit]')
+        self.save()
+        expect(p.locator("#wl-summary")).to_contain_text("集計 1件 ／ 要確認 0件 ／ 除外 1件")
+
+    def test_existing_client_and_two_month_batch(self):
+        p = self.page
+        p.set_viewport_size({"width": 320, "height": 670})
+        p.tap("#settings")
+        self.party("clients")
+        self.add_client("架空商事", "見本A")
+        self.party("close")
+        p.tap("#nav [data-view=home]")
+        self.log()
+        self.do("batch")
+        p.locator("[data-date]").last.tap()
+        self.do("next")
+        p.locator("[data-date]").first.tap()
+        self.do("add")
+        p.select_option('#wl-form [name=client]', index=1)
+        p.fill('#wl-form [name=rate]', "17000")
+        self.width(p)
+        self.save()
+        rows = self.record()["entries"]
+        self.assertEqual(len(rows), 2)
+        self.assertNotEqual(rows[0]["workDate"][:7], rows[1]["workDate"][:7])
+        clients = next(c for c in self.raw("tcs-output")["documents"] if c["kind"] == "clients")
+        self.assertEqual([x["clientId"] for x in rows], [clients["clients"][0]["id"]]*2)
+
+    def test_two_tabs_no_overwrite_even_after_directory_only_edit(self):
+        self.log()
+        self.form()
+        self.save()
+        self.do("open")
+        p = self.other_page()
+        self.log(p)
+        self.do("review", p)
+        p.fill('#worklog [name=month]', "2026-12")
+        self.do("open", p)
+        p.fill("#wl-form [name=rate]", "21000")
+        self.save(p)
+        self.save(error="別の画面")
+        self.assertEqual(self.record()["entries"][0]["unitRateYen"], "21000")
+        self.do("close")
+        self.log()
+        self.do("add")
+        self.page.select_option("#wl-form [name=client]", index=1)
+        self.page.fill("#wl-form [name=rate]", "18000")
+        self.do("close", p)
+        p.tap("#settings")
+        self.party("clients", p)
+        self.add_client("別の会社", "追加", page=p)
+        self.save(error="別の画面")
+        self.assertEqual(len(self.record()["entries"]), 1)
+
+    def test_abort_between_writes_retry(self):
+        p = self.page
+        self.log()
+        self.form()
+        p.evaluate("""() => {
+          const put=IDBObjectStore.prototype.put;
+          IDBObjectStore.prototype.put=function(row,...args){
+            const req=put.call(this,row,...args);
+            if(row.id==='worklog:days'){
+              IDBObjectStore.prototype.put=put;
+              this.transaction.abort();
+            }
+            return req;
+          };
+        }""")
+        p.tap("#wl-form [type=submit]")
+        expect(p.locator("#worklog [role=alert]")).to_be_visible()
+        self.assertEqual(self.raw("tcs-output")["documents"], [])
+        self.save()
+        self.assertEqual(len(self.raw("tcs-output")["documents"]), 2)
+
+    def test_encrypted_restore_new_tablet_no_lab_writes(self):
+        self.log()
+        self.form()
+        self.save()
+        self.do("close")
+        before = self.raw("tcs-output")["documents"]
+        data = self.pack()
+        self.assertNotIn("架空の取引先".encode(), data)
+        self.page = self.other_page(tablet=True)
+        self.inspect(data)
+        expect(self.page.locator(".safe-list")).to_contain_text("日報（予定・下書き含む）")
+        self.accept_restore()
+        self.assertEqual(self.raw()["documents"], before)
+        self.log()
+        self.do("review")
+        self.page.fill('#worklog [name=month]', "2026-12")
+        expect(self.page.locator("#wl-summary")).to_contain_text("¥18,000")
+        self.width(self.page)
+        self.do("open")
+        self.page.fill("#wl-form [name=qty]", "0.5")
+        self.save()
+        self.assertEqual(self.record("tcs-recovered")["entries"][0]["revision"], 2)
+        self.assertEqual(self.page.evaluate("Object.keys(localStorage).filter(k=>/billing|worklog/i.test(k))"), [])
+
+    def test_worklog_tab_cannot_save_across_full_restore(self):
+        self.log()
+        self.form()
+        self.save()
+        self.do("close")
+        backup = self.pack()
+        p = self.other_page()
+        self.log(p)
+        self.do("review", p)
+        p.fill('#worklog [name=month]', "2026-12")
+        self.do("open", p)
+        p.fill('#wl-form [name=qty]', "0.5")
+        self.save(p)
+        self.do("open", p)
+        p.fill('#wl-form [name=qty]', "3")
+        self.protect(backup)
+        self.accept_restore()
+        self.save(p, error="復元")
+        self.assertEqual(self.record("tcs-recovered")["entries"][0]["quantity"], "1")
+        self.assertEqual(self.record()["entries"][0]["quantity"], "0.5")
