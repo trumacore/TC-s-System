@@ -1,4 +1,5 @@
 "use strict";
+const bridge=require("./estimate-invoice.js");
 // Incomplete user input lives outside the issue journal. Never persist a
 // computed total or an authorization to issue. Worklog links are evidence
 // for a freshness check, not a replacement for reading the closing again.
@@ -20,8 +21,13 @@ function strings(obj,limits,other=[]){
         check(typeof obj[key]==="string" && obj[key].length<=max && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(obj[key]));
 }
 function validate(row){
-    keys(row,["kind","version","id","revision","modifiedAt","input","sources"]);
-    check(row.kind===kind && row.version===1 && typeof row.id==="string" && /^invoice-draft:[\w-]{1,100}$/.test(row.id));
+    const linked=row?.version===2;
+    keys(row,["kind","version","id","revision","modifiedAt","input","sources",...(linked?["estimate"]:[])]);
+    if(linked){
+        check(row.input?.filter===null);
+        bridge.convert(row.estimate);
+    }
+    check(row.kind===kind && (linked || row.version===1) && typeof row.id==="string" && /^invoice-draft:[\w-]{1,100}$/.test(row.id));
     check(Number.isSafeInteger(row.revision) && row.revision>0 &&
         typeof row.modifiedAt==="string" && new Date(row.modifiedAt).toISOString()===row.modifiedAt);
     keys(row.input,["filter","header","extra"]);
@@ -50,10 +56,11 @@ function validate(row){
 }
 const sources=linked=>linked?linked.lines.map(({id,date,name,qty,unit,price,sourceRevision:revision})=>
     ({id,date,name,qty,unit,price,revision})):[];
-function prepare(prior,id,input,snapshot){
+function prepare(prior,id,input,snapshot,ref=null){
     if(prior)validate(prior);
     const linked=input.filter?review.prepare(snapshot,snapshot,input.filter):null;
-    const row=validate({id:prior?.id??prefix+id,kind,version:1,revision:(prior?.revision??0)+1,
+    if(prior && canonical(prior.estimate??null)!==canonical(ref))throw Error(conflict);
+    const row=validate({id:prior?.id??prefix+id,kind,version:ref?2:1,...(ref?{estimate:structuredClone(ref)}:{}),revision:(prior?.revision??0)+1,
         modifiedAt:new Date().toISOString(),input:structuredClone(input),sources:sources(linked)});
     if(prior && canonical([prior.sources,prior.input.filter])!==canonical([row.sources,input.filter]))throw Error(stale);
     verify(row,snapshot);

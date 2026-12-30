@@ -1,5 +1,6 @@
 "use strict";
 const drafts=require("../dist/invoice-drafts.js");
+const bridge=require("../dist/estimate-invoice.js");
 const ledger=require("../dist/invoices.js");
 const review=require("../dist/invoice-check.js");
 const {canonical}=require("../dist/storage-validation.js");
@@ -36,7 +37,7 @@ function invoices({store,makeId,escape:h,download,notify}){
         ${pair(field("qty","数量",v.qty,10,'inputmode="decimal"'),field("unit","単位（任意）",v.unit,12))}
         ${pair(field("price","単価（円）",v.price,12,'inputmode="numeric"'),button("remove","この行を削除"))}</section>`;
 
-    async function open({history=false,draftList=false,prior,filter=null,rounding="floor",onClose}={}){
+    async function open({history=false,draftList=false,estimate=null,prior,filter=null,rounding="floor",onClose}={}){
         if(document.getElementById("invoice-desk"))return;
         const win=document.createElement("dialog");
         win.id="invoice-desk";
@@ -45,7 +46,7 @@ function invoices({store,makeId,escape:h,download,notify}){
         const $=s=>win.querySelector(s);
         const name=(k,el=win)=>el.querySelector('[name="'+k+'"]');
         const value=(k,el)=>name(k,el).value.trim();
-        let draft=null,scroll=0;
+        let draft=null,scroll=0,ref=null,transfer=null;
         let state,rows,linked=null,dirty=false,busy=true,input,preview,selected,previous;
         const before=e=>{if(busy || dirty){e.preventDefault();e.returnValue="";}};
         function leave(){
@@ -81,19 +82,21 @@ function invoices({store,makeId,escape:h,download,notify}){
             layout("請求下書き",`<p>保存中の内容です。番号や日報は発行時に確定します。</p>
                 ${state.invalid?'<p class="wl-warn">読み取れない下書きがあります。上書きせず保存状態を確認してください。</p>':""}
                 ${state.pending.map((d,i)=>`<section>${button("resume",
-                `<span>${h(d.input.header.to.split("\n")[0]||"宛先未入力")}<small>${h(d.input.header.number)||"番号なし"}　${d.input.filter?"日報":"手入力"}</small>
+                `<span>${h(d.input.header.to.split("\n")[0]||"宛先未入力")}<small>${h(d.input.header.number)||"番号なし"}　${d.estimate?"見積 "+h(d.estimate.inputs.number):d.input.filter?"日報":"手入力"}</small>
                 <small>${h(new Date(d.modifiedAt).toLocaleString("ja-JP"))}</small></span><b>再開 ›</b>`,
                 `class="wl-row" data-index="${i}"`)}
                 ${button("discard","下書きを削除",`data-index="${i}"`)}</section>`).join("")||"<p>下書きはありません。</p>"}`);
         }
         async function resume(item){
-            const latest=await store.load();
+            const latest=await store.load(item.estimate,item);
             drafts.same(latest.pending,item,item.id);
             drafts.verify(item,latest.snapshot);
             const source=item.input.filter?review.calculate(latest.snapshot,latest.snapshot,item.input.filter,
                 "normal",item.input.header.rounding||"floor"):null;
             install(latest);
             draft=item;
+            ref=item.estimate??null;
+            transfer=ref?bridge.convert(ref):null;
             input=structuredClone(item.input);
             linked=source;
             filter=input.filter;
@@ -103,17 +106,40 @@ function invoices({store,makeId,escape:h,download,notify}){
             editor();
             if(unseal)warn(Error("登録印影が変わったため押印を外しました。発行前に確認してください。"));
         }
+        function checkCommonDate(){
+            if(ref && value("commonDate"))throw Error("共通の取引日を「全明細に反映」するか、欄を空にしてください。");
+        }
         async function saveDraft(){
+            checkCommonDate();
             const values=read();
             const body=$(".wl-body");
             body.inert=true;
             try{
-                draft=await store.save(state,draft,makeId(),values);
+                draft=await store.save(state,draft,makeId(),values,ref);
                 input=values;
                 dirty=false;
                 $("[role=alert]").hidden=true;
                 $("#inv-save-state").textContent="下書き保存済み";
             }finally{body.inert=false;}
+        }
+        function fromEstimate(profile){
+            transfer=bridge.convert(ref);
+            const row=ref.inputs;
+            const issuer=row.issuer.trim()||profile?.issuer||"";
+            const reg=profile && issuer===profile.issuer.trim()?profile.reg||"":"";
+            input.extra=structuredClone(transfer.extra);
+            Object.assign(input.header,{issuer,reg,to:row.recipient.trim(),basis:transfer.basis,
+                rounding:transfer.rounding,notes:"工事名　"+row.projectName.trim()});
+            dirty=true;
+        }
+        function sourceNote(){
+            if(!ref)return "";
+            const {summary,adjusted}=transfer;
+            return `<section><h3>元の見積　${h(ref.inputs.number)} ／ 第${ref.revision}版</h3>
+                <strong>${h(ref.inputs.projectName)}　税込 ${money(summary.gross)}</strong>
+                <small>${ref.status==="draft"?"見積下書きの保存時点の内容です。":""}見積の備考・印影は引き継ぎません。取引日を入力してください。</small>
+                ${adjusted.length?`<p class="wl-warn">元の ${adjusted.join("・")} 行目は値引き・端数または入力形式に合わせて、見積金額で1式にまとめました。元の数量と単価は品目に表示します。</p>`:""}
+                ${pair(date("commonDate","共通の取引日",""),button("dates","全明細に反映"))}</section>`;
         }
         function editor(){
             const a=input.header;
@@ -121,7 +147,7 @@ function invoices({store,makeId,escape:h,download,notify}){
             const hasSeal=!!state.profile?.seal;
             const choices=clients.map(c=>[c.id,(c.label?c.label+" · ":"")+c.formal]);
             previous=rows.find(i=>!i.voided && i.doc.header.issuer===a.issuer)?.doc.header;
-            layout(filter?"日報から請求書":draft?"請求下書き":"新規請求書",`
+            layout(ref?"見積から請求書":filter?"日報から請求書":draft?"請求下書き":"新規請求書",`${sourceNote()}
                 <section><h3>請求先</h3>
                 ${!filter && clients.length?select("client","取引先から入力","",[["","手入力"],...choices]):""}
                 ${area("to","宛先・敬称",a.to,240,filter?"readonly":"")}
@@ -186,7 +212,8 @@ function invoices({store,makeId,escape:h,download,notify}){
                 layout(title,body+'<div class="inv-paper" aria-label="請求書プレビュー"></div>',actions);
                 const root=$(".inv-paper").attachShadow({mode:"open"});
                 const style=docView.head.querySelector("style");
-                style.textContent=style.textContent.replaceAll("body{",".sheet{");
+                // Scope body to the preview without rewriting tbody in mobile tables.
+                style.textContent=style.textContent.replace(/^body(?=\s*\{)/gm,".sheet");
                 const sheet=document.createElement("div");
                 sheet.className="sheet";
                 sheet.append(...docView.body.childNodes);
@@ -231,9 +258,10 @@ function invoices({store,makeId,escape:h,download,notify}){
             doc.querySelectorAll(".note").forEach((el,i)=>focus(el,notes[i]));
         }
         function reviewInput(){
+            checkCommonDate();
             scroll=$(".wl-body").scrollTop;
             input=read();
-            preview=ledger.compose(state.snapshot,input);
+            preview=ledger.compose(state.snapshot,input,ref);
             const a=preview.header;
             if(rows.some(i=>i.doc.header.number.toUpperCase()===a.number.toUpperCase()))
                 throw Error("この請求番号は使用済みです。別の番号を入力してください。");
@@ -243,6 +271,9 @@ function invoices({store,makeId,escape:h,download,notify}){
                 doc.lines.some(l=>charges.has(lineKey(l))));
             paper(preview,"発行前の確認",`<section><small>${h(a.number)} ／ ${preview.lines.length}明細</small>
                 <strong>税込 ${money(preview.total)}</strong>
+                ${ref?`<small>元見積 ${h(ref.inputs.number)} 第${ref.revision}版 ／ 税込 ${money(transfer.summary.gross)}</small>`:""}
+                ${preview.edited || transfer?.adjusted.length?tick("reconcile",preview.edited?
+                    "見積から変更した宛先・明細・税設定と金額を照合した":"1式にまとめた明細と元の見積金額を照合した"):""}
                 ${repeat?`<p class="wl-warn">同じ宛先・取引日・数量・単価を含む原本（${h(repeat.doc.header.number)}）があります。</p>
                 ${tick("separate","別の請求であることを確認した")}`:""}
                 <small>宛先・自社情報・手入力の明細などをタップして修正できます。日報の訂正は締め確認から行います。</small>
@@ -264,6 +295,7 @@ function invoices({store,makeId,escape:h,download,notify}){
             }
             paper(doc,"発行済みの請求書",`<section><p role="status">${h(message)}</p>
                 <b>${h(a.number)}　${money(doc.total)}</b>
+                ${doc.estimate?`<small>元見積 ${h(doc.estimate.inputs.number)} 第${doc.estimate.revision}版${doc.edited?"（転記後に変更あり）":""}</small>`:""}
                 ${pair(button("save","HTMLを保存"),button("share","ファイルを共有"))}
                 ${button("print","印刷・PDF保存",primary)}
                 <small>印刷画面でPDFを保存できます。開けない場合は保存したHTMLを開いて印刷してください。</small>
@@ -293,7 +325,17 @@ function invoices({store,makeId,escape:h,download,notify}){
             catch(err){if(err.name!=="AbortError")throw Error("共有画面を開けません。「HTMLを保存」をお使いください。");}
         }
         async function act(key,b){
-            if(key==="keep")await saveDraft();
+            if(key==="dates" && ref){
+                const common=value("commonDate");
+                const controls=[...win.querySelectorAll(".inv-line [name=date]")];
+                if(!common || !controls.length)throw Error("共通の取引日と明細を入力してください。");
+                if(controls.some(el=>el.value && el.value!==common) && !confirm("入力済みの取引日も置き換えますか？"))return;
+                for(const el of controls)el.value=common;
+                name("commonDate").value="";
+                $("[role=alert]").hidden=true;
+                dirty=true;
+                update();
+            }else if(key==="keep")await saveDraft();
             else if(key==="resume")await resume(state.pending[Number(b.dataset.index)]);
             else if(key==="discard"){
                 const item=state.pending[Number(b.dataset.index)];
@@ -323,10 +365,10 @@ function invoices({store,makeId,escape:h,download,notify}){
             }else if(key==="preview")reviewInput();
             else if(key==="edit")backToEditor();
             else if(key==="issue"){
-                if(!name("checked").checked || name("separate") && !name("separate").checked)
+                if(!name("checked").checked || ["separate","reconcile"].some(k=>name(k) && !name(k).checked))
                     throw Error("確認欄にチェックを入れてください。");
                 if(!confirm(humanConfirm(preview)))return;
-                install(await store.issue(state,input,preview,draft));
+                install(await store.issue(state,input,preview,draft,ref));
                 dirty=false;
                 notify();
                 original(rows[0],"この端末に原本を保存しました。ファイル保存・送付は別途行ってください。");
@@ -361,6 +403,11 @@ function invoices({store,makeId,escape:h,download,notify}){
         for(const event of ["input","change"])win.addEventListener(event,e=>{
             e.stopPropagation();
             if(!$("#inv-lines"))return;
+            if(e.target.name==="commonDate"){
+                dirty=true;
+                $("#inv-save-state").textContent="取引日を反映してください";
+                return;
+            }
             dirty=true;
             if(e.target.name==="issuer" && name("seal")?.checked){
                 name("seal").checked=false;
@@ -378,7 +425,8 @@ function invoices({store,makeId,escape:h,download,notify}){
         win.showModal();
         window.addEventListener("beforeunload",before);
         try{
-            install(await store.load());
+            if(estimate)ref=bridge.reference(estimate);
+            install(await store.load(ref));
             if(history){list();return;}
             if(draftList){showDrafts();return;}
             if(filter){
@@ -390,7 +438,9 @@ function invoices({store,makeId,escape:h,download,notify}){
                 header:{number:nextNumber(rows,state.pending),to:linked?.recipient||"",issuer:a?.issuer||"",
                     issued:today(),due:"",mode:"qualified",reg:a?.reg||"",seal:"",bank:"",notes:"",
                     basis:filter?"out":"",rounding}};
+            if(ref)fromEstimate(a);
             editor();
+            if(ref && a?.reg && !input.header.reg)warn(Error("見積と登録済みの自社情報が異なります。発行者・登録番号を確認してください。"));
         }catch(err){layout("請求書","");warn(err);}
         finally{busy=false;}
     }

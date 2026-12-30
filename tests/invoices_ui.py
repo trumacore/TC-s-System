@@ -509,3 +509,128 @@ class NativeInvoice(BrowserCase):
         rows = self.raw()["documents"]
         self.assertFalse(any(r["kind"] == "invoice-draft" for r in rows))
         self.assertEqual(len(next(r for r in rows if r["id"] == "worklog:days")["billed"]), 1)
+
+    for method in ("act", "field_in", "fill", "create", "issue", "preview", "reopen"):
+        locals()[method] = getattr(estimate_ui.Estimates, method)
+    del method
+
+    def test_calc_to_draft_and_issue_without_cost_or_source_mutation(self):
+        p = self.page
+        seed = estimate_ui.fixture()
+        estimate_ui.Estimates.output(self, seed)
+        p.tap("[data-out=edit]")
+        self.fill(issuer="見本施工店", recipient="見本先 御中")
+        self.act("save")
+        before = self.raw("tcs-output")["documents"][0]
+        self.act("invoice")
+        expect(p.locator("#inv-title")).to_have_text("見積から請求書")
+        expect(p.locator(".inv-line")).to_have_count(2)
+        expect(p.locator(".inv-line [name=date]").first).to_have_value("")
+        expect(p.locator(".inv-line [name=name]").first).to_have_value("目地　5×10mm")
+        self.fill_header()
+        p.fill("[name=commonDate]", "2026-12-29")
+        self.inv("preview")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("全明細に反映")
+        self.inv("dates")
+        expect(p.locator("#inv-sum")).to_contain_text("58,300")
+        self.inv("keep")
+        expect(p.locator("#inv-save-state")).to_have_text("下書き保存済み")
+        self.inv("close")
+        self.act("invoice")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("下書きがあります")
+        self.inv("close")
+        p.reload()
+        self.ready()
+        p.tap("#nav [data-view=output]")
+        p.tap("[data-action=invoice-drafts]")
+        self.inv("resume")
+        self.inv("preview")
+        expect(p.locator("#invoice-desk [name=reconcile]")).to_have_count(0)
+        # The embedded preview must keep the mobile tbody rule from the HTML.
+        for width in (320, 393, 620, 820):
+            p.set_viewport_size({"width": width, "height": 852})
+            self.assertTrue(p.locator(".inv-paper .items").evaluate("""table => {
+                const area = table.getBoundingClientRect();
+                const rows = [...table.tBodies[0].rows];
+                return area.width > 0 && rows.length === 2 && rows.every(row => {
+                    const box = row.getBoundingClientRect();
+                    return Math.abs(box.left - area.left) <= 1 && Math.abs(box.right - area.right) <= 1;
+                }) && table.parentElement.scrollWidth <= table.parentElement.clientWidth + 1;
+            }"""), width)
+        p.check("#invoice-desk [name=checked]")
+        self.issue_invoice()
+        html = self.file()
+        self.assertIn("58,300", html)
+        for token in ("123456", "123,456", "private-material", "sourceRevision", "粗利", before["id"]):
+            self.assertNotIn(token, html)
+        after = self.raw("tcs-output")["documents"]
+        self.assertIn(before, after)
+        self.assertEqual(len(after), 2)
+        self.assertEqual(self.state(), seed)
+        self.inv("close")
+        self.act("list")
+        self.act("open")
+        self.act("invoice")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("請求済み")
+
+    def test_issued_estimate_discount_and_edit_require_reconciliation(self):
+        p = self.page
+        estimate_ui.Estimates.output(self)
+        self.create()
+        self.issue()
+        original = self.raw("tcs-output")["documents"][0]
+        self.act("invoice")
+        expect(p.locator(".inv-line [name=unit]")).to_have_value("式")
+        expect(p.locator(".inv-line [name=price]")).to_have_value("30000")
+        expect(p.locator(".inv-line [name=name]")).to_have_value("打ち手間　変成 10×10mm（120.5m × 250円、値引 125円）")
+        p.fill("#invoice-desk [name=reg]", "T1111111111111")
+        self.inv("preview")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("取引日")
+        p.fill(".inv-line [name=date]", "2026-12-25")
+        expect(p.locator("#inv-sum")).to_contain_text("33,000")
+        p.fill(".inv-line [name=price]", "28000")
+        p.fill(".inv-line [name=name]", "変更後の施工一式")
+        self.inv("preview")
+        expect(p.locator(".inv-paper .grand")).to_contain_text("30,800")
+        p.check("#invoice-desk [name=checked]")
+        self.inv("issue")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("チェック")
+        p.check("#invoice-desk [name=reconcile]")
+        self.issue_invoice()
+        self.assertIn(original, self.raw("tcs-output")["documents"])
+        self.assertNotIn("既存撤去済み", self.file())
+        self.inv("close")
+        data = self.pack()
+        self.page = self.other_page(tablet=True)
+        self.inspect(data)
+        self.accept_restore()
+        self.page.tap("#nav [data-view=output]")
+        self.page.tap("[data-action=invoice-list]")
+        self.inv("original")
+        expect(self.page.locator("#invoice-desk")).to_contain_text("元見積 A-101")
+        self.assertIn("30,800", self.file())
+
+    def test_stale_estimate_blocks_issue_after_review(self):
+        p = self.page
+        estimate_ui.Estimates.output(self)
+        self.create()
+        self.act("save")
+        self.fill(0, quantity="150")
+        self.act("invoice")
+        expect(p.locator("#est-message")).to_contain_text("下書き保存")
+        self.act("save")
+        self.act("invoice")
+        p.fill("#invoice-desk [name=reg]", "T1111111111111")
+        p.fill(".inv-line [name=date]", "2026-12-28")
+        self.inv("preview")
+        p.check("#invoice-desk [name=checked]")
+        p.check("#invoice-desk [name=reconcile]")
+        b = self.other_page()
+        b.tap("#nav [data-view=output]")
+        self.act("list", b)
+        self.act("open", b)
+        b.fill("#estimate-form [name=projectName]", "訂正工事")
+        self.act("save", b)
+        self.inv("issue")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("見積が変更")
+        self.assertEqual(len(self.raw("tcs-output")["documents"]), 1)
