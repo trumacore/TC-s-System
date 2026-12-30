@@ -295,3 +295,115 @@ test("an active estimate cannot be charged twice, including other revisions and 
     bad.events[2].doc.edited=false;
     assert.throws(()=>invoices.validate(bad,blank()));
 });
+
+const types=require("../_src/dist/day-types.js");
+const expense={vendor:"PRIVATE-VENDOR",unit:"人工",quantity:"2",unitRateYen:"16000"};
+function internal(id,date=19,cost,patch={}){
+    const {quantity,unitRateYen,expenses,...base}=day(id,date);
+    const kind=cost?"subcontract":"contractWork";
+    return {...base,kind,schema:types.schema(kind),siteLabel:"PRIVATE-INTERNAL",...(cost?{cost}:{}),...patch};
+}
+const extraLabor=(patch={})=>day("more",19,{kind:"additionalLabor",schema:types.schema("additionalLabor"),
+    quantity:"0.5",unitRateYen:"20000",...patch});
+function mixed(){
+    const s=add(add(blank(),internal("cost",19,expense)),day("work",19));
+    return add(add(s,internal("own")),extraLabor());
+}
+const clearedMix=()=>days.apply(days.apply(mixed(),{confirmId:"more"}),{noTravel:["work","more"]});
+test("same day, four kinds: only the two receivables require review, travel and invoice locks",()=>{
+    const s=mixed();
+    assert.equal(s.record.version,3);
+    assert.throws(()=>review.prepare(s,s,filter));
+    assert.throws(()=>days.apply(s,{confirmId:"cost"}));
+    const distinct=days.apply(s,{confirmId:"more"});
+    assert.deepEqual(review.prepare(distinct,distinct,filter).unverified,["2026-12-19","2026-12-19"]);
+    assert.throws(()=>compose(linked(),distinct),/交通費/);
+    const {snapshot,doc}=issue(clearedMix());
+    assert.deepEqual([doc.lines.length,doc.subtotal,doc.tax,doc.total],[2,"28000","2800","30800"]);
+    assert.equal(doc.lines.find(l=>l.sourceId==="more").name,"外壁 追加工事（人工）");
+    assert.doesNotMatch(render(doc),/PRIVATE|16,000|32,000|外注|自社請負/);
+    assert.doesNotMatch(JSON.stringify(doc),/PRIVATE|16000|32000/);
+    assert.deepEqual(snapshot.record.billed.map(e=>e.id),["more","work"]);
+    assert.throws(()=>compose(linked(),snapshot));
+    assert.throws(()=>days.apply(snapshot,{editId:"more",changeFrom:"additionalLabor",
+        days:[internal("more",19,expense,{revision:2})]}),/請求済/);
+});
+test("own days are distinct dates, actual costs only, no artificial zero sales or blocking drafts",()=>{
+    let s=add(blank(),internal("first"),internal("next",20));
+    s=add(s,internal("second"));
+    s=add(s,internal("omit",18,undefined,{omit:true}));
+    s=add(s,internal("length",19,{...expense,unit:"m",quantity:"12.5",unitRateYen:"150"}));
+    s=add(s,internal("flat",19,{...expense,quantity:"1",unit:"式"}));
+    s=add(s,internal("draft",19,{...expense,unitRateYen:""},{status:"draft"}));
+    s=add(s,internal("planned",19,expense,{planned:true,status:"draft"}));
+    s=add(s,internal("skip",19,expense,{omit:true}));
+    assert.deepEqual(types.internalSummary(s.record.entries),{workDays:2,costs:2,totalYen:"17875"});
+    assert.throws(()=>review.prepare(s,s,filter));
+    const only=days.apply(add(s,extraLabor()),{noTravel:["more"]});
+    assert.equal(issue(only).doc.total,"11000");
+    assert.throws(()=>days.apply(only,{noTravel:["length"]}));
+    assert.throws(()=>types.replay(s.record.entries,{clientId:"test",start:"2026-12-01",end:"2026-12-20"}));
+});
+test("external rates and precision fail closed without treating a missing price as zero",()=>{
+    for(const patch of [{unit:"個"},{quantity:"0"},{quantity:1},{unitRateYen:""},{quantity:"1.0001"},
+        {quantity:"0.5",unitRateYen:"151"},{unitRateYen:"1.5"},{unitRateYen:"999999999999"},
+        {vendor:"x".repeat(121)},{unitRateYen:"-1"},{total:"250"}])
+        assert.throws(()=>add(blank(),internal("fee",19,{...expense,...patch})));
+    assert.equal(types.costAmount({...expense,unitRateYen:"0"}).yen,"0");
+    assert.equal(types.costAmount({...expense,quantity:"0.001",unitRateYen:"1000"}).yen,"1");
+    assert.equal(types.costAmount({...expense,quantity:"1",unitRateYen:"999999999999"}).yen,"999999999999");
+    assert.throws(()=>days.apply(blank(),{editId:null,days:[internal("own")],newClient:client,
+        defaults:{rate:"150",cutoff:"20"}}));
+});
+test("v3 rejects mismatched fields, forged internal links, outdated versions and mixed batch types",()=>{
+    const s=clearedMix();
+    for(const patch of [{quantity:"1"},{expenses:[]},{unitRateYen:"5000"},{travel:toll},{kind:"unknown"},
+        {schema:days.engine.INPUT},{distinct:"approval"},{workDate:"2026-02-29"}]){
+        const r=structuredClone(s.record);
+        Object.assign(r.entries[0],patch);
+        assert.throws(()=>days.validate(r,s.book));
+    }
+    for(const patch of [{version:2},{billed:[{id:"own",number:"A-1"}]},{noTravel:["cost"]}])
+        assert.throws(()=>days.validate({...s.record,...patch},s.book));
+    assert.throws(()=>add(s,internal("x",17),day("y",18)));
+    assert.throws(()=>add(s,extraLabor({id:"bad",cost:expense})));
+    assert.throws(()=>add(s,internal("x",17,undefined,{cost:expense})));
+    const data=workspace(issue(s));
+    data.documents[2].entries[3].kind="supportLabor";
+    data.documents[2].entries[3].schema=days.engine.INPUT;
+    assert.throws(()=>backup.validate(data));
+});
+test("changing kind invalidates approval, travel and stale drafts, costs cannot change an issued amount",()=>{
+    const s=clearedMix(),row=drafts.prepare(null,"daily",linked(),s);
+    const cmd={editId:"more",days:[internal("more",19,expense,{revision:2})]};
+    assert.throws(()=>days.apply(s,cmd),/種類/);
+    const changed=days.apply(s,{...cmd,changeFrom:"additionalLabor"});
+    assert.deepEqual(changed.record.noTravel,["work"]);
+    assert.ok(changed.record.entries.every(e=>!Object.hasOwn(e,"distinct")));
+    assert.throws(()=>drafts.verify(row,changed),/作り直/);
+    assert.equal(issue(changed).doc.total,"19800");
+    const a=issue(s);
+    const edited=days.apply(a.snapshot,{editId:"cost",days:[internal("cost",19,
+        {...expense,unitRateYen:"22000"},{revision:2})]});
+    assert.deepEqual(invoices.validate(a.ledger,edited),a.ledger);
+    const cancelled=invoices.cancel(edited,a.ledger,"A-1","訂正",at);
+    const b=issue({...edited,record:cancelled.record},linked({number:"A-2"}),cancelled.ledger);
+    assert.equal(b.doc.total,"30800");
+    assert.deepEqual(invoices.history(b.ledger)[1].doc,a.doc);
+});
+test("v7 encrypted round trip preserves old originals, new types and locks without rewriting old records",async()=>{
+    const old=issue(),orig=structuredClone(old);
+    const extended=add(old.snapshot,internal("fee",19,expense));
+    assert.deepEqual(old,orig);
+    assert.deepEqual(extended.record.entries.slice(0,3),old.snapshot.record.entries);
+    assert.deepEqual(extended.record.billed,old.snapshot.record.billed);
+    for(const a of [{...old,snapshot:extended},issue(clearedMix())]){
+        const data=workspace(a),pass="synthetic-backup-only";
+        const result=await backup.unpack(await backup.pack(data,pass),pass);
+        assert.equal(result.version,7);
+        assert.deepEqual(result.data,data);
+        const [ledger,book,record]=result.data.documents;
+        assert.deepEqual(invoices.history(invoices.validate(ledger,days.snapshot(book,record)))[0].doc,a.doc);
+        assert.throws(()=>compose(linked(),{book,record}));
+    }
+});

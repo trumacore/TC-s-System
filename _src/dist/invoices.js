@@ -6,6 +6,7 @@ const engine=require("../../labs/billing/_source/invoice");
 const adapter=require("../../labs/billing/_source/adapter");
 const review=require("./invoice-check.js");
 const days=require("./days.js");
+const types=require("./day-types.js");
 const {validSeal}=require("./parties.js");
 const {canonical}=require("./storage-validation.js");
 const id="invoices:ledger";
@@ -109,7 +110,7 @@ function verifyLinks(doc,record){
     const entries=record?.entries.filter(e=>selected.has(e.id));
     check(entries?.length===selected.size && !days.unverified(record,doc.lines).length);
     const original=doc.lines.filter(l=>l.sourceType==="worklog");
-    const raw=days.engine.createInvoiceDraft(entries,scope(doc.filter));
+    const raw=types.replay(entries,scope(doc.filter));
     const expected=adapter.rows(raw).map(l=>({...l,category:"normal",rate:"10"}));
     check(same(calculate(doc.header,expected).lines,original));
 }

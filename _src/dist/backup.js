@@ -6,6 +6,7 @@ const estimate=require("./estimate.js");
 const drafts=require("./invoice-drafts.js");
 const invoices=require("./invoices.js");
 const days=require("./days.js");
+const types=require("./day-types.js");
 const parties=require("./parties.js");
 const format="tcs-workspace-and-output";
 const encoder=new TextEncoder();
@@ -49,8 +50,9 @@ function validate(data){
     }
     return data;
 }
-// Keep writing the old payload for devices with no native Worklog records.
-const versionOf=data=>data.documents.some(r=>(r.kind===drafts.kind || r.id===invoices.id) && r.version===2)
+// Use the oldest payload version supporting every stored record.
+const versionOf=data=>data.documents.some(r=>r.id===days.id && r.version===3)
+    ?7:data.documents.some(r=>(r.kind===drafts.kind || r.id===invoices.id) && r.version===2)
     ?6:data.documents.some(r=>r.kind===drafts.kind)
     ?5:data.documents.some(r=>r.id===estimate.defaultsId && r.version===3)
     ?4:data.documents.some(r=>r.id===invoices.id || r.id===days.id && r.version===2)
@@ -146,7 +148,8 @@ function groups(data){
         group("登録印影",issuer?.seal?[issuer.seal]:[],()=>"seal",()=>"印影"),
         group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal),
         group("日報（予定・下書き含む）",log?.entries||[],r=>r.id,
-            r=>r.workDate+" "+names.get(r.clientId)+" "+r.siteLabel),
+            r=>r.workDate+" "+names.get(r.clientId)+" "+r.siteLabel+
+                (r.kind==="supportLabor"?"":" "+types.labels[r.kind])),
         group("日報の基本単価・締め日",log?.terms||[],r=>r.clientId,r=>names.get(r.clientId)),
         group("交通費なし確認",log?.noTravel||[],key=>key,key=>{
             const e=log.entries.find(e=>e.id===key);

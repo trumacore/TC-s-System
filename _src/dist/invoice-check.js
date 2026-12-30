@@ -2,6 +2,7 @@
 // A review is rebuilt from the saved entries. Callers cannot supply a line,
 // amount or billed flag. It is neither an original nor a ledger entry.
 const days=require("./days.js");
+const types=require("./day-types.js");
 const {recipient}=require("./parties.js");
 const {canonical}=require("./storage-validation.js");
 const adapter=require("../../labs/billing/_source/adapter");
@@ -17,7 +18,7 @@ function source(snapshot,filter){
     const range=days.period.suggest(cutoff,month);
     if(!client || client.archived)throw Error("取引先を確認してください。非表示の取引先は設定から再表示できます。");
     if(!range)throw Error("締め月と締め日を確認してください。");
-    const review=days.engine.review(days.forReview(record),{clientId,...range});
+    const review=types.review(days.forReview(record),{clientId,...range});
     if(review.status!=="ready_for_review" || review.issues.length || !review.lines.length)
         throw Error("要確認の日報を解消し、対象の実績を確認してください。");
     return {client,review,range};
