@@ -42,7 +42,7 @@ function invoiceCheck({store,trial,escape:h,start}){
                     <option value="">未選択</option><option value="floor" selected>切り捨て</option>
                     <option value="nearest">四捨五入</option><option value="ceil">切り上げ</option>
                 </select></label>
-                <p>応援日報の税区分と端数処理をご確認ください。税額は税率ごとにまとめて計算します。</p>
+                <p>日報の税区分と端数処理をご確認ください。税額は税率ごとにまとめて計算します。</p>
             </section>
             <section id="bill-total" aria-live="polite"></section>
             <section id="bill-lines" hidden></section></div>`;

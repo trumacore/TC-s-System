@@ -177,6 +177,8 @@ html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-beha
 .safe-list details[open] summary::before{content:"−"}
 .safe-list small{width:100%;color:var(--warn)}
 .safe-list ul{margin:4px 0 12px;padding-left:22px}
+#safe-costs small{font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+#safe-costs li{margin:10px 0;line-height:1.5;font-size:14px}
 
 /* The fifth navigation action opens a modal without leaving the current form. */
 #nav button{min-width:0;padding-inline:1px;font-size:clamp(10px,2.9vw,12px)}
@@ -226,6 +228,13 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 .wl-grid [aria-pressed=true] small{color:#162420}
 .wl-body .wl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:12px;font-size:15px}
 .wl-row>span{min-width:0;overflow-wrap:anywhere}
+#wl-amounts,#wl-internal{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.wl-kind{display:inline-block;margin-right:7px;font-size:13px;font-weight:600;color:var(--result)}
+.wl-kind[data-kind=contractWork]{color:var(--accent)}
+.wl-kind[data-kind=subcontract]{color:var(--warn)}
+#wl-internal{border-left:3px solid var(--accent)}
+#wl-internal .wl-row{background:var(--bg)}
+#wl-internal small{line-height:1.5}
 .wl-row b{color:var(--result);font-size:14px;flex-shrink:0;max-width:48%;text-align:right}
 .wl-row small{margin-top:4px;font-size:13px}
 @media(max-width:360px){.wl-body section{padding:9px}.wl-grid{gap:2px}.wl-grid small{font-size:10px}.wl-body button{font-size:14px}}

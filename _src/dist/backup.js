@@ -6,6 +6,7 @@ const estimate=require("./estimate.js");
 const drafts=require("./invoice-drafts.js");
 const invoices=require("./invoices.js");
 const days=require("./days.js");
+const types=require("./day-types.js");
 const parties=require("./parties.js");
 const format="tcs-workspace-and-output";
 const encoder=new TextEncoder();
@@ -49,8 +50,9 @@ function validate(data){
     }
     return data;
 }
-// Keep writing the old payload for devices with no native Worklog records.
-const versionOf=data=>data.documents.some(r=>(r.kind===drafts.kind || r.id===invoices.id) && r.version===2)
+// Use the oldest payload version supporting every stored record.
+const versionOf=data=>data.documents.some(r=>r.id===days.id && r.version===3)
+    ?7:data.documents.some(r=>(r.kind===drafts.kind || r.id===invoices.id) && r.version===2)
     ?6:data.documents.some(r=>r.kind===drafts.kind)
     ?5:data.documents.some(r=>r.id===estimate.defaultsId && r.version===3)
     ?4:data.documents.some(r=>r.id===invoices.id || r.id===days.id && r.version===2)
@@ -146,7 +148,8 @@ function groups(data){
         group("登録印影",issuer?.seal?[issuer.seal]:[],()=>"seal",()=>"印影"),
         group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal),
         group("日報（予定・下書き含む）",log?.entries||[],r=>r.id,
-            r=>r.workDate+" "+names.get(r.clientId)+" "+r.siteLabel),
+            r=>r.workDate+" "+names.get(r.clientId)+" "+r.siteLabel+
+                (r.kind==="supportLabor"?"":" "+types.labels[r.kind])),
         group("日報の基本単価・締め日",log?.terms||[],r=>r.clientId,r=>names.get(r.clientId)),
         group("交通費なし確認",log?.noTravel||[],key=>key,key=>{
             const e=log.entries.find(e=>e.id===key);
@@ -173,6 +176,33 @@ function diff(before,after){
         return {label,before:previous.size,after:items.size,added,changed,removed};
     });
 }
+// The preview compares validated snapshots only. An absent or unpriced row is
+// not a zero-yen order. Only actual, included expenses contribute to the delta.
+function costDiff(before,after){
+    function costs(data){
+        const log=data.documents.find(r=>r.id===days.id);
+        const names=new Map((data.documents.find(r=>r.id===parties.id)?.clients||[]).map(c=>[c.id,c.formal]));
+        const rows=new Map();
+        let total=0n;
+        for(const day of log?.entries||[]){
+            if(day.kind!=="subcontract")continue;
+            const amount=types.costAmount(day.cost).yen??null;
+            const counted=types.countedCost(day);
+            if(counted)total+=BigInt(amount);
+            rows.set(day.id,{date:day.workDate,client:names.get(day.clientId),site:day.siteLabel,cost:day.cost,
+                state:counted?"実績":day.omit?"対象外":day.planned?"予定":"下書き",amount,counted});
+        }
+        return {revision:log?.revision||0,rows,total};
+    }
+    const a=costs(before),b=costs(after),changes=[];
+    const contribution=row=>row?.counted?BigInt(row.amount):0n;
+    for(const id of new Set([...a.rows.keys(),...b.rows.keys()])){
+        const from=a.rows.get(id)??null,to=b.rows.get(id)??null;
+        if(canonical(from)!==canonical(to))changes.push({from,to,delta:String(contribution(to)-contribution(from))});
+    }
+    return {from:String(a.total),to:String(b.total),delta:String(b.total-a.total),changes,
+        revisionBefore:a.revision,revisionAfter:b.revision};
+}
 // A project's generation belongs to the receiving device. Restoring a file
 // already present there must not offer another destructive replacement.
 function equivalent(a,b){
@@ -182,4 +212,4 @@ function equivalent(a,b){
 function summary(data){
     return groups(data).map(({label,items})=>[label,items.size]);
 }
-module.exports={protect:invoices.protect,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,equivalent,summary};
+module.exports={protect:invoices.protect,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,costDiff,equivalent,summary};

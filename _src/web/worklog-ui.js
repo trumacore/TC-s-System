@@ -1,17 +1,24 @@
 "use strict";
 const {engine,period,forReview,unverified}=require("../dist/days.js");
+const types=require("../dist/day-types.js");
 const {holidaysFor}=require("./holidays.js");
 const stamp=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),
     String(d.getDate()).padStart(2,"0")].join("-");
 const money=n=>n===null?"未算出":"¥"+BigInt(n).toLocaleString("ja-JP");
 const state=e=>e.closed?"請求済":e.omit?"対象外":e.planned?"予定":e.status==="draft"?"下書き":"実績";
+function dayTag(days){
+    if(!days.length)return "";
+    if(days.length>1)return days.length+"件";
+    const [entry]=days,tag=state(entry);
+    return tag==="実績"?({contractWork:"請負",subcontract:"外注",additionalLabor:"追加"}[entry.kind]||tag):tag;
+}
 const monthLabel=m=>m.slice(0,4)+"年"+Number(m.slice(5))+"月";
 const cutoffOptions=[["","未設定"],...Array.from({length:30},(_,i)=>[String(i+1),(i+1)+"日"]),["31","月末"]];
 
 function worklog({store,trial,makeId,escape:h,showInvoice}){
     const win=document.createElement("dialog");
     win.id="worklog";
-    win.setAttribute("aria-label","応援日報");
+    win.setAttribute("aria-label","日報");
     document.body.append(win);
     const find=s=>win.querySelector(s);
     const field=k=>find('[name="'+k+'"]');
@@ -31,9 +38,19 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     const pair=(a,b)=>`<div class="wl-pair">${a}${b}</div>`;
     const yen='inputmode="numeric" maxlength="12"';
     const decimal='inputmode="decimal" maxlength="10"';
+    function detail(e){
+        if(e.kind==="contractWork")return "施工記録・請求なし";
+        if(e.kind==="subcontract"){
+            const {vendor,quantity,unit}=e.cost;
+            const amount=types.costAmount(e.cost).yen;
+            return [vendor,quantity+unit,amount===undefined?"単価未入力":"経費 "+money(amount)+"（税別）"].filter(Boolean).join(" ／ ");
+        }
+        return e.quantity+"人工"+(e.travel?" ＋ 交通費":saved.record?.noTravel?.includes(e.id)?" ／ 交通費なし":"")+
+            (e.closed?" ／ "+e.invoiceNo:"");
+    }
     const rows=(list,key="open")=>list.map(e=>button(key,
-        `<span>${h(label(client(e.clientId)))}${e.siteLabel?" · "+h(e.siteLabel):""}
-        <small>${e.workDate} ／ ${e.quantity}人工${e.travel?" ＋ 交通費":saved.record?.noTravel?.includes(e.id)?" ／ 交通費なし":""}${e.closed?" ／ "+h(e.invoiceNo):""}</small></span><b>${state(e)} ›</b>`,
+        `<span><span class="wl-kind" data-kind="${e.kind}">${types.labels[e.kind]}</span>${h(label(client(e.clientId)))}${e.siteLabel?" · "+h(e.siteLabel):""}
+        <small>${e.workDate} ／ ${h(detail(e))}</small></span><b>${state(e)} ›</b>`,
         `class="wl-row" data-id="${e.id}"`)).join("");
     function layout(title,content,note=""){
         win.innerHTML=`<div class="wl-head"><h2>${title}</h2>${button("close","閉じる")}</div>
@@ -71,15 +88,15 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             const days=map.get(date)||[];
             const first=days[0],party=first && client(first.clientId);
             const place=first?.siteLabel||party?.label||party?.formal||"";
-            const tag=days.length>1?days.length+"件":days.length?state(days[0]):"";
-            const caption=[date,sunday?"日曜日":"",holiday,place,tag].filter(Boolean).join(" ");
+            const tag=dayTag(days);
+            const caption=[date,sunday?"日曜日":"",holiday,place,first && types.labels[first.kind],tag].filter(Boolean).join(" ");
             grid+=button("day",`<b>${n}</b><small class="wl-place">${h(place)}</small><small>${tag}</small>`,
                 `data-date="${date}" ${sunday?'data-sunday':""} ${holiday?'data-holiday':""} aria-label="${h(caption)}"
                 aria-pressed="${selected.has(date)}" ${date===today?'aria-current="date"':""}`);
         }
         const dates=[...selected].sort();
         const list=dates.flatMap(date=>map.get(date)||[]);
-        layout("応援日報",`<section><div class="wl-month">${button("prev","‹",'aria-label="前月"')}
+        layout("日報",`<section><div class="wl-month">${button("prev","‹",'aria-label="前月"')}
             <b>${monthLabel(month)}</b>${button("next","›",'aria-label="翌月"')}</div>
             <div class="wl-grid">${grid}</div>
             ${holidays?"":'<small>この年の祝日データはありません。日曜日のみ赤字で表示します。</small>'}
@@ -105,27 +122,43 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             ${check("verified","交通費の条件・実績を確認した（必須）",t?.verified)}
             <p id="wl-verified-note">${t?.verified?"保存時に確認済みです。":""}</p></div></details>`;
     }
+    function amounts(kind,e){
+        if(kind==="contractWork")return "<p>施工日だけを記録します。人工や売上は計上しません。</p>";
+        if(kind==="subcontract")return `
+            ${input("vendor","外注先（任意）",e?.cost.vendor,'maxlength="120"')}
+            ${pair(choice("costUnit","外注単位",types.units.map(u=>[u,u]),e?.cost.unit),
+                input("costQty","外注数量",e?.cost.quantity??"1",decimal))}
+            ${input("costRate","外注単価（円・税別）",e?.cost.unitRateYen,yen)}
+            <p>支払う経費です。取引先への請求には含みません。</p>`;
+        const rate=kind==="supportLabor"?terms(value("client"))?.rate:"";
+        return (kind==="additionalLabor"?"<p>追加工事の人工を請求します。元の見積との重複にご注意ください。</p>":"")+
+            pair(input("qty","人工",e?.quantity??"1",decimal),input("rate","単価（円・税別）",e?.unitRateYen??rate,yen));
+    }
     function form(e){
         back=screen;
         edit=e;
         screen="form";
         const dates=e?[e.workDate]:[...selected].sort();
-        const active=clients().filter(c=>!c.archived || e?.clientId===c.id);
+        const available=clients().filter(c=>!c.archived || e?.clientId===c.id);
         const id=e?.clientId||(!client(clientId)?.archived && clientId)||"";
         const term=terms(id);
         const states=[["confirmed","実績"],["draft","下書き"],["planned","予定"]];
+        const kinds=[["supportLabor","応援に行った（売上）"],["contractWork","自社請負（施工記録）"],
+            ["subcontract","外注した（経費）"],["additionalLabor","追加工事（人工請求）"]];
         const info=["siteLabel","address","activity","materials","memo"];
         const labels=["現場名","住所","作業内容","使用材料・数量","社内メモ"];
-        const opts=active.map(c=>[c.id,label(c)]);
+        const opts=available.map(c=>[c.id,label(c)]);
         if(opts.length)opts.unshift(["","選択してください"]);
         opts.push(["+","＋ 新しい取引先"]);
         layout(e?"日報を編集":"日報を記入",`<form id="wl-form" novalidate>
-            <section>${dates.length===1?dateField("workDate","作業日",dates[0],'type="date" min="1900-01-01" max="9999-12-31"'):
+            <section>${choice("kind","日報の種類",kinds,e?.kind)}
+            <small id="wl-compat" hidden>この種類の初回保存後、日報の利用と一括復元には APP 0.9.26 以降が必要です。</small>
+            ${dates.length===1?dateField("workDate","作業日",dates[0],'type="date" min="1900-01-01" max="9999-12-31"'):
             `<h3>${dates.length}日分</h3><p>${dates.join("、")}</p>`}
             ${choice("client","取引先",opts,id)}
             <div id="wl-new">${input("formal","取引先名","","maxlength=120")}<p>保存時に共通の取引先にも追加します。</p></div>
-            ${choice("status","区分",states,e?.planned?"planned":e?.status)}
-            ${pair(input("qty","人工",e?.quantity??"1",decimal),input("rate","単価（円・税別）",e?.unitRateYen??term?.rate,yen))}
+            ${choice("status","記録の状態",states,e?.planned?"planned":e?.status)}
+            <div id="wl-amounts"></div>
             <p id="wl-total"></p>
             <div id="wl-defaults">${check("remember","取引先の基本単価・締め日を設定",false)}
                 <div id="wl-terms">${pair(input("base","基本単価（円）",term?.rate,yen),
@@ -135,9 +168,37 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             ${check("overtime","残業あり",e?.overtime)}
             <details ${info.slice(1).some(k=>e?.[k])?"open":""}><summary>住所・作業内容・メモ</summary>
               ${info.slice(1).map((k,i)=>input(k,labels[i+1],e?.[k],i?"maxlength=500":"maxlength=200")).join("")}</details>
-            ${dates.length===1?travelFields(e?.travel):"<p>交通費は保存後に1日ずつ確認して追加できます。</p>"}
+            <div id="wl-travel"></div>
             ${e?check("omit","この日報を締めの対象から外す",e.omit):""}</section>
             <button class="primary" type="submit">${dates.length>1?dates.length+"日分を保存":"日報を保存"}</button></form>`);
+        // Keep temporary inputs separated even when switching back and forth.
+        // Only the active kind has fields in the form or in the save command.
+        const drafts=new Map(),amount=find("#wl-amounts"),trips=find("#wl-travel");
+        function switchKind(){
+            const kind=value("kind"),active=amount.dataset.kind;
+            if(kind===active)return;
+            clearFieldError();
+            if(active)drafts.set(active,{amount:[...amount.childNodes],trips:[...trips.childNodes]});
+            const draft=drafts.get(kind);
+            if(draft){
+                amount.replaceChildren(...draft.amount);
+                trips.replaceChildren(...draft.trips);
+            }else{
+                const initial=active?null:e;
+                amount.innerHTML=amounts(kind,initial);
+                trips.innerHTML=!types.billable({kind})?"":dates.length===1?travelFields(initial?.travel):
+                    "<p>交通費は保存後に1日ずつ確認して追加できます。</p>";
+            }
+            amount.dataset.kind=kind;
+            find("#wl-compat").hidden=kind==="supportLabor" || saved.record?.version===3;
+            trips.hidden=!types.billable({kind});
+            field("client").parentElement.firstChild.textContent=kind==="subcontract"?"現場の取引先（発注元）":"取引先";
+            field("siteLabel").parentElement.firstChild.textContent=types.billable({kind})?
+                "現場名（任意・請求書に印字）":"現場名（任意）";
+        }
+        switchKind();
+        field("kind").addEventListener("change",switchKind);
+        field("client").addEventListener("change",()=>drafts.clear());
         refresh();
     }
     function travel(){
@@ -151,12 +212,17 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         return t;
     }
     function entry(workDate,id,clientId){
-        const s=value("status"), t=travel();
-        const day={schema:engine.INPUT,kind:"supportLabor",id,revision:(edit?.revision??0)+1,clientId,workDate,
-            planned:s==="planned",status:s==="confirmed"?"confirmed":"draft",quantity:value("qty"),
-            unitRateYen:value("rate"),overtime:field("overtime").checked,expenses:[]};
+        const s=value("status"),kind=value("kind");
+        const day={schema:types.schema(kind),kind,id,revision:(edit?.revision??0)+1,clientId,workDate,
+            planned:s==="planned",status:s==="confirmed"?"confirmed":"draft",overtime:field("overtime").checked};
         for(const k of ["siteLabel","address","activity","materials","memo"])day[k]=value(k);
-        if(t)day.travel=t;
+        if(types.billable(day)){
+            Object.assign(day,{quantity:value("qty"),unitRateYen:value("rate"),expenses:[]});
+            const t=travel();
+            if(t)day.travel=t;
+        }else if(kind==="subcontract"){
+            day.cost={quantity:value("costQty"),unit:value("costUnit"),unitRateYen:value("costRate"),vendor:value("vendor")};
+        }
         if(field("omit")?.checked)day.omit=true;
         return day;
     }
@@ -165,11 +231,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     function problem(day){
         if(!value("client"))return {key:"client",message:"取引先を選んでください。"};
         if(value("client")==="+" && !value("formal"))return {key:"formal",message:"取引先名を入力してください。"};
-        const issue=engine.entryIssues(day).find(i=>!(day.status==="draft" && !day.unitRateYen && i.code==="invalid_rate"));
+        const issue=types.issues(day).find(i=>!(day.status==="draft" && !day.unitRateYen && i.code==="invalid_rate"));
         if(!issue)return;
         const {code,message}=issue;
         if(issue.field!=="travel"){
-            const key={quantity:"qty",unitRateYen:"rate",workDate:"workDate"}[issue.field];
+            const key={quantity:"qty",unitRateYen:"rate",workDate:"workDate",costRate:"costRate",costQty:"costQty"}[issue.field];
             if(key && field(key))return {key,message};
             return;
         }
@@ -212,7 +278,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     function refresh(){
         const id=value("client");
         find("#wl-new").hidden=id!=="+";
-        find("#wl-defaults").hidden=!!client(id)?.archived;
+        find("#wl-defaults").hidden=value("kind")!=="supportLabor" || !!client(id)?.archived;
         find("#wl-terms").hidden=!field("remember").checked;
         if(field("fuel")){
             const fuel=value("fuel")==="yes", toll=value("toll");
@@ -241,8 +307,13 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             total.firstElementChild.textContent=text;
         }else if(one.planned || one.omit || one.status==="draft"){
             total.textContent="予定・下書き・対象外は締めに含みません。";
+        }else if(one.kind==="contractWork"){
+            total.textContent="";
+        }else if(one.kind==="subcontract"){
+            const result=types.costAmount(one.cost);
+            total.textContent=result.message || "1日分の外注費（税別） "+money(result.yen);
         }else if(engine.isDate(date)){
-            const draft=engine.review([one],{clientId:"client",start:date,end:date});
+            const draft=types.review([one],{clientId:"client",start:date,end:date});
             total.textContent=draft.pending[0]?.issues[0].message || "1日分の小計（税別） "+money(draft.candidateSubtotalYen);
         }else total.textContent="作業日を確認してください。";
     }
@@ -268,12 +339,12 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             ${choice("client","取引先",clients().map(c=>[c.id,label(c)]),clientId)}
             ${pair(dateField("month","締め月",closingMonth,'type="month"'),choice("cutoff","今回の締め日",cutoffOptions,cutoff))}
             <div id="wl-summary"></div></section><div id="wl-lines"></div>
-            <p>この端末の応援日報が対象です。請求済みの記録は除外します。訂正は「出力 → 発行履歴」で取り消してから行ってください。</p>`,note);
+            <p>応援と追加工事の人工が請求対象です。請求済みの記録は除外します。訂正は「出力 → 発行履歴」で取り消してから行ってください。</p>`,note);
         summary();
     }
     function missingTravel(){
         const range=period.suggest(cutoff,closingMonth);
-        const draft=engine.review(entries(),{clientId,...range});
+        const draft=types.review(entries(),{clientId,...range});
         return unverified(saved.record,draft.lines);
     }
     function summary(){
@@ -285,13 +356,15 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             return;
         }
         const list=entries();
-        const draft=engine.review(list,{clientId,...range});
+        const draft=types.review(list,{clientId,...range});
+        const internal=list.filter(e=>!types.billable(e) && e.clientId===clientId &&
+            e.workDate>=range.start && e.workDate<=range.end).sort((a,b)=>a.workDate.localeCompare(b.workDate));
         const pending=draft.pending;
         const missing=saved.record?unverified(saved.record,draft.lines):[];
         const subtotal=pending.length && !draft.lines.length?null:draft.candidateSubtotalYen;
         const excluded=new Set(draft.excluded.map(x=>x.sourceId));
         el.innerHTML=`<p>${range.start} 〜 ${range.end}</p>
-            <small>${pending.length?"確認済み分のみ（税別）":"実績の小計（税別）"}</small><strong>${money(subtotal)}</strong>
+            <small>${pending.length?"確認済み分のみ（税別）":"請求対象の小計（税別）"}</small><strong>${money(subtotal)}</strong>
             <p>集計 ${draft.count-pending.length-excluded.size}件 ／ 要確認 ${pending.length}件 ／ 除外 ${excluded.size}件</p>
             ${draft.issues.map(i=>`<p class="wl-warn">${h(i.message)}</p>`).join("")}`;
         if(missing.length)el.insertAdjacentHTML("beforeend",
@@ -306,7 +379,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             '<p class="wl-warn">要確認の日報を直すと請求明細に進めます。</p>');
         const seen=new Set();
         lines.innerHTML=(pending.length?`<section><h3>要確認</h3>${pending.map(p=>{
-            const e=list[p.inputIndex];
+            const e=list.find(day=>day.id===p.sourceId);
             const duplicate=p.issues.some(i=>i.code==="same_day") && !seen.has(e.workDate);
             seen.add(e.workDate);
             return rows([e])+`<p class="wl-warn">${p.issues.map(i=>h(i.message)).join(" ")}</p>`+
@@ -317,6 +390,14 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
                 <small>${h(l.siteLabel)} ${l.quantity}${l.unit} × ${money(l.unitRateYen)}</small></span>
                 <b>${money(l.amountYen)}</b>`,`class="wl-row" data-id="${l.sourceId}"`)).join("")}</section>`:"")+
         (excluded.size?`<section><h3>予定・対象外・請求済み</h3>${rows(list.filter(e=>excluded.has(e.id)))}</section>`:"");
+        if(internal.length){
+            const data=types.internalSummary(internal);
+            lines.insertAdjacentHTML("beforeend",`<section id="wl-internal"><h3>社内記録（請求対象外）</h3>
+                <div>自社請負　${data.workDays}日</div>
+                <div>外注費（税別）　${data.costs?money(data.totalYen):"実績なし"} ／ ${data.costs}件</div>
+                <small>実績のみ集計。同じ日の自社請負は1日と数えます。材料・費用への自動反映はありません。</small>
+                ${rows(internal)}</section>`);
+        }
     }
     async function commit(command){
         busy=true;
@@ -350,8 +431,26 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         const issue=problem(days[0]);
         if(issue)return focusProblem(issue);
         const command={days,editId:edit?.id??null};
+        if(edit && edit.kind!==days[0].kind){
+            const print=!types.billable(edit) && types.billable(days[0]) && days[0].siteLabel?
+                "\n現場名「"+days[0].siteLabel+"」は請求書に印字されます。取引先に見せてよいか確認してください。":"";
+            if(!confirm(types.labels[edit.kind]+"から"+types.labels[days[0].kind]+
+                "に変更しますか？ 変更前の種類に固有の単価・交通費などは引き継ぎません。"+print))return;
+            command.changeFrom=edit.kind;
+        }
+        const matches=types.duplicateCosts(saved.record?.entries||[],days);
+        if(matches.length){
+            const {siteLabel,cost}=matches[0];
+            const dates=matches.map(d=>d.workDate).join("、");
+            const detail=[siteLabel||"現場名なし",cost.vendor||"外注先名なし",
+                cost.quantity+cost.unit+" × "+money(cost.unitRateYen)+" ＝ "+money(types.costAmount(cost).yen)+"（税別）"].join("\n");
+            if(!confirm("同じ条件の外注費が登録済みです。\n"+dates+"\n"+detail+
+                "\n別の発注として重ねて計上しますか？"+(days.length>1?"\nキャンセルすると全日分の入力に戻ります。":"")))return;
+            command.separateOrder=true;
+        }
         if(id==="+")command.newClient=value("formal");
-        if(field("remember").checked)command.defaults={rate:value("base"),cutoff:value("cutoff")};
+        if(days[0].kind==="supportLabor" && field("remember").checked)
+            command.defaults={rate:value("base"),cutoff:value("cutoff")};
         return commit(command);
     }
     function leave(){
@@ -403,7 +502,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
                 showError(Error("請求済みです（"+entry.invoiceNo+"）。出力の発行履歴から原本を確認できます。"));
                 const area=find('[role="alert"]');
                 area.insertAdjacentHTML("afterend",`<section data-locked><h3>${entry.workDate}　${h(entry.siteLabel)}</h3>
-                    <b>${h(label(client(entry.clientId)))}　${entry.quantity}人工 × ${money(entry.unitRateYen)}</b>
+                    <b>${h(label(client(entry.clientId)))}　${types.labels[entry.kind]} ${entry.quantity}人工 × ${money(entry.unitRateYen)}</b>
                     ${[["住所",entry.address],["作業内容",entry.activity],["使用材料・数量",entry.materials],
                         ["社内メモ",entry.memo],["交通費の条件",entry.travel?.rule]].filter(([,v])=>v).map(([k,v])=>
                         `<p>${k}　${h(v)}</p>`).join("")}</section>`);
@@ -414,8 +513,8 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         }
         if(act==="distinct"){
             const e=entries().find(x=>x.id===b.dataset.id);
-            const same=entries().filter(x=>x.workDate===e.workDate && x.clientId===clientId && !x.omit && !x.planned);
-            const details=same.map(x=>[x.siteLabel||"現場名なし",x.activity,x.quantity+"人工",state(x)].filter(Boolean).join(" ／ ")).join("\n");
+            const same=entries().filter(x=>types.billable(x) && x.workDate===e.workDate && x.clientId===clientId && !x.omit && !x.planned);
+            const details=same.map(x=>[types.labels[x.kind],x.siteLabel||"現場名なし",x.activity,x.quantity+"人工",state(x)].filter(Boolean).join(" ／ ")).join("\n");
             if(confirm(e.workDate+" の記録\n"+details+"\nすべて別の作業として集計しますか？"))
                 commit({confirmId:e.id});
             return;
@@ -478,7 +577,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(!verified)return;
         const note=find("#wl-verified-note");
         if(name==="verified")note.textContent="";
-        if(verified.checked && ["workDate","client","formal","status","siteLabel","address","qty","rate",
+        if(verified.checked && ["kind","workDate","client","formal","status","siteLabel","address","qty","rate",
             "overtime","toll","fuel","tollYen","returnYen","rule","km","kmPerL","yenPerL","origin","route","fuelRound"].includes(name)){
             verified.checked=false;
             note.textContent="作業内容・金額・交通費条件の変更により、再確認が必要です。";
@@ -486,7 +585,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     }
     win.addEventListener("input",e=>{
         e.stopPropagation();
-        if(screen!=="form" || busy)return;
+        if(screen!=="form" || busy || e.target.name==="kind" || find("#wl-amounts").dataset.kind!==value("kind"))return;
         dirty=true;
         refreshVerification(e.target.name);
         refresh();
@@ -496,14 +595,21 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         const name=e.target.name;
         if(busy)return;
         if(screen==="form"){
+            // Removing the old, focused control can fire change before the
+            // replacement fields exist. The select's own change will refresh.
+            if(find("#wl-amounts").dataset.kind!==value("kind"))return;
             dirty=true;
             refreshVerification(name);
             if(name==="client"){
                 const t=terms(value("client"));
-                field("rate").value=t?.rate||"";
+                if(field("rate"))field("rate").value=value("kind")==="supportLabor"?t?.rate||"":"";
                 field("remember").checked=false;
                 field("base").value=t?.rate||"";
                 field("cutoff").value=t?.cutoff||"";
+            }
+            if(name==="costUnit"){
+                field("costRate").value="";
+                field("costQty").value="";
             }
             if(name==="remember" && !field("base").value)field("base").value=value("rate");
             refresh();
@@ -527,10 +633,10 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         clientId=cutoff=undefined;
         busy=true;
         screen="load";
-        layout("応援日報","<p>読み込み中…</p>");
+        layout("日報","<p>読み込み中…</p>");
         win.showModal();
         try{saved=await store.load();startAtReview?review():calendar();}
-        catch(err){layout("応援日報","");showError(err);}
+        catch(err){layout("日報","");showError(err);}
         finally{busy=false;}
     }
     return {open};
