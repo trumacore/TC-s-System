@@ -1,7 +1,9 @@
 "use strict";
+const bridge=require("./estimate-invoice.js");
 // File encryption and document validation are independent of IndexedDB.
 const {validateWorkspace,canonical}=require("./storage-validation.js");
 const estimate=require("./estimate.js");
+const drafts=require("./invoice-drafts.js");
 const invoices=require("./invoices.js");
 const days=require("./days.js");
 const parties=require("./parties.js");
@@ -25,6 +27,7 @@ function validate(data){
         check(row && !ids.has(row.id));
         ids.add(row.id);
         if(row.id===estimate.defaultsId)estimate.validateDefaults(row);
+        else if(row.kind===drafts.kind)drafts.validate(row);
         else if(row.id===parties.id)parties.validate(row);
         else if(row.id===days.id || row.id===invoices.id)continue;
         else{
@@ -36,11 +39,21 @@ function validate(data){
         }
     }
     const get=id=>data.documents.find(row=>row.id===id);
-    invoices.validate(get(invoices.id),days.snapshot(get(parties.id),get(days.id)));
+    const ledger=invoices.validate(get(invoices.id),days.snapshot(get(parties.id),get(days.id)));
+    const history=invoices.history(ledger);
+    const pending=data.documents.filter(r=>r.kind===drafts.kind && r.estimate);
+    for(const {doc} of history)if(doc.estimate)bridge.restored(doc.estimate,get(doc.estimate.id));
+    for(const row of pending){
+        bridge.restored(row.estimate,get(row.estimate.id));
+        bridge.available(row.estimate,history,pending,row.id);
+    }
     return data;
 }
 // Keep writing the old payload for devices with no native Worklog records.
-const versionOf=data=>data.documents.some(r=>r.id===invoices.id || r.id===days.id && r.version===2)
+const versionOf=data=>data.documents.some(r=>(r.kind===drafts.kind || r.id===invoices.id) && r.version===2)
+    ?6:data.documents.some(r=>r.kind===drafts.kind)
+    ?5:data.documents.some(r=>r.id===estimate.defaultsId && r.version===3)
+    ?4:data.documents.some(r=>r.id===invoices.id || r.id===days.id && r.version===2)
     ?3:data.documents.some(r=>r.id===days.id)?2:1;
 function sameBytes(a,b){
     return a instanceof Uint8Array && b instanceof Uint8Array && a.length===b.length &&
@@ -101,7 +114,7 @@ async function unpack(bytes,pass){
 async function checkImages(data){
     const seen=new Set();
     const seals=data.documents.flatMap(row=>row.id===invoices.id?
-        row.events.map(event=>event.doc?.header.seal):[row.seal || row.inputs?.seal]);
+        row.events.map(event=>event.doc?.header.seal):[row.seal || row.inputs?.seal || row.input?.header.seal]);
     for(const seal of seals){
         if(!seal || seen.has(seal))continue;
         seen.add(seal);
@@ -128,7 +141,7 @@ function groups(data){
         project("現場",w.projects),project("削除済み現場",w.deletedProjects||[]),
         group("現場マスター",w.masters,r=>r.id,r=>r.name),
         doc("draft","見積下書き"),doc("issued","発行原本"),
-        group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity}]:[],
+        group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity,reg:issuer.reg||""}]:[],
             ()=>"self",()=>"自社情報"),
         group("登録印影",issuer?.seal?[issuer.seal]:[],()=>"seal",()=>"印影"),
         group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal),
@@ -139,6 +152,7 @@ function groups(data){
             const e=log.entries.find(e=>e.id===key);
             return e.workDate+" "+names.get(e.clientId);
         }),
+        group("請求下書き",docs.filter(r=>r.kind===drafts.kind),r=>r.id,r=>r.input.header.number || "番号なし"),
         group("請求原本・取消履歴",ledger?invoices.history(ledger):[],r=>r.doc.header.number.toUpperCase(),
             r=>r.doc.header.number+(r.voided?"（取消済み）":""))
     ];

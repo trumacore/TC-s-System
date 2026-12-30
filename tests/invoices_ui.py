@@ -342,3 +342,295 @@ class NativeInvoice(BrowserCase):
           return b.getBoundingClientRect().bottom<=1016 && b.scrollWidth<=696;
         }"""))
         paper.close()
+
+    def test_invoice_dates_fit_and_worklog_preserves_open_form(self):
+        p = self.page
+        expect(p.locator("#main .workspace")).to_have_count(0)
+        expect(p.locator("#nav button")).to_have_text(["ホーム", "数量拾い", "材料・費用", "出力", "日報"])
+        p.tap("#nav [data-view=output]")
+        self.log()
+        self.do("close")
+        p.tap("[data-action=invoice-new]")
+        expect(p.locator(".inv-line [name=category]")).to_have_value("normal")
+        expect(p.locator("#invoice-desk [name=rounding]")).to_have_value("floor")
+        for width in [320, 375, 393, 430, 480, 820]:
+            p.set_viewport_size({"width": width, "height": 784})
+            self.assertTrue(p.locator("#invoice-desk").evaluate("""d => {
+                const rect=x=>x.getBoundingClientRect();
+                return d.scrollWidth<=d.clientWidth+1 &&
+                    [...d.querySelectorAll('.wl-pair:has(input[type=date])')].every(pair=>{
+                        const [a,b]=[...pair.querySelectorAll('input,select')].map(rect);
+                        return a.left>=rect(pair).left-1 && b.right<=rect(pair).right+1 &&
+                               (a.right+6<=b.left || a.bottom+6<=b.top);
+                    });
+            }"""), width)
+
+    def test_company_registration_manual_and_daily(self):
+        p = self.page
+        p.tap("#settings")
+        self.party("company")
+        p.fill("#party-company [name=issuer]", "見本施工店")
+        p.fill("#party-company [name=reg]", "T1111111111111")
+        self.party("save-company")
+        p.reload()
+        self.ready()
+        p.tap("#nav [data-view=output]")
+        p.tap("[data-action=invoice-new]")
+        expect(p.locator("#invoice-desk [name=reg]")).to_have_value("T1111111111111")
+        p.fill("#invoice-desk [name=reg]", "T2222222222222")
+        self.inv("close")
+        p.tap("#nav [data-view=home]")
+        self.seed()
+        self.do("review")
+        self.do("invoice")
+        p.tap("[data-bill=create]")
+        expect(p.locator("#invoice-desk [name=reg]")).to_have_value("T1111111111111")
+        expect(p.locator("#invoice-desk [name=rounding]")).to_have_value("floor")
+
+    def test_incomplete_draft_resume_preview_tap_and_commit(self):
+        p = self.page
+        p.tap("#nav [data-view=output]")
+        p.tap("[data-action=invoice-new]")
+        self.fill_header()
+        p.fill(".inv-line [name=name]", "外壁")
+        self.inv("keep")
+        expect(p.locator("#inv-save-state")).to_have_text("下書き保存済み")
+        self.inv("close")
+        self.assertEqual([r["kind"] for r in self.raw("tcs-output")["documents"]], ["invoice-draft"])
+        p.reload()
+        self.ready()
+        p.tap("#nav [data-view=output]")
+        p.tap("[data-action=invoice-drafts]")
+        self.inv("resume")
+        expect(p.locator(".inv-line [name=name]")).to_have_value("外壁")
+        p.fill("#invoice-desk [name=to]", "試験会社")
+        p.select_option("#invoice-desk [name=basis]", "out")
+        p.fill(".inv-line [name=date]", "2026-12-19")
+        p.fill(".inv-line [name=price]", "28000")
+        self.inv("keep")
+        expect(p.locator("#inv-save-state")).to_have_text("下書き保存済み")
+        self.inv("preview")
+        frame = p.locator("#invoice-desk .inv-paper")
+        frame.locator(".items tbody td").nth(3).tap()
+        expect(p.locator(".inv-line [name=price]")).to_be_focused()
+        p.fill(".inv-line [name=price]", "28500")
+        self.inv("preview")
+        expect(frame.locator(".grand")).to_contain_text("31,350")
+        p.check("#invoice-desk [name=checked]")
+        self.issue_invoice()
+        self.assertEqual([r["kind"] for r in self.raw("tcs-output")["documents"]], ["invoice-ledger"])
+        self.assertIn("31,350", self.file())
+
+    def test_saved_day_draft_reopen_detects_changed_day(self):
+        self.linked()
+        self.inv("edit")
+        self.inv("keep")
+        expect(self.page.locator("#inv-save-state")).to_have_text("下書き保存済み")
+        self.assertNotIn("billed", self.record())
+        self.inv("close")
+        self.do("close")
+        p = self.page
+        p.tap("#nav [data-view=output]")
+        p.tap("[data-action=invoice-drafts]")
+        self.inv("resume")
+        expect(p.locator("#inv-sum")).to_contain_text("20,774")
+        self.inv("close")
+        b = self.other_page()
+        self.log(b)
+        self.do("review", b)
+        b.fill("#worklog [name=month]", "2026-12")
+        self.do("open", b)
+        b.fill("#wl-form [name=rate]", "20000")
+        b.check("#wl-form [name=verified]")
+        self.save(b)
+        p.tap("[data-action=invoice-drafts]")
+        self.inv("resume")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("作り直し")
+        self.inv("discard")
+        expect(p.locator("[data-inv=resume]")).to_have_count(0)
+        self.assertNotIn("billed", self.record())
+
+    def test_stale_draft_cannot_save_or_issue_after_second_tab(self):
+        self.manual()
+        self.inv("edit")
+        self.inv("keep")
+        expect(self.page.locator("#inv-save-state")).to_have_text("下書き保存済み")
+        b = self.other_page()
+        b.tap("#nav [data-view=output]")
+        b.tap("[data-action=invoice-drafts]")
+        self.inv("resume", b)
+        b.fill(".inv-line [name=name]", "訂正")
+        self.inv("keep", b)
+        expect(b.locator("#inv-save-state")).to_have_text("下書き保存済み")
+        self.inv("keep")
+        expect(self.page.locator("#invoice-desk [role=alert]")).to_contain_text("別の画面")
+        self.inv("preview")
+        self.page.check("#invoice-desk [name=checked]")
+        self.inv("issue")
+        expect(self.page.locator("#invoice-desk [role=alert]")).to_contain_text("別の画面")
+        rows = self.raw("tcs-output")["documents"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["input"]["extra"][0]["name"], "訂正")
+
+    def test_saved_day_draft_restore_and_atomic_issuance(self):
+        self.linked()
+        self.inv("edit")
+        self.inv("keep")
+        expect(self.page.locator("#inv-save-state")).to_have_text("下書き保存済み")
+        self.inv("close")
+        self.do("close")
+        before = self.raw("tcs-output")["documents"]
+        data = self.pack()
+        self.page = p = self.other_page(tablet=True)
+        self.inspect(data)
+        expect(p.locator(".safe-list")).to_contain_text("請求下書き")
+        self.accept_restore()
+        self.assertEqual(self.raw()["documents"], before)
+        p.tap("#nav [data-view=output]")
+        p.tap("[data-action=invoice-drafts]")
+        self.inv("resume")
+        self.inv("preview")
+        p.check("#invoice-desk [name=checked]")
+        p.evaluate("""() => {
+          const del=IDBObjectStore.prototype.delete;
+          IDBObjectStore.prototype.delete=function(id){
+            const req=del.call(this,id);
+            if(String(id).startsWith("invoice-draft:")){
+              IDBObjectStore.prototype.delete=del;
+              this.transaction.abort();
+            }
+            return req;
+          };
+        }""")
+        self.inv("issue")
+        expect(p.locator("#invoice-desk [role=alert]")).to_be_visible()
+        self.assertEqual(before, self.raw()["documents"])
+        self.issue_invoice()
+        rows = self.raw()["documents"]
+        self.assertFalse(any(r["kind"] == "invoice-draft" for r in rows))
+        self.assertEqual(len(next(r for r in rows if r["id"] == "worklog:days")["billed"]), 1)
+
+    for method in ("act", "field_in", "fill", "create", "issue", "preview", "reopen"):
+        locals()[method] = getattr(estimate_ui.Estimates, method)
+    del method
+
+    def test_calc_to_draft_and_issue_without_cost_or_source_mutation(self):
+        p = self.page
+        seed = estimate_ui.fixture()
+        estimate_ui.Estimates.output(self, seed)
+        p.tap("[data-out=edit]")
+        self.fill(issuer="見本施工店", recipient="見本先 御中")
+        self.act("save")
+        before = self.raw("tcs-output")["documents"][0]
+        self.act("invoice")
+        expect(p.locator("#inv-title")).to_have_text("見積から請求書")
+        expect(p.locator(".inv-line")).to_have_count(2)
+        expect(p.locator(".inv-line [name=date]").first).to_have_value("")
+        expect(p.locator(".inv-line [name=name]").first).to_have_value("目地　5×10mm")
+        self.fill_header()
+        p.fill("[name=commonDate]", "2026-12-29")
+        self.inv("preview")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("全明細に反映")
+        self.inv("dates")
+        expect(p.locator("#inv-sum")).to_contain_text("58,300")
+        self.inv("keep")
+        expect(p.locator("#inv-save-state")).to_have_text("下書き保存済み")
+        self.inv("close")
+        self.act("invoice")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("下書きがあります")
+        self.inv("close")
+        p.reload()
+        self.ready()
+        p.tap("#nav [data-view=output]")
+        p.tap("[data-action=invoice-drafts]")
+        self.inv("resume")
+        self.inv("preview")
+        expect(p.locator("#invoice-desk [name=reconcile]")).to_have_count(0)
+        # The embedded preview must keep the mobile tbody rule from the HTML.
+        for width in (320, 393, 620, 820):
+            p.set_viewport_size({"width": width, "height": 852})
+            self.assertTrue(p.locator(".inv-paper .items").evaluate("""table => {
+                const area = table.getBoundingClientRect();
+                const rows = [...table.tBodies[0].rows];
+                return area.width > 0 && rows.length === 2 && rows.every(row => {
+                    const box = row.getBoundingClientRect();
+                    return Math.abs(box.left - area.left) <= 1 && Math.abs(box.right - area.right) <= 1;
+                }) && table.parentElement.scrollWidth <= table.parentElement.clientWidth + 1;
+            }"""), width)
+        p.check("#invoice-desk [name=checked]")
+        self.issue_invoice()
+        html = self.file()
+        self.assertIn("58,300", html)
+        for token in ("123456", "123,456", "private-material", "sourceRevision", "粗利", before["id"]):
+            self.assertNotIn(token, html)
+        after = self.raw("tcs-output")["documents"]
+        self.assertIn(before, after)
+        self.assertEqual(len(after), 2)
+        self.assertEqual(self.state(), seed)
+        self.inv("close")
+        self.act("list")
+        self.act("open")
+        self.act("invoice")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("請求済み")
+
+    def test_issued_estimate_discount_and_edit_require_reconciliation(self):
+        p = self.page
+        estimate_ui.Estimates.output(self)
+        self.create()
+        self.issue()
+        original = self.raw("tcs-output")["documents"][0]
+        self.act("invoice")
+        expect(p.locator(".inv-line [name=unit]")).to_have_value("式")
+        expect(p.locator(".inv-line [name=price]")).to_have_value("30000")
+        expect(p.locator(".inv-line [name=name]")).to_have_value("打ち手間　変成 10×10mm（120.5m × 250円、値引 125円）")
+        p.fill("#invoice-desk [name=reg]", "T1111111111111")
+        self.inv("preview")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("取引日")
+        p.fill(".inv-line [name=date]", "2026-12-25")
+        expect(p.locator("#inv-sum")).to_contain_text("33,000")
+        p.fill(".inv-line [name=price]", "28000")
+        p.fill(".inv-line [name=name]", "変更後の施工一式")
+        self.inv("preview")
+        expect(p.locator(".inv-paper .grand")).to_contain_text("30,800")
+        p.check("#invoice-desk [name=checked]")
+        self.inv("issue")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("チェック")
+        p.check("#invoice-desk [name=reconcile]")
+        self.issue_invoice()
+        self.assertIn(original, self.raw("tcs-output")["documents"])
+        self.assertNotIn("既存撤去済み", self.file())
+        self.inv("close")
+        data = self.pack()
+        self.page = self.other_page(tablet=True)
+        self.inspect(data)
+        self.accept_restore()
+        self.page.tap("#nav [data-view=output]")
+        self.page.tap("[data-action=invoice-list]")
+        self.inv("original")
+        expect(self.page.locator("#invoice-desk")).to_contain_text("元見積 A-101")
+        self.assertIn("30,800", self.file())
+
+    def test_stale_estimate_blocks_issue_after_review(self):
+        p = self.page
+        estimate_ui.Estimates.output(self)
+        self.create()
+        self.act("save")
+        self.fill(0, quantity="150")
+        self.act("invoice")
+        expect(p.locator("#est-message")).to_contain_text("下書き保存")
+        self.act("save")
+        self.act("invoice")
+        p.fill("#invoice-desk [name=reg]", "T1111111111111")
+        p.fill(".inv-line [name=date]", "2026-12-28")
+        self.inv("preview")
+        p.check("#invoice-desk [name=checked]")
+        p.check("#invoice-desk [name=reconcile]")
+        b = self.other_page()
+        b.tap("#nav [data-view=output]")
+        self.act("list", b)
+        self.act("open", b)
+        b.fill("#estimate-form [name=projectName]", "訂正工事")
+        self.act("save", b)
+        self.inv("issue")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("見積が変更")
+        self.assertEqual(len(self.raw("tcs-output")["documents"]), 1)

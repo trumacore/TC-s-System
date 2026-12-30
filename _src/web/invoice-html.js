@@ -71,7 +71,7 @@ h1{font-size:22px}.meta{font-size:12px}.amount{flex-wrap:wrap}.amount b{margin-l
 .summary{width:100%}.tax th,.tax td{padding:5px 3px}
 }`;
 function render(doc){
-    if(doc.version!==1)throw Error("未対応の請求書です。");
+    if(doc.version!==1 && doc.version!==2)throw Error("未対応の請求書です。");
     const a=doc.header,inc=a.basis==="in",base=inc?"税込":"税抜";
     const titles=["取引日","品目","数量","単価","税率","金額"];
     const rows=doc.lines.map(l=>[date(l.date),l.name,l.qty+(l.unit?" "+l.unit:""),yen(l.price),

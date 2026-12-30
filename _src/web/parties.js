@@ -80,12 +80,14 @@ function masterUI({store,trial,makeId,escape}){
         }
         function company(){
             page("自社情報",`<form class="form" id="party-company">
-              ${field("issuer","見積に表示する自社情報",profile?.issuer||"",500,true)}
-              <p class="note">1行目に屋号・会社名、2行目から代表者・住所・連絡先・登録番号などを入力します。まとめて貼り付けできます（500文字まで）。</p>
+              ${field("issuer","見積・請求に表示する自社情報",profile?.issuer||"",500,true)}
+              <p class="note">1行目に屋号・会社名、2行目から代表者・住所・連絡先を入力します（500文字まで）。</p>
+              ${field("reg","請求書の登録番号（任意）",profile?.reg||"",14)}
+              <p class="note">T＋数字13桁。新しい適格請求書に反映します。自社情報の本文と重複しないようご確認ください。</p>
               ${field("validity","見積の有効期限（例　発行日から30日間）",profile?.validity||"",120)}
               <label>会社印（PNG・任意）<input type="file" accept="image/png,.png" id="party-png"></label>
               <div id="party-stamp"></div>
-              <p class="note">押印は見積ごとに選べます。印影は押印した書類とそのHTMLにも含まれます。</p>
+              <p class="note">押印は書類ごとに選べます。印影は押印した書類とそのHTMLにも含まれます。</p>
               <p class="note">${storage}</p>
               <div class="actions">${button("save-company","自社情報を保存",'class="primary"')}</div></form>`);
             showSeal();
@@ -165,7 +167,10 @@ function masterUI({store,trial,makeId,escape}){
                     if(profile?.seal && !seal && !window.confirm("登録済みの印影を外しますか？ 保存した書類の印影は変わりません。"))return;
                     if(seal && seal===profile?.seal && issuer.split("\n")[0]!==profile.issuer.split("\n")[0] &&
                         !window.confirm("屋号・会社名が変わりました。現在の印影を引き続き登録しますか？"))return;
-                    await store.saveDefaults(profile,{issuer,validity:value("validity"),seal});
+                    const reg=value("reg").toUpperCase();
+                    if(reg && reg===profile?.reg && issuer.split("\n")[0]!==profile.issuer.split("\n")[0] &&
+                        !confirm("屋号・会社名が変わりました。登録番号は同じでよろしいですか？"))return;
+                    await store.saveDefaults(profile,{issuer,validity:value("validity"),seal,reg});
                     const status=document.getElementById("party-notice");
                     if(status){
                         status.hidden=false;

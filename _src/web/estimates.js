@@ -8,7 +8,7 @@ const taxes = Object.entries(quoteTaxLabels);
 const basis = [["exclusive","税抜"],["inclusive","税込"]];
 const money = n => "¥"+n.toLocaleString("ja-JP");
 
-function estimates({trial,store,makeId,escape,select,rounding,download,preview}) {
+function estimates({trial,store,makeId,escape,startInvoice,select,rounding,download,preview}) {
     const master=require("./parties.js").masterUI({store,trial,makeId,escape});
     const notice = trial ? "試用中のため再読み込みで見積は消えます。" :
         "このブラウザだけに保存します。現場のバックアップには含まれません。設定から一括バックアップを作成できます。";
@@ -122,7 +122,7 @@ function estimates({trial,store,makeId,escape,select,rounding,download,preview})
         if(defaults===undefined)message("見積の初期値を読み込めません。自社情報と有効期限をご確認ください。",true);
     }
     function defaultsPanel(){
-        if(defaults===undefined || defaults?.seal)return "";
+        if(defaults===undefined || defaults?.seal || defaults?.reg)return "";
         return `<details class="est-wide est-defaults">
           <summary>この見積から自社情報を登録</summary>
           <p class="note">設定の自社情報と有効期限を更新します。会社印は「設定」から登録できます。${trial?"試用中は再読み込みで消えます。":"このブラウザのみに保存します。"}</p>
@@ -130,7 +130,7 @@ function estimates({trial,store,makeId,escape,select,rounding,download,preview})
         </details>`;
     }
     async function updateDefaults(clear){
-        if(defaults===undefined || defaults?.seal)return;
+        if(defaults===undefined || defaults?.seal || defaults?.reg)return;
         const values=clear?{issuer:"",validity:""}:{issuer:input.issuer.trim(),validity:input.validity.trim()};
         if(!clear && !values.issuer && !values.validity)
             throw Error("自社情報か有効期限を入力してください。");
@@ -182,6 +182,9 @@ function estimates({trial,store,makeId,escape,select,rounding,download,preview})
           </div>
           <p class="note">${locked?"発行時の内容を保持しています。変更するときは複製してください。":
             fromCalc?"材料・費用からコピーした見積です。ここでの変更は元の現場に反映されません。":"明細は自由に入力できます。下書きは入力途中でも保存できます。"}</p>
+          ${trial?"":`<div id="est-to-invoice" ${saved?"":"hidden"}>
+            ${action("invoice","この見積から請求書を作成")}<p class="note">保存した見積を転記します。請求書は発行前に編集・確認できます。</p>
+          </div>`}
           <form id="estimate-form" class="form" novalidate>
             <fieldset ${locked?"disabled":""}>
               <div class="panel est-grid">
@@ -311,6 +314,7 @@ function estimates({trial,store,makeId,escape,select,rounding,download,preview})
             $("estimates").querySelector(".section-head h2").textContent="見積を編集";
             $("estimates").querySelector('[data-doc=back]').textContent="一覧へ";
             $("est-copy").hidden=false;
+            if(!trial)$("est-to-invoice").hidden=false;
             refresh();
         }
         message(trial?"試用中の記録です。再読み込みで消えます。":issue?"発行を確定し、原本を保存しました。":"この端末に下書きを保存しました。");
@@ -458,6 +462,11 @@ function estimates({trial,store,makeId,escape,select,rounding,download,preview})
                 return store.current(selected).then(()=>openEditor(selected.id,selected.inputs,selected));
             }
             if(!active())return;
+            if(key==="invoice" && !trial){
+                if(!prior || dirty())throw Error("変更した見積を先に下書き保存してください。");
+                const saved=prior;
+                return store.current(saved).then(()=>startInvoice({estimate:saved}));
+            }
             if(key==="copy"){
                 if(dirty())throw Error("複製する前に下書きを保存してください。");
                 const copy={...structuredClone(input),number:number(),date:today()};

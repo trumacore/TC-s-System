@@ -251,14 +251,14 @@ function render() {
     if (lastQuote && lastQuote.source !== p) lastQuote = null;
     setStatus();
     $('settings').disabled = busy || !workspace;
-    $('nav').innerHTML = [['home', 'ホーム'], ['takeoff', '数量拾い'], ['calc', '材料・費用'], ['output', '出力']].map(([k, n]) => `<button data-view="${k}" ${busy || !workspace ? 'disabled' : ''} ${view === k ? 'aria-current="page"' : ''}>${icon(k)}${n}</button>`).join('');
+    $('nav').innerHTML = [['home', 'ホーム'], ['takeoff', '数量拾い'], ['calc', '材料・費用'], ['output', '出力'], ['worklog', '日報']].map(([k, n]) => `<button ${k==='worklog'?'data-action="worklog" aria-haspopup="dialog"':'data-view="'+k+'"'} ${busy || !workspace ? 'disabled' : ''} ${view === k ? 'aria-current="page"' : ''}>${icon(k)}${n}</button>`).join('');
     if (!workspace) {
         main.innerHTML = failed?'<section class="panel"><h2>読み込みを停止しました</h2><p>通常のバックアップは作成できません。サイトデータを消去せず、他の画面での操作を止めてください。保存領域を読み取れる場合のみ、調査用の原データを退避できます。内部原価を含み、復元には使用できません。</p><button data-action="raw-copy">原データの退避を試す</button><p id="raw-status" role="status"></p></section>':'<div class="panel empty"><h2>現場データを読み込んでいます</h2><p class="muted">エラー時は上の再読み込みをお試しください。</p></div>';
         return;
     }
     const s = r ? summary(r) : null;
     if (view === 'home') {
-        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p>${caHome(p,s.e)}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場はまだありません</h2><p class="muted">日報・見積は現場を作らずに使えます。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}<div class="section-head"><span class="section-label">02 / WORKSPACE</span></div><div class="workspace">${modules.map(([k, n, e, d]) => `<button class="module" data-view="${k}"><span class="module-icon">${icon(k)}</span><span><span class="mono">${e}</span><strong>${n}</strong><span class="muted">${d}</span></span><span class="arrow">›</span></button>`).join('')}<button class="module" data-action="worklog"><span class="module-icon">${icon('worklog')}</span><span><span class="mono">WORKLOG</span><strong>日報</strong><span class="muted">応援の記録・締め確認</span></span><span class="arrow">›</span></button></div><p class="note"></p>`;
+        main.innerHTML = `<div class="section-head"><h2>選択中の現場</h2><button class="primary" data-action="create">＋ 新規現場</button></div>${p ? `<section class="panel"><h2 class="project-name">${escape(p.project.name)}</h2><p class="muted">最終保存：${escape(date(r))}</p>${caHome(p,s.e)}<div class="actions"><button data-action="rename">現場名を編集</button><button data-view="projects">現場一覧 (${workspace.projects.length})</button></div></section>` : '<section class="panel empty"><h2>現場はまだありません</h2><p class="muted">日報・見積は現場を作らずに使えます。</p><div class="actions"><button class="primary" data-action="create">＋ 最初の現場を作成</button><button data-view="projects">現場一覧</button></div></section>'}`;
     }
     else if (view === 'takeoff') { main.innerHTML = tkScreen(p,s?.a); }
     else if (view === 'calc') { main.innerHTML = caScreen(p,s?.e); }
@@ -476,12 +476,12 @@ function outLineFields(plan,e){
 const savedEstimateSettings=new WeakMap();
 const documents=require("../dist/document-store.js").documents(require("../dist/estimate.js"),trial,session);
 const billing=require("./invoice-check.js");
-const invoiceDesk=require("./invoices.js").invoices({store:documents.billing,escape,download:outDownload,notify:billing.notify});
+const invoiceDesk=require("./invoices.js").invoices({store:documents.billing,makeId,escape,download:outDownload,notify:billing.notify});
 const billReview=billing.invoiceCheck({store:documents.worklog,trial,escape,start:invoiceDesk.open});
 const worklog=require("./worklog-ui.js").worklog({store:documents.worklog,trial,makeId,escape,
     showInvoice:billReview.open});
 const estimates=require("./estimates.js").estimates({
- trial,store:documents,makeId,escape,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
+ trial,store:documents,makeId,escape,startInvoice:invoiceDesk.open,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
 });
 function outScreen(p,e){
  const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry()+billReview.entry();
@@ -1828,9 +1828,10 @@ document.addEventListener('click', e => {
   return;
  }
  if(busy||estimates.pending)return;
- if(d.action==='worklog' && view==='home' && workspace){worklog.open();return;}
- if((d.action==='invoice-new'||d.action==='invoice-list') && view==='output' && workspace && !trial){
-  invoiceDesk.open({history:d.action==='invoice-list'});return;
+ // The calendar is modal. Keep unsaved forms and scroll position intact below it.
+ if(d.action==='worklog' && workspace){worklog.open();return;}
+ if((['invoice-new','invoice-list','invoice-drafts'].includes(d.action)) && view==='output' && workspace && !trial){
+  invoiceDesk.open({history:d.action==='invoice-list',draftList:d.action==='invoice-drafts'});return;
  }
  if(d.action==='invoice-review' && view==='output' && workspace){worklog.open(true);return;}
  if(d.backup && view==='settings' && !trial && workspace){

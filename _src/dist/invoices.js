@@ -1,4 +1,5 @@
 "use strict";
+const bridge=require("./estimate-invoice.js");
 // Native issuance owns the journal. Only the pure, exact tax calculator is
 // shared with the trial. No trial ID, register, or test issuer is accepted.
 const engine=require("../../labs/billing/_source/invoice");
@@ -63,7 +64,12 @@ function scope(f){
     check(range && typeof f.clientId==="string" && typeof f.month==="string" && typeof f.cutoff==="string");
     return {clientId:f.clientId,...range};
 }
-function compose(snapshot,input){
+function origin(ref,header,extra,filter){
+    if(ref===null)return {version:1};
+    check(filter===null);
+    return {version:2,estimate:ref,edited:bridge.changed(ref,header,extra)};
+}
+function compose(snapshot,input,ref=null){
     fields(input,["header","filter","extra"]);
     const {header:h,filter}=input;
     header(h);
@@ -76,7 +82,7 @@ function compose(snapshot,input){
         check(h.to===source.recipient,"日報の取引先と宛先が一致しません。");
         linked.push(...source.lines);
     }
-    return structuredClone({version:1,header:h,filter,...amounts(h,input.extra,linked)});
+    return structuredClone({...origin(ref,h,input.extra,filter),header:h,filter,...amounts(h,input.extra,linked)});
 }
 // Verification does not re-read today's master or include new work in an old
 // period. Replay exactly the locked days, including all travel components.
@@ -95,7 +101,7 @@ function verify(doc){
     }
     const extra=lines.filter(l=>l.sourceType==="manual").map(({date,name,qty,unit,price,category})=>
         ({date,name,qty,unit,price,category}));
-    check(same(doc,{version:1,header:h,filter,...calculate(h,[...linked,...manual(extra)])}));
+    check(same(doc,{...origin(doc.version===2?doc.estimate:null,h,extra,filter),header:h,filter,...calculate(h,[...linked,...manual(extra)])}));
 }
 function verifyLinks(doc,record){
     const selected=ids(doc);
@@ -109,12 +115,17 @@ function verifyLinks(doc,record){
 }
 function blank(){return {id,kind:"invoice-ledger",version:1,events:[]};}
 function history(ledger){
-    const found=new Map();
+    const found=new Map(),active=new Set();
     for(const event of ledger.events){
         check(typeof event.at==="string" && new Date(event.at).toISOString()===event.at);
         if(event.type==="issue"){
             fields(event,["type","at","doc"]);
             verify(event.doc);
+            const ref=event.doc.estimate;
+            if(ref){
+                check(!active.has(ref.id),"この見積は請求済みです。発行履歴を確認してください。");
+                active.add(ref.id);
+            }
             const number=key(event.doc.header.number);
             check(!found.has(number),"この請求番号は使用済みです。取消後も再利用できません。");
             found.set(number,{at:event.at,doc:event.doc,voided:null});
@@ -123,6 +134,7 @@ function history(ledger){
             const item=found.get(key(event.number));
             check(event.type==="void" && item && !item.voided && item.doc.header.number===event.number);
             check(text(event.reason,300,true),"取消理由を入力してください。");
+            if(item.doc.estimate)active.delete(item.doc.estimate.id);
             item.voided=event;
         }
     }
@@ -134,8 +146,9 @@ function validate(ledger,snapshot){
         return blank();
     }
     fields(ledger,["id","kind","version","events"]);
-    check(ledger.id===id && ledger.kind==="invoice-ledger" && ledger.version===1 &&
-        Array.isArray(ledger.events) && ledger.events.length);
+    check(ledger.id===id && ledger.kind==="invoice-ledger" &&
+        Array.isArray(ledger.events) && ledger.events.length &&
+        ledger.version===(ledger.events.some(e=>e.doc?.version===2)?2:1));
     const expected=new Map();
     for(const item of history(ledger)){
         if(item.voided)continue;
@@ -151,6 +164,7 @@ function validate(ledger,snapshot){
 }
 function append(snapshot,ledger,event){
     const next={...ledger,events:[...ledger.events,structuredClone(event)]};
+    if(event.doc?.version===2)next.version=2;
     const issue=event.type==="issue";
     const doc=issue?event.doc:history(ledger).find(i=>!i.voided && i.doc.header.number===event.number)?.doc;
     check(doc,stale);
@@ -166,8 +180,8 @@ function append(snapshot,ledger,event){
     validate(next,{...snapshot,record});
     return {ledger:next,record};
 }
-function issue(snapshot,ledger,input,preview,at){
-    const doc=compose(snapshot,input);
+function issue(snapshot,ledger,input,preview,at,ref=null){
+    const doc=compose(snapshot,input,ref);
     check(same(doc,preview),stale);
     return append(snapshot,ledger,{type:"issue",at,doc});
 }

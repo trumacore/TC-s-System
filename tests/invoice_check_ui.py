@@ -39,7 +39,11 @@ class CheckInvoice(BrowserCase):
         expect(p.locator("#bill-lines")).to_contain_text("ETC（片道）")
         expect(p.locator("#bill-review")).not_to_contain_text("PRIVATE")
         expect(p.locator("#bill-total")).to_contain_text("¥18,885")
-        self.assertEqual(p.locator("#bill-review strong").count(), 0)
+        expect(p.locator("#bill-review [name=category]")).to_have_value("normal")
+        expect(p.locator("#bill-review [name=rounding]")).to_have_value("floor")
+        expect(p.locator("#bill-total strong")).to_have_text("¥20,773")
+        p.select_option("#bill-review [name=rounding]", "")
+        expect(p.locator("#bill-review strong")).to_have_count(0)
         p.select_option("#bill-review [name=category]", "normal")
         expect(p.locator("#bill-total")).to_contain_text("端数処理")
         p.select_option("#bill-review [name=rounding]", "floor")
@@ -117,7 +121,7 @@ class CheckInvoice(BrowserCase):
         expect(p.locator("#wl-summary")).to_contain_text("¥22,880")
         self.do("invoice")
         expect(p.locator("#bill-total")).to_contain_text("¥22,880")
-        expect(p.locator("#bill-review [name=category]")).to_have_value("")
+        expect(p.locator("#bill-review [name=category]")).to_have_value("normal")
 
     def test_changed_directory_between_review_and_transfer_blocks_old_recipient(self):
         self.seed()
