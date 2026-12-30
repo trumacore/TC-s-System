@@ -49,6 +49,20 @@ class Recovery(BrowserCase):
         self.backup()
         self.page.check("#saved-copy")
 
+    def test_history_project_name_wraps_inside_settings(self):
+        seed = count_ui.fixture()
+        record = seed["projects"][0]
+        name = "PROJECT" + "A" * 96
+        record["current"]["project"]["name"] = name
+        record["history"][-1]["data"]["project"]["name"] = name
+        self.load(seed)
+        panel = self.page.locator(".panel").filter(has=self.page.locator("[data-action=history]"))
+        expect(panel.locator("p")).to_have_text(name)
+        for width in (320, 393, 820):
+            self.page.set_viewport_size(dict(width=width, height=844))
+            self.assertTrue(panel.evaluate("""el => el.scrollWidth <= el.clientWidth + 1 &&
+                document.documentElement.scrollWidth <= innerWidth + 1"""), width)
+
     def test_empty_preview_cancel_confirm_double_click(self):
         self.load()
         data = count_ui.fixture(9, 3)

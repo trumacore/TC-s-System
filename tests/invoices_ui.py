@@ -634,3 +634,56 @@ class NativeInvoice(BrowserCase):
         self.inv("issue")
         expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("見積が変更")
         self.assertEqual(len(self.raw("tcs-output")["documents"]), 1)
+
+    def test_picker_boxes_fit_in_estimate_and_conversion_even_with_content_box(self):
+        p = self.page
+        estimate_ui.Estimates.output(self, estimate_ui.fixture())
+        p.tap("[data-out=edit]")
+        address = "見本施工店\n第一営業所\n仮設事務所\n<連絡先>\n工事部"
+        self.fill(issuer=address, recipient="見本商事 御中", projectName="外壁の目地工事")
+        self.act("save")
+
+        def fits(selector, count):
+            for width in (320, 375, 393, 430, 479, 480, 620, 820):
+                p.set_viewport_size({"width": width, "height": 780})
+                self.assertTrue(p.locator(selector).evaluate("""(root,count)=>{
+                    const rect=x=>x.getBoundingClientRect();
+                    const dates=[...root.querySelectorAll('input[type=date]')];
+                    return dates.length===count && root.scrollWidth<=root.clientWidth+1 && dates.every(el=>{
+                        const box=rect(el),label=el.closest('label'),frame=rect(label);
+                        const group=label.parentNode;
+                        const other=label.nextElementSibling;
+                        if(other && (el.name==='commonDate'||el.name==='issued'||el.name==='date')){
+                            const next=rect(other);
+                            if(!(box.bottom+5<=next.top || box.right+5<=next.left))return false;
+                            if(innerWidth<480 && box.bottom+5>next.top)return false;
+                        }
+                        return box.width>100 && box.height>=44 && box.left>=frame.left-1 &&
+                            box.right<=frame.right+1 && box.right<=rect(group).right+1;
+                    });
+                }""", count), width)
+
+        fits("#estimate-form", 1)
+        # Stress native control sizing separately from the stock browser layout.
+        p.add_style_tag(content="input[type=date]{box-sizing:content-box!important}")
+        self.issue()
+        fits("#estimate-form", 1)
+        shown = p.locator(".est-read dd", has_text="第一営業所")
+        self.assertEqual(shown.inner_text(), address)
+        self.assertTrue(shown.evaluate("e=>e.scrollHeight<=e.clientHeight+1"))
+        self.act("invoice")
+        fits("#invoice-desk .wl-body", 5)
+        expect(p.locator(".inv-ref b")).to_have_text("第2版")
+        expect(p.locator(".inv-source strong")).to_contain_text("58,300")
+        self.inv("dates")
+        expect(p.locator("#invoice-desk [role=alert]")).to_contain_text("共通の取引日を選んで")
+        expect(p.locator(".inv-line [name=date]").first).to_have_value("")
+        p.fill("[name=commonDate]", "2026-12-28")
+        expect(p.locator("#invoice-desk [role=alert]")).to_be_hidden()
+        self.inv("dates")
+        expect(p.locator(".inv-line [name=date]").last).to_have_value("2026-12-28")
+        expect(p.locator("[name=commonDate]")).to_have_value("")
+        expect(p.locator("#inv-dates-state")).to_have_text("2026/12/28 を全2件に反映済み")
+        fits("#invoice-desk .wl-body", 5)
+        p.locator(".inv-line [name=date]").last.fill("2026-12-29")
+        expect(p.locator("#inv-dates-state")).to_be_empty()

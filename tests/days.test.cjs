@@ -2,6 +2,7 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const days=require("../_src/dist/days.js");
+const {holidaysFor}=require("../_src/web/holidays.js");
 const {documents}=require("../_src/dist/document-store.js");
 const estimate=require("../_src/dist/estimate.js");
 const {emptyWorkspace}=require("../_src/dist/storage-model.js");
@@ -17,6 +18,27 @@ const first=(...list)=>({editId:null,days:list.length?list:[day()],newClient:"�
 const edit=(e,values)=>({editId:e.id,days:[{...e,...values,revision:e.revision+1}]});
 const review=({record})=>days.engine.review(record.entries,{clientId:"company",...days.period.suggest("20","2026-12")});
 const pass="日報試験用のパスワード123";
+
+test("published Japanese holidays include moved dates and statutory days off",()=>{
+    const dates=year=>[...holidaysFor(year).keys()].map(s=>s.slice(5)).join(" ");
+    assert.equal(dates(2026),"01-01 01-12 02-11 02-23 03-20 04-29 05-03 05-04 05-05 05-06 07-20 08-11 09-21 09-22 09-23 10-12 11-03 11-23");
+    assert.equal(dates(2027),"01-01 01-11 02-11 02-23 03-21 03-22 04-29 05-03 05-04 05-05 07-19 08-11 09-20 09-23 10-11 11-03 11-23");
+    assert.equal(holidaysFor(2021).get("2021-07-23"),"スポーツの日");
+    assert.equal(holidaysFor(2021).has("2021-10-11"),false);
+    assert.equal(holidaysFor(2026).get("2026-09-22"),"休日");
+    assert.equal(holidaysFor(2027).get("2027-03-22"),"休日");
+});
+
+test("the published 1955–2027 calendar contains 1067 local dates and has no fallback guesses",()=>{
+    let count=0;
+    for(let year=1955;year<=2027;year++)for(const [date,name] of holidaysFor(year)){
+        assert.ok(days.engine.isDate(date) && date.startsWith(year+"-") && name.trim());
+        count++;
+    }
+    assert.equal(count,1067);
+    assert.equal(holidaysFor(1954),null);
+    assert.equal(holidaysFor(2100),null);
+});
 
 test("invalid or incomplete new work and duplicate IDs never leave a partial directory",async()=>{
     const store=fresh();

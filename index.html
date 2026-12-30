@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.24</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.25</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -53,6 +53,7 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 .ca-check:after,.ca-why:after{content:"";width:7px;height:7px;border-right:2px solid;border-top:2px solid;transform:rotate(45deg);flex:none;margin-right:3px}
 .ca-why{background:none;border:0;justify-content:center;font-weight:500;padding:4px 8px}
 .ca-target,#ca-stale:focus{outline:2px solid var(--warn);outline-offset:3px}
+.panel>p{overflow-wrap:anywhere}
 #restore-preview,#revision-preview{margin-top:16px;overflow-wrap:anywhere}
 #restore-preview h3,#revision-preview p{margin-bottom:8px}
 #restore-preview .ca-switch{margin-top:12px}
@@ -101,7 +102,10 @@ html:has(#out-document[open],#est-document[open]){overflow:hidden;overscroll-beh
 #estimate-form fieldset{border:0;margin:0;padding:0}
 #estimate-form .section-head{margin:10px 0 0}
 #estimate-form input,#estimate-form textarea,#estimate-form select{min-width:0;max-width:100%;width:100%;scroll-margin-block:150px;color:var(--ink);font-size:16px;padding:10px}
-#estimate-form label{min-width:0;align-content:start}
+#estimate-form label{min-width:0;grid-template-columns:minmax(0,1fr);align-content:start}
+#estimate-form .est-read{min-width:0;margin:0}
+.est-read dt{font-size:13px;color:var(--muted)}
+.est-read dd{margin:6px 0 0;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 #estimate-form textarea{font-family:inherit;background:#111418;border:1px solid #59616a;border-radius:4px;resize:vertical;min-height:48px;line-height:1.45}
 #estimate-form fieldset[disabled] :is(input,textarea,select){opacity:1;-webkit-text-fill-color:var(--ink)}
 .est-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}
@@ -202,16 +206,27 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 .wl-body button[aria-pressed=true]{background:var(--accent);color:#14181b;font-weight:700}
 .wl-body [role=alert],.wl-body .wl-warn{color:var(--warn)}
 .wl-body [role=status],#wl-total{color:var(--result)}
+#wl-total [data-wl=fix]{width:100%;padding-inline:10px;text-align:left;font-size:14px;line-height:1.5}
+#wl-form [aria-invalid=true]{outline:2px solid var(--warn);outline-offset:2px}
+#wl-form :is(input,select){scroll-margin-block:calc(74px + env(safe-area-inset-top)) 12px}
+#wl-form .wl-pair:has(input){align-items:end}
+#wl-form details[open]::details-content{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .wl-pair,#wl-terms .wl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .wl-month{display:flex;justify-content:space-between;align-items:center}
 .wl-month button{width:48px;font-size:20px}
 .wl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .wl-grid span{font-size:13px;color:var(--muted);padding:2px}
-.wl-grid button{padding:4px 0 2px;font-size:16px;min-height:46px;font-variant-numeric:tabular-nums}
+.wl-grid button{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:1px;padding:4px 1px;min-height:62px;font-variant-numeric:tabular-nums}
+.wl-grid button b{font-size:16px;line-height:20px;font-weight:600;position:relative}
 .wl-grid small{font-size:11px;line-height:15px;min-height:15px;color:var(--result)}
+.wl-grid .wl-place{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit}
+.wl-grid>span:first-child,.wl-grid :is([data-sunday],[data-holiday]) b{color:#ff9696}
+.wl-grid :is([data-sunday],[data-holiday])[aria-pressed=true] b{color:#821527}
+.wl-grid [data-holiday] b::after{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:currentColor;margin-left:2px;vertical-align:top;margin-top:3px}
 .wl-grid [aria-current=date]{border-color:var(--result)}
 .wl-grid [aria-pressed=true] small{color:#162420}
 .wl-body .wl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:12px;font-size:15px}
+.wl-row>span{min-width:0;overflow-wrap:anywhere}
 .wl-row b{color:var(--result);font-size:14px;flex-shrink:0;max-width:48%;text-align:right}
 .wl-row small{margin-top:4px;font-size:13px}
 @media(max-width:360px){.wl-body section{padding:9px}.wl-grid{gap:2px}.wl-grid small{font-size:10px}.wl-body button{font-size:14px}}
@@ -239,18 +254,31 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 .inv-foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
 .inv-foot button,#bill-total [data-bill=create]{width:100%;text-align:center;padding:8px 5px}
 .inv-paper{display:block;min-width:0;background:white;border-radius:6px;overflow:hidden;color-scheme:light}
-.inv-status{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px 7px;font-size:13px;color:var(--muted)}
+.inv-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:0 2px 7px;font-size:13px;color:var(--muted)}
 #invoice-desk [data-inv=discard]{justify-self:end;color:var(--warn);font-size:14px}
 #inv-sum{align-self:center;color:var(--result);font-size:17px;font-weight:650}
 #inv-lines{display:grid;gap:10px}
 #inv-lines:empty{display:none}
-#invoice-desk .wl-pair{align-items:end}
-#invoice-desk .wl-pair label{min-width:0}
-.wl-body input:is([type=date],[type=month]){box-sizing:border-box;max-inline-size:100%;min-inline-size:0}
+.inv-ref{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.inv-ref span{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.inv-ref b{white-space:nowrap;font-size:14px}
+.inv-project{overflow-wrap:anywhere;font-size:18px;font-weight:600}
+.inv-source strong span{font-size:15px}
+#invoice-desk .wl-pair,.wl-body .wl-pair:has(.date-field){align-items:end}
 #invoice-desk .wl-pair :is(input,select){height:48px}
+/* The wrapper owns all padding and borders. Native pickers must fit even
+   when WebKit uses a content-box for a populated or empty date field. */
+.date-field{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;border:1px solid #59616a;border-radius:5px;padding-inline:9px;background:#111418}
+.date-field:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#estimate-form .date-field input,.wl-body .date-field input:is([type=date],[type=month]),#invoice-desk .date-field input{
+ display:block;width:100%;min-width:0;max-width:100%;min-height:46px;height:46px;
+ margin:0;padding:0;border:0;background:transparent;outline:none}
+.date-field input::-webkit-date-and-time-value{display:flex;align-items:center;height:100%;min-width:0;text-align:left}
 @media(max-width:479px){
- #invoice-desk .wl-pair:has(input[type=date]){grid-template-columns:minmax(0,1fr)}
+ .wl-body .wl-pair:has(.date-field){grid-template-columns:minmax(0,1fr)}
+ .est-grid label:has(.date-field,[name=validity]){grid-column:1/-1}
 }
+@media(max-height:480px){#estimates .est-tools{position:static}}
 #invoice-desk .inv-linked{border-top:1px solid var(--line);padding-top:6px}
 #invoice-desk [data-inv=remove],#invoice-desk [data-inv=void]{color:var(--warn)}
 #bill-total [data-bill=create],#wl-summary [data-wl=none]{margin-top:10px}
@@ -259,7 +287,7 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 @media print{#invoice-desk,body:has(#invoice-desk[open])>*{display:none!important}}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.24</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.25</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
 </script><script>(()=>{'use strict';const modules={"dist/backup.js":function(require,module,exports){
 "use strict";
@@ -3798,8 +3826,14 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
         const attrs=`name="${key}" maxlength="${limit}" autocomplete="off"`;
         let control;
         if(choices)control=select(key,choices,value);
-        else if(type==="textarea")control=`<textarea ${attrs} rows="${key==="notes"?3:2}">\n${escape(value)}</textarea>`;
-        else control=`<input ${attrs} type="${type}" value="${escape(value)}" ${numeric?'inputmode="decimal"':""} ${type==="date"?'min="1900-01-01" max="9999-12-31"':""}>`;
+        else if(type==="textarea"){
+            // A disabled textarea can hide lines that are unreachable by touch.
+            if(issued())return `<dl class="est-read est-wide"><dt>${label}</dt><dd>${escape(value)||"—"}</dd></dl>`;
+            const rows=Math.min(8,Math.max(key==="notes"?3:2,value.split("\n").length));
+            control=`<textarea ${attrs} rows="${rows}">\n${escape(value)}</textarea>`;
+        }else if(type==="date"){
+            control=`<span class="date-field"><input ${attrs} type="date" value="${escape(value)}" min="1900-01-01" max="9999-12-31"></span>`;
+        }else control=`<input ${attrs} type="${type}" value="${escape(value)}" ${numeric?'inputmode="decimal"':""}>`;
         return `<label class="${wide?"est-wide":""}">${label}${control}</label>`;
     }
     function row(r,i,expanded) {
@@ -4217,6 +4251,95 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
 exports.estimates=estimates;
 
 },
+"web/holidays.js":function(require,module,exports){
+"use strict";
+// 内閣府「国民の祝日・休日」CSVを年別に加工。臨時の移動・休日も公表日どおり。
+// https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv
+// 1行が1暦年。翌年の公表後に MM-DD名称 を追記し、未掲載の年は推定しない。
+const years={
+    1955:"01-01元日 01-15成人の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-24秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1956:"01-01元日 01-15成人の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-23秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1957:"01-01元日 01-15成人の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-23秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1958:"01-01元日 01-15成人の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-23秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1959:"01-01元日 01-15成人の日 03-21春分の日 04-10結婚の儀 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-24秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1960:"01-01元日 01-15成人の日 03-20春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-23秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1961:"01-01元日 01-15成人の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-23秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1962:"01-01元日 01-15成人の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-23秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1963:"01-01元日 01-15成人の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-24秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1964:"01-01元日 01-15成人の日 03-20春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-23秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1965:"01-01元日 01-15成人の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-23秋分の日 11-03文化の日 11-23勤労感謝の日",
+    1966:"01-01元日 01-15成人の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1967:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-24秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1968:"01-01元日 01-15成人の日 02-11建国記念の日 03-20春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1969:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1970:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1971:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-24秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1972:"01-01元日 01-15成人の日 02-11建国記念の日 03-20春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1973:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 04-30休日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 09-24休日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1974:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 05-06休日 09-15敬老の日 09-16休日 09-23秋分の日 10-10体育の日 11-03文化の日 11-04休日 11-23勤労感謝の日",
+    1975:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-24秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 11-24休日",
+    1976:"01-01元日 01-15成人の日 02-11建国記念の日 03-20春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 10-11休日 11-03文化の日 11-23勤労感謝の日",
+    1977:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1978:"01-01元日 01-02休日 01-15成人の日 01-16休日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1979:"01-01元日 01-15成人の日 02-11建国記念の日 02-12休日 03-21春分の日 04-29天皇誕生日 04-30休日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-24秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1980:"01-01元日 01-15成人の日 02-11建国記念の日 03-20春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 11-24休日",
+    1981:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-04休日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1982:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 03-22休日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 10-11休日 11-03文化の日 11-23勤労感謝の日",
+    1983:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1984:"01-01元日 01-02休日 01-15成人の日 01-16休日 02-11建国記念の日 03-20春分の日 04-29天皇誕生日 04-30休日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 09-24休日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1985:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 05-06休日 09-15敬老の日 09-16休日 09-23秋分の日 10-10体育の日 11-03文化の日 11-04休日 11-23勤労感謝の日",
+    1986:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 11-24休日",
+    1987:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29天皇誕生日 05-03憲法記念日 05-04休日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1988:"01-01元日 01-15成人の日 02-11建国記念の日 03-20春分の日 03-21休日 04-29天皇誕生日 05-03憲法記念日 05-04休日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日",
+    1989:"01-01元日 01-02休日 01-15成人の日 01-16休日 02-11建国記念の日 02-24大喪の礼 03-21春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    1990:"01-01元日 01-15成人の日 02-11建国記念の日 02-12休日 03-21春分の日 04-29みどりの日 04-30休日 05-03憲法記念日 05-04休日 05-05こどもの日 09-15敬老の日 09-23秋分の日 09-24休日 10-10体育の日 11-03文化の日 11-12即位礼正殿の儀 11-23勤労感謝の日 12-23天皇誕生日 12-24休日",
+    1991:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 05-06休日 09-15敬老の日 09-16休日 09-23秋分の日 10-10体育の日 11-03文化の日 11-04休日 11-23勤労感謝の日 12-23天皇誕生日",
+    1992:"01-01元日 01-15成人の日 02-11建国記念の日 03-20春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    1993:"01-01元日 01-15成人の日 02-11建国記念の日 03-20春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 06-09結婚の儀 09-15敬老の日 09-23秋分の日 10-10体育の日 10-11休日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    1994:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    1995:"01-01元日 01-02休日 01-15成人の日 01-16休日 02-11建国記念の日 03-21春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    1996:"01-01元日 01-15成人の日 02-11建国記念の日 02-12休日 03-20春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 05-06休日 07-20海の日 09-15敬老の日 09-16休日 09-23秋分の日 10-10体育の日 11-03文化の日 11-04休日 11-23勤労感謝の日 12-23天皇誕生日",
+    1997:"01-01元日 01-15成人の日 02-11建国記念の日 03-20春分の日 04-29みどりの日 05-03憲法記念日 05-05こどもの日 07-20海の日 07-21休日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 11-24休日 12-23天皇誕生日",
+    1998:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 07-20海の日 09-15敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    1999:"01-01元日 01-15成人の日 02-11建国記念の日 03-21春分の日 03-22休日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 07-20海の日 09-15敬老の日 09-23秋分の日 10-10体育の日 10-11休日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2000:"01-01元日 01-10成人の日 02-11建国記念の日 03-20春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 07-20海の日 09-15敬老の日 09-23秋分の日 10-09体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2001:"01-01元日 01-08成人の日 02-11建国記念の日 02-12休日 03-20春分の日 04-29みどりの日 04-30休日 05-03憲法記念日 05-04休日 05-05こどもの日 07-20海の日 09-15敬老の日 09-23秋分の日 09-24休日 10-08体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日 12-24休日",
+    2002:"01-01元日 01-14成人の日 02-11建国記念の日 03-21春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 05-06休日 07-20海の日 09-15敬老の日 09-16休日 09-23秋分の日 10-14体育の日 11-03文化の日 11-04休日 11-23勤労感謝の日 12-23天皇誕生日",
+    2003:"01-01元日 01-13成人の日 02-11建国記念の日 03-21春分の日 04-29みどりの日 05-03憲法記念日 05-05こどもの日 07-21海の日 09-15敬老の日 09-23秋分の日 10-13体育の日 11-03文化の日 11-23勤労感謝の日 11-24休日 12-23天皇誕生日",
+    2004:"01-01元日 01-12成人の日 02-11建国記念の日 03-20春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 07-19海の日 09-20敬老の日 09-23秋分の日 10-11体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2005:"01-01元日 01-10成人の日 02-11建国記念の日 03-20春分の日 03-21休日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 07-18海の日 09-19敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2006:"01-01元日 01-02休日 01-09成人の日 02-11建国記念の日 03-21春分の日 04-29みどりの日 05-03憲法記念日 05-04休日 05-05こどもの日 07-17海の日 09-18敬老の日 09-23秋分の日 10-09体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2007:"01-01元日 01-08成人の日 02-11建国記念の日 02-12休日 03-21春分の日 04-29昭和の日 04-30休日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-16海の日 09-17敬老の日 09-23秋分の日 09-24休日 10-08体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日 12-24休日",
+    2008:"01-01元日 01-14成人の日 02-11建国記念の日 03-20春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-21海の日 09-15敬老の日 09-23秋分の日 10-13体育の日 11-03文化の日 11-23勤労感謝の日 11-24休日 12-23天皇誕生日",
+    2009:"01-01元日 01-12成人の日 02-11建国記念の日 03-20春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-20海の日 09-21敬老の日 09-22休日 09-23秋分の日 10-12体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2010:"01-01元日 01-11成人の日 02-11建国記念の日 03-21春分の日 03-22休日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-19海の日 09-20敬老の日 09-23秋分の日 10-11体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2011:"01-01元日 01-10成人の日 02-11建国記念の日 03-21春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-18海の日 09-19敬老の日 09-23秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2012:"01-01元日 01-02休日 01-09成人の日 02-11建国記念の日 03-20春分の日 04-29昭和の日 04-30休日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-16海の日 09-17敬老の日 09-22秋分の日 10-08体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日 12-24休日",
+    2013:"01-01元日 01-14成人の日 02-11建国記念の日 03-20春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-15海の日 09-16敬老の日 09-23秋分の日 10-14体育の日 11-03文化の日 11-04休日 11-23勤労感謝の日 12-23天皇誕生日",
+    2014:"01-01元日 01-13成人の日 02-11建国記念の日 03-21春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-21海の日 09-15敬老の日 09-23秋分の日 10-13体育の日 11-03文化の日 11-23勤労感謝の日 11-24休日 12-23天皇誕生日",
+    2015:"01-01元日 01-12成人の日 02-11建国記念の日 03-21春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-20海の日 09-21敬老の日 09-22休日 09-23秋分の日 10-12体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2016:"01-01元日 01-11成人の日 02-11建国記念の日 03-20春分の日 03-21休日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-18海の日 08-11山の日 09-19敬老の日 09-22秋分の日 10-10体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2017:"01-01元日 01-02休日 01-09成人の日 02-11建国記念の日 03-20春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-17海の日 08-11山の日 09-18敬老の日 09-23秋分の日 10-09体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日",
+    2018:"01-01元日 01-08成人の日 02-11建国記念の日 02-12休日 03-21春分の日 04-29昭和の日 04-30休日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-16海の日 08-11山の日 09-17敬老の日 09-23秋分の日 09-24休日 10-08体育の日 11-03文化の日 11-23勤労感謝の日 12-23天皇誕生日 12-24休日",
+    2019:"01-01元日 01-14成人の日 02-11建国記念の日 03-21春分の日 04-29昭和の日 04-30休日 05-01休日（祝日扱い） 05-02休日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-15海の日 08-11山の日 08-12休日 09-16敬老の日 09-23秋分の日 10-14体育の日（スポーツの日） 10-22休日（祝日扱い） 11-03文化の日 11-04休日 11-23勤労感謝の日",
+    2020:"01-01元日 01-13成人の日 02-11建国記念の日 02-23天皇誕生日 02-24休日 03-20春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-23海の日 07-24スポーツの日 08-10山の日 09-21敬老の日 09-22秋分の日 11-03文化の日 11-23勤労感謝の日",
+    2021:"01-01元日 01-11成人の日 02-11建国記念の日 02-23天皇誕生日 03-20春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-22海の日 07-23スポーツの日 08-08山の日 08-09休日 09-20敬老の日 09-23秋分の日 11-03文化の日 11-23勤労感謝の日",
+    2022:"01-01元日 01-10成人の日 02-11建国記念の日 02-23天皇誕生日 03-21春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-18海の日 08-11山の日 09-19敬老の日 09-23秋分の日 10-10スポーツの日 11-03文化の日 11-23勤労感謝の日",
+    2023:"01-01元日 01-02休日 01-09成人の日 02-11建国記念の日 02-23天皇誕生日 03-21春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-17海の日 08-11山の日 09-18敬老の日 09-23秋分の日 10-09スポーツの日 11-03文化の日 11-23勤労感謝の日",
+    2024:"01-01元日 01-08成人の日 02-11建国記念の日 02-12休日 02-23天皇誕生日 03-20春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-15海の日 08-11山の日 08-12休日 09-16敬老の日 09-22秋分の日 09-23休日 10-14スポーツの日 11-03文化の日 11-04休日 11-23勤労感謝の日",
+    2025:"01-01元日 01-13成人の日 02-11建国記念の日 02-23天皇誕生日 02-24休日 03-20春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-21海の日 08-11山の日 09-15敬老の日 09-23秋分の日 10-13スポーツの日 11-03文化の日 11-23勤労感謝の日 11-24休日",
+    2026:"01-01元日 01-12成人の日 02-11建国記念の日 02-23天皇誕生日 03-20春分の日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 05-06休日 07-20海の日 08-11山の日 09-21敬老の日 09-22休日 09-23秋分の日 10-12スポーツの日 11-03文化の日 11-23勤労感謝の日",
+    2027:"01-01元日 01-11成人の日 02-11建国記念の日 02-23天皇誕生日 03-21春分の日 03-22休日 04-29昭和の日 05-03憲法記念日 05-04みどりの日 05-05こどもの日 07-19海の日 08-11山の日 09-20敬老の日 09-23秋分の日 10-11スポーツの日 11-03文化の日 11-23勤労感謝の日",
+};
+
+// Use the same local ISO date strings as Worklog, without UTC conversion.
+function holidaysFor(year){
+    if(!Object.hasOwn(years,year))return null;
+    return new Map(years[year].split(" ").map(entry=>[year+"-"+entry.slice(0,5),entry.slice(5)]));
+}
+module.exports={holidaysFor};
+
+},
 "web/invoice-check.js":function(require,module,exports){
 "use strict";
 const invoice=require("../dist/invoice-check.js");
@@ -4375,11 +4498,11 @@ function nextNumber(rows,pending){
 }
 function invoices({store,makeId,escape:h,download,notify}){
     const field=(k,label,v,max,attr="")=>`<label>${label}<input name="${k}" value="${h(v)}" maxlength="${max}" ${attr}></label>`;
-    const area=(k,label,v,max,attr="")=>`<label>${label}<textarea name="${k}" maxlength="${max}" rows="3" ${attr}>${h(v)}</textarea></label>`;
+    const area=(k,label,v,max,attr="")=>`<label>${label}<textarea name="${k}" maxlength="${max}" rows="${Math.min(8,Math.max(3,v.split("\n").length))}" ${attr}>${h(v)}</textarea></label>`;
     const select=(k,label,v,options)=>`<label>${label}<select name="${k}">${options.map(([value,name])=>
         `<option value="${h(value)}"${value===v?" selected":""}>${h(name)}</option>`).join("")}</select></label>`;
     const tick=(k,label,on=false)=>`<label class="wl-check"><input type="checkbox" name="${k}" ${on?"checked":""}>${label}</label>`;
-    const date=(k,label,v)=>field(k,label,v,10,'type="date"');
+    const date=(k,label,v)=>`<label>${label}<span class="date-field"><input name="${k}" type="date" value="${h(v)}" maxlength="10"></span></label>`;
     const line=(v={date:"",qty:"1",unit:"",name:"",price:"",category:"normal"})=>
         `<section class="inv-line">${pair(date("date","取引日",v.date),
             select("category","税率",v.category,[["normal","標準 10%"],["reduced","軽減 8%"]]))}
@@ -4413,6 +4536,7 @@ function invoices({store,makeId,escape:h,download,notify}){
         }
         function warn(err){
             const alert=$("[role=alert]");
+            alert.toggleAttribute("data-date-error",err.field==="commonDate");
             alert.hidden=false;
             alert.textContent=err.message||"保存状態を確認できません。履歴から開き直してください。";
             $(".wl-body").scrollTop=0;
@@ -4457,7 +4581,7 @@ function invoices({store,makeId,escape:h,download,notify}){
             if(unseal)warn(Error("登録印影が変わったため押印を外しました。発行前に確認してください。"));
         }
         function checkCommonDate(){
-            if(ref && value("commonDate"))throw Error("共通の取引日を「全明細に反映」するか、欄を空にしてください。");
+            if(ref && value("commonDate"))throw Object.assign(Error("共通の取引日を「全明細に反映」するか、欄を空にしてください。"),{field:"commonDate"});
         }
         async function saveDraft(){
             checkCommonDate();
@@ -4485,11 +4609,14 @@ function invoices({store,makeId,escape:h,download,notify}){
         function sourceNote(){
             if(!ref)return "";
             const {summary,adjusted}=transfer;
-            return `<section><h3>元の見積　${h(ref.inputs.number)} ／ 第${ref.revision}版</h3>
-                <strong>${h(ref.inputs.projectName)}　税込 ${money(summary.gross)}</strong>
+            return `<section class="inv-source">
+                <div class="inv-ref"><h3>元の見積</h3><span>${h(ref.inputs.number)}</span><b>第${ref.revision}版</b></div>
+                <div class="inv-project">${h(ref.inputs.projectName)}</div>
+                <strong><span>税込</span> ${money(summary.gross)}</strong>
                 <small>${ref.status==="draft"?"見積下書きの保存時点の内容です。":""}見積の備考・印影は引き継ぎません。取引日を入力してください。</small>
                 ${adjusted.length?`<p class="wl-warn">元の ${adjusted.join("・")} 行目は値引き・端数または入力形式に合わせて、見積金額で1式にまとめました。元の数量と単価は品目に表示します。</p>`:""}
-                ${pair(date("commonDate","共通の取引日",""),button("dates","全明細に反映"))}</section>`;
+                ${pair(date("commonDate","共通の取引日",""),button("dates","全明細に反映"))}
+                <p role="status" id="inv-dates-state"></p></section>`;
         }
         function editor(){
             const a=input.header;
@@ -4540,10 +4667,17 @@ function invoices({store,makeId,escape:h,download,notify}){
         }
         function update(){
             name("reg").parentElement.hidden=value("mode")==="ordinary";
-            $("#inv-save-state").textContent=dirty?"未保存":draft?"下書き保存済み":"作成中";
+            const pendingDate=ref && value("commonDate");
+            $("#inv-save-state").textContent=pendingDate?"取引日を反映してください":dirty?"未保存":draft?"下書き保存済み":"作成中";
             const sum=$("#inv-sum");
             try{
                 const {header,extra}=read();
+                if(ref){
+                    // Derive the confirmation from the rows, including after edits or a draft reload.
+                    const first=extra[0]?.date;
+                    $("#inv-dates-state").textContent=!pendingDate && first && extra.every(row=>row.date===first)
+                        ?first.replaceAll("-","/")+" を全"+extra.length+"件に反映済み":"";
+                }
                 const totals=ledger.amounts(header,extra,linked?.lines||[]);
                 sum.textContent="税込 "+money(totals.total);
             }catch{sum.textContent="入力中";}
@@ -4678,7 +4812,8 @@ function invoices({store,makeId,escape:h,download,notify}){
             if(key==="dates" && ref){
                 const common=value("commonDate");
                 const controls=[...win.querySelectorAll(".inv-line [name=date]")];
-                if(!common || !controls.length)throw Error("共通の取引日と明細を入力してください。");
+                if(!common)throw Object.assign(Error("共通の取引日を選んでから「全明細に反映」を押してください。"),{field:"commonDate"});
+                if(!controls.length)throw Error("取引日を反映する明細を追加してください。");
                 if(controls.some(el=>el.value && el.value!==common) && !confirm("入力済みの取引日も置き換えますか？"))return;
                 for(const el of controls)el.value=common;
                 name("commonDate").value="";
@@ -4753,12 +4888,8 @@ function invoices({store,makeId,escape:h,download,notify}){
         for(const event of ["input","change"])win.addEventListener(event,e=>{
             e.stopPropagation();
             if(!$("#inv-lines"))return;
-            if(e.target.name==="commonDate"){
-                dirty=true;
-                $("#inv-save-state").textContent="取引日を反映してください";
-                return;
-            }
             dirty=true;
+            if(e.target.name==="commonDate" && $("[data-date-error]"))$("[data-date-error]").hidden=true;
             if(e.target.name==="issuer" && name("seal")?.checked){
                 name("seal").checked=false;
                 warn(Error("自社情報を変更したため印影を外しました。"));
@@ -5137,6 +5268,7 @@ exports.masterUI=masterUI;
 "web/worklog-ui.js":function(require,module,exports){
 "use strict";
 const {engine,period,forReview,unverified}=require("../dist/days.js");
+const {holidaysFor}=require("./holidays.js");
 const stamp=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),
     String(d.getDate()).padStart(2,"0")].join("-");
 const money=n=>n===null?"未算出":"¥"+BigInt(n).toLocaleString("ja-JP");
@@ -5160,6 +5292,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     const label=c=>(c.archived?"［非表示］":"")+(c.label?c.label+" · ":"")+c.formal;
     const button=(act,title,attr="")=>`<button type="button" data-wl="${act}" ${attr}>${title}</button>`;
     const input=(name,title,v="",opts="")=>`<label>${title}<input name="${name}" value="${h(v)}" ${opts}></label>`;
+    const dateField=(name,title,v,opts)=>`<label>${title}<span class="date-field"><input name="${name}" value="${h(v)}" ${opts}></span></label>`;
     const choice=(name,title,options,v)=>`<label>${title}<select name="${name}">${options.map(([k,s])=>
         `<option value="${h(k)}"${v===k?" selected":""}>${h(s)}</option>`).join("")}</select></label>`;
     const check=(name,title,on)=>`<label class="wl-check"><input type="checkbox" name="${name}" ${on?"checked":""}>${title}</label>`;
@@ -5177,10 +5310,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
                 screen==="load"?"":pair(...[["cal","日報"],["review","締め確認"]].map(([k,l])=>
                     button(k,l,'aria-pressed="'+(k===screen)+'"')))}
             ${trial?'<p class="wl-warn">試用中です。再読み込みで入力は消えます。</p>':""}
-            <p role="status">${h(note)}</p><p role="alert" hidden></p>${content}</div>`;
+            <p role="status">${h(note)}</p><p id="wl-error" role="alert" hidden></p>${content}</div>`;
         win.scrollTop=0;
     }
     function showError(err){
+        clearFieldError();
         const el=find('[role="alert"]');
         el.hidden=false;
         el.textContent=err.message || "保存内容を確認できません。";
@@ -5196,12 +5330,19 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             map.get(e.workDate).push(e);
         }
         const today=stamp(new Date());
+        const holidays=holidaysFor(y);
         let grid=[..."日月火水木金土"].map(w=>`<span>${w}</span>`).join("")+"<i></i>".repeat(start);
         for(let n=1;n<=count;n++){
             const date=month+"-"+String(n).padStart(2,"0");
+            const sunday=(start+n-1)%7===0;
+            const holiday=holidays?.get(date);
             const days=map.get(date)||[];
+            const first=days[0],party=first && client(first.clientId);
+            const place=first?.siteLabel||party?.label||party?.formal||"";
             const tag=days.length>1?days.length+"件":days.length?state(days[0]):"";
-            grid+=button("day",`${n}<small>${tag}</small>`,`data-date="${date}" aria-label="${date} ${tag}"
+            const caption=[date,sunday?"日曜日":"",holiday,place,tag].filter(Boolean).join(" ");
+            grid+=button("day",`<b>${n}</b><small class="wl-place">${h(place)}</small><small>${tag}</small>`,
+                `data-date="${date}" ${sunday?'data-sunday':""} ${holiday?'data-holiday':""} aria-label="${h(caption)}"
                 aria-pressed="${selected.has(date)}" ${date===today?'aria-current="date"':""}`);
         }
         const dates=[...selected].sort();
@@ -5209,8 +5350,9 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         layout("応援日報",`<section><div class="wl-month">${button("prev","‹",'aria-label="前月"')}
             <b>${monthLabel(month)}</b>${button("next","›",'aria-label="翌月"')}</div>
             <div class="wl-grid">${grid}</div>
+            ${holidays?"":'<small>この年の祝日データはありません。日曜日のみ赤字で表示します。</small>'}
             ${pair(button("today","今日"),button("batch",batch?"複数選択を終了":"複数日を選ぶ",'aria-pressed="'+batch+'"'))}</section>
-            <section><h3>${batch?"選択中 "+dates.length+"日":dates[0]}</h3>
+            <section><h3>${batch?"選択中 "+dates.length+"日":[dates[0],holidays?.get(dates[0])].filter(Boolean).join("　")}</h3>
             ${batch?`<p>${dates.length?dates.join("、"):"日付をタップして選択"}</p>`:""}
             ${button("add",batch?"＋ 選択日にまとめて記入":"＋ 日報を記入",'class="primary" '+(!dates.length?"disabled":""))}
             ${rows(list)||"<p>選択日の記録はありません。</p>"}</section>
@@ -5219,16 +5361,17 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     function travelFields(t){
         return `<details ${t?"open":""}><summary>ガソリン代・ETC</summary>
             ${choice("fuel","ガソリン代",[["no","なし"],["yes","距離から計算"]],t?.fuel)}
-            <div id="wl-fuel">${input("origin","出発地点",t?.origin,'maxlength="120"')}
+            <div id="wl-fuel">${input("origin","出発地点（必須）",t?.origin,'maxlength="120"')}
             ${pair(choice("route","距離区分",["片道","往復","その他"].map(s=>[s,s]),t?.route),
-                input("km","請求距離（km）",t?.km,decimal))}
-            ${pair(input("kmPerL","燃費（km/L）",t?.kmPerL,decimal),input("yenPerL","単価（円/L）",t?.yenPerL,decimal))}
+                input("km","請求距離（km・必須）",t?.km,decimal))}
+            ${pair(input("kmPerL","燃費（km/L・必須）",t?.kmPerL,decimal),input("yenPerL","単価（円/L・必須）",t?.yenPerL,decimal))}
             ${choice("fuelRound","1円未満の端数",[["","端数があれば保留"],["floor","切り捨て"],["nearest","四捨五入"],["ceil","切り上げ"]],t?.fuelRound)}</div>
             ${choice("toll","ETC",[["none","なし"],["one","片道"],["both","往路・復路"],["total","往復合計"]],t?.toll)}
             <div id="wl-toll">${input("tollYen","ETC（円）",t?.tollYen, yen)}
-            ${input("returnYen","復路（円）",t?.returnYen,yen)}</div>
-            <div id="wl-rule">${input("rule","その日の交通費条件",t?.rule,'maxlength="200"')}
-            ${check("verified","交通費の条件・実績を確認した",false)}</div></details>`;
+            ${input("returnYen","復路（円・必須）",t?.returnYen,yen)}</div>
+            <div id="wl-rule">${input("rule","その日の交通費条件（必須）",t?.rule,'maxlength="200" placeholder="例：ETCは片道分"')}
+            ${check("verified","交通費の条件・実績を確認した（必須）",t?.verified)}
+            <p id="wl-verified-note">${t?.verified?"保存時に確認済みです。":""}</p></div></details>`;
     }
     function form(e){
         back=screen;
@@ -5245,7 +5388,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(opts.length)opts.unshift(["","選択してください"]);
         opts.push(["+","＋ 新しい取引先"]);
         layout(e?"日報を編集":"日報を記入",`<form id="wl-form" novalidate>
-            <section>${dates.length===1?input("workDate","作業日",dates[0],'type="date" min="1900-01-01" max="9999-12-31"'):
+            <section>${dates.length===1?dateField("workDate","作業日",dates[0],'type="date" min="1900-01-01" max="9999-12-31"'):
             `<h3>${dates.length}日分</h3><p>${dates.join("、")}</p>`}
             ${choice("client","取引先",opts,id)}
             <div id="wl-new">${input("formal","取引先名","","maxlength=120")}<p>保存時に共通の取引先にも追加します。</p></div>
@@ -5285,6 +5428,55 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(field("omit")?.checked)day.omit=true;
         return day;
     }
+    // Match the persisted entry's validation, including an unset draft rate.
+    // Engine issues determine validity. The UI only chooses where to explain them.
+    function problem(day){
+        if(!value("client"))return {key:"client",message:"取引先を選んでください。"};
+        if(value("client")==="+" && !value("formal"))return {key:"formal",message:"取引先名を入力してください。"};
+        const issue=engine.entryIssues(day).find(i=>!(day.status==="draft" && !day.unitRateYen && i.code==="invalid_rate"));
+        if(!issue)return;
+        const {code,message}=issue;
+        if(issue.field!=="travel"){
+            const key={quantity:"qty",unitRateYen:"rate",workDate:"workDate"}[issue.field];
+            if(key && field(key))return {key,message};
+            return;
+        }
+        if(code==="rule")return day.travel.rule
+            ?{key:"verified",message:"交通費の条件と実績を確認し、チェックを入れてください。"}
+            :{key:"rule",message:"その日の交通費条件を入力してください。"};
+        if(code==="fractional_yen")return {key:"fuelRound",message};
+        if(code==="fuel"){
+            const key=["origin","km","kmPerL","yenPerL"].find(k=>!value(k) ||
+                k!=="origin" && (!/^(0|[1-9]\d{0,5})(\.\d{1,3})?$/.test(value(k)) || k!=="yenPerL" && Number(value(k))===0));
+            return {key:key||"origin",message};
+        }
+        if(code==="toll")return {key:day.travel.toll==="both" && /^(0|[1-9]\d{0,11})$/.test(value("tollYen"))?"returnYen":"tollYen",message};
+        return {key:day.travel.fuel==="yes"?"km":"tollYen",message};
+    }
+    function clearFieldError(){
+        const invalid=find("#wl-form [aria-invalid=true]");
+        if(!invalid)return; // Keep transaction and conflict errors visible.
+        invalid.removeAttribute("aria-invalid");
+        invalid.removeAttribute("aria-describedby");
+        const alert=find("#wl-error");
+        alert.hidden=true;
+        alert.textContent="";
+        find("#wl-form").before(alert);
+    }
+    function focusProblem(issue){
+        clearFieldError();
+        const control=field(issue.key),alert=find("#wl-error");
+        const details=control.closest("details");
+        if(details)details.open=true;
+        (control.closest(".wl-pair")||control.closest("label")).after(alert);
+        alert.textContent=issue.message;
+        alert.hidden=false;
+        control.setAttribute("aria-invalid","true");
+        control.setAttribute("aria-describedby",alert.id);
+        refresh();
+        control.focus({preventScroll:true});
+        control.scrollIntoView({block:"center"});
+    }
     function refresh(){
         const id=value("client");
         find("#wl-new").hidden=id!=="+";
@@ -5295,13 +5487,27 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             find("#wl-fuel").hidden=!fuel;
             find("#wl-toll").hidden=toll==="none";
             field("returnYen").parentElement.hidden=toll!=="both";
-            field("tollYen").parentElement.firstChild.textContent=toll==="both"?"往路（円）":"ETC（円）";
+            field("tollYen").parentElement.firstChild.textContent=toll==="both"?"往路（円・必須）":"ETC（円・必須）";
             find("#wl-rule").hidden=!fuel && toll==="none";
+            for(const key of ["origin","km","kmPerL","yenPerL"])field(key).required=fuel;
+            field("tollYen").required=toll!=="none";
+            field("returnYen").required=toll==="both";
+            field("rule").required=field("verified").required=fuel || toll!=="none";
         }
         const date=field("workDate")?value("workDate"):[...selected][0];
         const one=entry(date,"preview","client");
         const total=find("#wl-total");
-        if(one.planned || one.omit || one.status==="draft"){
+        const issue=problem(one);
+        const invalid=find("#wl-form [aria-invalid=true]");
+        if(invalid && invalid.name!==issue?.key)clearFieldError();
+        else if(invalid)find("#wl-error").textContent=issue.message;
+        if(issue && (invalid || one.travel)){
+            const text=invalid?.name===issue.key?"入力欄を確認する":issue.message;
+            // A blur/change on the previous input can fire between pointerdown
+            // and click. Keep the same tap target through that refresh.
+            if(!total.querySelector("button"))total.innerHTML=button("fix","","class=wl-warn");
+            total.firstElementChild.textContent=text;
+        }else if(one.planned || one.omit || one.status==="draft"){
             total.textContent="予定・下書き・対象外は締めに含みません。";
         }else if(engine.isDate(date)){
             const draft=engine.review([one],{clientId:"client",start:date,end:date});
@@ -5328,7 +5534,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         }
         layout("締め確認",`<section>
             ${choice("client","取引先",clients().map(c=>[c.id,label(c)]),clientId)}
-            ${pair(input("month","締め月",closingMonth,'type="month"'),choice("cutoff","今回の締め日",cutoffOptions,cutoff))}
+            ${pair(dateField("month","締め月",closingMonth,'type="month"'),choice("cutoff","今回の締め日",cutoffOptions,cutoff))}
             <div id="wl-summary"></div></section><div id="wl-lines"></div>
             <p>この端末の応援日報が対象です。請求済みの記録は除外します。訂正は「出力 → 発行履歴」で取り消してから行ってください。</p>`,note);
         summary();
@@ -5406,10 +5612,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     }
     function submit(){
         const id=value("client");
-        if(!id)throw Error("取引先を選んでください。");
         const target=id==="+"?makeId():id;
         const dates=field("workDate")?[value("workDate")]:[...selected].sort();
         const days=dates.map(date=>entry(date,edit?.id||makeId(),target));
+        const issue=problem(days[0]);
+        if(issue)return focusProblem(issue);
         const command={days,editId:edit?.id??null};
         if(id==="+")command.newClient=value("formal");
         if(field("remember").checked)command.defaults={rate:value("base"),cutoff:value("cutoff")};
@@ -5435,6 +5642,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         finally{find(".wl-body").inert=false;busy=false;}
     }
     function navigate(act,b){
+        if(act==="fix"){
+            const issue=problem(entry(field("workDate")?value("workDate"):[...selected][0],"preview","client"));
+            if(issue)focusProblem(issue);
+            return;
+        }
         if(act==="close"){if(leave())win.close();return;}
         if(act==="back"){
             if(leave())back==="review"?review():calendar();
@@ -5529,12 +5741,22 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         e.preventDefault();
         if(!busy && screen==="form")try{submit();}catch(err){showError(err);}
     });
+    function refreshVerification(name){
+        const verified=field("verified");
+        if(!verified)return;
+        const note=find("#wl-verified-note");
+        if(name==="verified")note.textContent="";
+        if(verified.checked && ["workDate","client","formal","status","siteLabel","address","qty","rate",
+            "overtime","toll","fuel","tollYen","returnYen","rule","km","kmPerL","yenPerL","origin","route","fuelRound"].includes(name)){
+            verified.checked=false;
+            note.textContent="作業内容・金額・交通費条件の変更により、再確認が必要です。";
+        }
+    }
     win.addEventListener("input",e=>{
         e.stopPropagation();
         if(screen!=="form" || busy)return;
         dirty=true;
-        if(field("verified") && ["workDate","client","overtime","toll","fuel","tollYen","returnYen","rule",
-            "km","kmPerL","yenPerL","origin","route","fuelRound"].includes(e.target.name))field("verified").checked=false;
+        refreshVerification(e.target.name);
         refresh();
     });
     win.addEventListener("change",e=>{
@@ -5543,6 +5765,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(busy)return;
         if(screen==="form"){
             dirty=true;
+            refreshVerification(name);
             if(name==="client"){
                 const t=terms(value("client"));
                 field("rate").value=t?.rate||"";
