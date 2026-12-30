@@ -1,5 +1,6 @@
 "use strict";
 const {engine,period,forReview,unverified}=require("../dist/days.js");
+const {holidaysFor}=require("./holidays.js");
 const stamp=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),
     String(d.getDate()).padStart(2,"0")].join("-");
 const money=n=>n===null?"未算出":"¥"+BigInt(n).toLocaleString("ja-JP");
@@ -23,6 +24,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     const label=c=>(c.archived?"［非表示］":"")+(c.label?c.label+" · ":"")+c.formal;
     const button=(act,title,attr="")=>`<button type="button" data-wl="${act}" ${attr}>${title}</button>`;
     const input=(name,title,v="",opts="")=>`<label>${title}<input name="${name}" value="${h(v)}" ${opts}></label>`;
+    const dateField=(name,title,v,opts)=>`<label>${title}<span class="date-field"><input name="${name}" value="${h(v)}" ${opts}></span></label>`;
     const choice=(name,title,options,v)=>`<label>${title}<select name="${name}">${options.map(([k,s])=>
         `<option value="${h(k)}"${v===k?" selected":""}>${h(s)}</option>`).join("")}</select></label>`;
     const check=(name,title,on)=>`<label class="wl-check"><input type="checkbox" name="${name}" ${on?"checked":""}>${title}</label>`;
@@ -40,10 +42,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
                 screen==="load"?"":pair(...[["cal","日報"],["review","締め確認"]].map(([k,l])=>
                     button(k,l,'aria-pressed="'+(k===screen)+'"')))}
             ${trial?'<p class="wl-warn">試用中です。再読み込みで入力は消えます。</p>':""}
-            <p role="status">${h(note)}</p><p role="alert" hidden></p>${content}</div>`;
+            <p role="status">${h(note)}</p><p id="wl-error" role="alert" hidden></p>${content}</div>`;
         win.scrollTop=0;
     }
     function showError(err){
+        clearFieldError();
         const el=find('[role="alert"]');
         el.hidden=false;
         el.textContent=err.message || "保存内容を確認できません。";
@@ -59,12 +62,19 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             map.get(e.workDate).push(e);
         }
         const today=stamp(new Date());
+        const holidays=holidaysFor(y);
         let grid=[..."日月火水木金土"].map(w=>`<span>${w}</span>`).join("")+"<i></i>".repeat(start);
         for(let n=1;n<=count;n++){
             const date=month+"-"+String(n).padStart(2,"0");
+            const sunday=(start+n-1)%7===0;
+            const holiday=holidays?.get(date);
             const days=map.get(date)||[];
+            const first=days[0],party=first && client(first.clientId);
+            const place=first?.siteLabel||party?.label||party?.formal||"";
             const tag=days.length>1?days.length+"件":days.length?state(days[0]):"";
-            grid+=button("day",`${n}<small>${tag}</small>`,`data-date="${date}" aria-label="${date} ${tag}"
+            const caption=[date,sunday?"日曜日":"",holiday,place,tag].filter(Boolean).join(" ");
+            grid+=button("day",`<b>${n}</b><small class="wl-place">${h(place)}</small><small>${tag}</small>`,
+                `data-date="${date}" ${sunday?'data-sunday':""} ${holiday?'data-holiday':""} aria-label="${h(caption)}"
                 aria-pressed="${selected.has(date)}" ${date===today?'aria-current="date"':""}`);
         }
         const dates=[...selected].sort();
@@ -72,8 +82,9 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         layout("応援日報",`<section><div class="wl-month">${button("prev","‹",'aria-label="前月"')}
             <b>${monthLabel(month)}</b>${button("next","›",'aria-label="翌月"')}</div>
             <div class="wl-grid">${grid}</div>
+            ${holidays?"":'<small>この年の祝日データはありません。日曜日のみ赤字で表示します。</small>'}
             ${pair(button("today","今日"),button("batch",batch?"複数選択を終了":"複数日を選ぶ",'aria-pressed="'+batch+'"'))}</section>
-            <section><h3>${batch?"選択中 "+dates.length+"日":dates[0]}</h3>
+            <section><h3>${batch?"選択中 "+dates.length+"日":[dates[0],holidays?.get(dates[0])].filter(Boolean).join("　")}</h3>
             ${batch?`<p>${dates.length?dates.join("、"):"日付をタップして選択"}</p>`:""}
             ${button("add",batch?"＋ 選択日にまとめて記入":"＋ 日報を記入",'class="primary" '+(!dates.length?"disabled":""))}
             ${rows(list)||"<p>選択日の記録はありません。</p>"}</section>
@@ -82,16 +93,17 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     function travelFields(t){
         return `<details ${t?"open":""}><summary>ガソリン代・ETC</summary>
             ${choice("fuel","ガソリン代",[["no","なし"],["yes","距離から計算"]],t?.fuel)}
-            <div id="wl-fuel">${input("origin","出発地点",t?.origin,'maxlength="120"')}
+            <div id="wl-fuel">${input("origin","出発地点（必須）",t?.origin,'maxlength="120"')}
             ${pair(choice("route","距離区分",["片道","往復","その他"].map(s=>[s,s]),t?.route),
-                input("km","請求距離（km）",t?.km,decimal))}
-            ${pair(input("kmPerL","燃費（km/L）",t?.kmPerL,decimal),input("yenPerL","単価（円/L）",t?.yenPerL,decimal))}
+                input("km","請求距離（km・必須）",t?.km,decimal))}
+            ${pair(input("kmPerL","燃費（km/L・必須）",t?.kmPerL,decimal),input("yenPerL","単価（円/L・必須）",t?.yenPerL,decimal))}
             ${choice("fuelRound","1円未満の端数",[["","端数があれば保留"],["floor","切り捨て"],["nearest","四捨五入"],["ceil","切り上げ"]],t?.fuelRound)}</div>
             ${choice("toll","ETC",[["none","なし"],["one","片道"],["both","往路・復路"],["total","往復合計"]],t?.toll)}
             <div id="wl-toll">${input("tollYen","ETC（円）",t?.tollYen, yen)}
-            ${input("returnYen","復路（円）",t?.returnYen,yen)}</div>
-            <div id="wl-rule">${input("rule","その日の交通費条件",t?.rule,'maxlength="200"')}
-            ${check("verified","交通費の条件・実績を確認した",false)}</div></details>`;
+            ${input("returnYen","復路（円・必須）",t?.returnYen,yen)}</div>
+            <div id="wl-rule">${input("rule","その日の交通費条件（必須）",t?.rule,'maxlength="200" placeholder="例：ETCは片道分"')}
+            ${check("verified","交通費の条件・実績を確認した（必須）",t?.verified)}
+            <p id="wl-verified-note">${t?.verified?"保存時に確認済みです。":""}</p></div></details>`;
     }
     function form(e){
         back=screen;
@@ -108,7 +120,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(opts.length)opts.unshift(["","選択してください"]);
         opts.push(["+","＋ 新しい取引先"]);
         layout(e?"日報を編集":"日報を記入",`<form id="wl-form" novalidate>
-            <section>${dates.length===1?input("workDate","作業日",dates[0],'type="date" min="1900-01-01" max="9999-12-31"'):
+            <section>${dates.length===1?dateField("workDate","作業日",dates[0],'type="date" min="1900-01-01" max="9999-12-31"'):
             `<h3>${dates.length}日分</h3><p>${dates.join("、")}</p>`}
             ${choice("client","取引先",opts,id)}
             <div id="wl-new">${input("formal","取引先名","","maxlength=120")}<p>保存時に共通の取引先にも追加します。</p></div>
@@ -148,6 +160,55 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(field("omit")?.checked)day.omit=true;
         return day;
     }
+    // Match the persisted entry's validation, including an unset draft rate.
+    // Engine issues determine validity. The UI only chooses where to explain them.
+    function problem(day){
+        if(!value("client"))return {key:"client",message:"取引先を選んでください。"};
+        if(value("client")==="+" && !value("formal"))return {key:"formal",message:"取引先名を入力してください。"};
+        const issue=engine.entryIssues(day).find(i=>!(day.status==="draft" && !day.unitRateYen && i.code==="invalid_rate"));
+        if(!issue)return;
+        const {code,message}=issue;
+        if(issue.field!=="travel"){
+            const key={quantity:"qty",unitRateYen:"rate",workDate:"workDate"}[issue.field];
+            if(key && field(key))return {key,message};
+            return;
+        }
+        if(code==="rule")return day.travel.rule
+            ?{key:"verified",message:"交通費の条件と実績を確認し、チェックを入れてください。"}
+            :{key:"rule",message:"その日の交通費条件を入力してください。"};
+        if(code==="fractional_yen")return {key:"fuelRound",message};
+        if(code==="fuel"){
+            const key=["origin","km","kmPerL","yenPerL"].find(k=>!value(k) ||
+                k!=="origin" && (!/^(0|[1-9]\d{0,5})(\.\d{1,3})?$/.test(value(k)) || k!=="yenPerL" && Number(value(k))===0));
+            return {key:key||"origin",message};
+        }
+        if(code==="toll")return {key:day.travel.toll==="both" && /^(0|[1-9]\d{0,11})$/.test(value("tollYen"))?"returnYen":"tollYen",message};
+        return {key:day.travel.fuel==="yes"?"km":"tollYen",message};
+    }
+    function clearFieldError(){
+        const invalid=find("#wl-form [aria-invalid=true]");
+        if(!invalid)return; // Keep transaction and conflict errors visible.
+        invalid.removeAttribute("aria-invalid");
+        invalid.removeAttribute("aria-describedby");
+        const alert=find("#wl-error");
+        alert.hidden=true;
+        alert.textContent="";
+        find("#wl-form").before(alert);
+    }
+    function focusProblem(issue){
+        clearFieldError();
+        const control=field(issue.key),alert=find("#wl-error");
+        const details=control.closest("details");
+        if(details)details.open=true;
+        (control.closest(".wl-pair")||control.closest("label")).after(alert);
+        alert.textContent=issue.message;
+        alert.hidden=false;
+        control.setAttribute("aria-invalid","true");
+        control.setAttribute("aria-describedby",alert.id);
+        refresh();
+        control.focus({preventScroll:true});
+        control.scrollIntoView({block:"center"});
+    }
     function refresh(){
         const id=value("client");
         find("#wl-new").hidden=id!=="+";
@@ -158,13 +219,27 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             find("#wl-fuel").hidden=!fuel;
             find("#wl-toll").hidden=toll==="none";
             field("returnYen").parentElement.hidden=toll!=="both";
-            field("tollYen").parentElement.firstChild.textContent=toll==="both"?"往路（円）":"ETC（円）";
+            field("tollYen").parentElement.firstChild.textContent=toll==="both"?"往路（円・必須）":"ETC（円・必須）";
             find("#wl-rule").hidden=!fuel && toll==="none";
+            for(const key of ["origin","km","kmPerL","yenPerL"])field(key).required=fuel;
+            field("tollYen").required=toll!=="none";
+            field("returnYen").required=toll==="both";
+            field("rule").required=field("verified").required=fuel || toll!=="none";
         }
         const date=field("workDate")?value("workDate"):[...selected][0];
         const one=entry(date,"preview","client");
         const total=find("#wl-total");
-        if(one.planned || one.omit || one.status==="draft"){
+        const issue=problem(one);
+        const invalid=find("#wl-form [aria-invalid=true]");
+        if(invalid && invalid.name!==issue?.key)clearFieldError();
+        else if(invalid)find("#wl-error").textContent=issue.message;
+        if(issue && (invalid || one.travel)){
+            const text=invalid?.name===issue.key?"入力欄を確認する":issue.message;
+            // A blur/change on the previous input can fire between pointerdown
+            // and click. Keep the same tap target through that refresh.
+            if(!total.querySelector("button"))total.innerHTML=button("fix","","class=wl-warn");
+            total.firstElementChild.textContent=text;
+        }else if(one.planned || one.omit || one.status==="draft"){
             total.textContent="予定・下書き・対象外は締めに含みません。";
         }else if(engine.isDate(date)){
             const draft=engine.review([one],{clientId:"client",start:date,end:date});
@@ -191,7 +266,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         }
         layout("締め確認",`<section>
             ${choice("client","取引先",clients().map(c=>[c.id,label(c)]),clientId)}
-            ${pair(input("month","締め月",closingMonth,'type="month"'),choice("cutoff","今回の締め日",cutoffOptions,cutoff))}
+            ${pair(dateField("month","締め月",closingMonth,'type="month"'),choice("cutoff","今回の締め日",cutoffOptions,cutoff))}
             <div id="wl-summary"></div></section><div id="wl-lines"></div>
             <p>この端末の応援日報が対象です。請求済みの記録は除外します。訂正は「出力 → 発行履歴」で取り消してから行ってください。</p>`,note);
         summary();
@@ -269,10 +344,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     }
     function submit(){
         const id=value("client");
-        if(!id)throw Error("取引先を選んでください。");
         const target=id==="+"?makeId():id;
         const dates=field("workDate")?[value("workDate")]:[...selected].sort();
         const days=dates.map(date=>entry(date,edit?.id||makeId(),target));
+        const issue=problem(days[0]);
+        if(issue)return focusProblem(issue);
         const command={days,editId:edit?.id??null};
         if(id==="+")command.newClient=value("formal");
         if(field("remember").checked)command.defaults={rate:value("base"),cutoff:value("cutoff")};
@@ -298,6 +374,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         finally{find(".wl-body").inert=false;busy=false;}
     }
     function navigate(act,b){
+        if(act==="fix"){
+            const issue=problem(entry(field("workDate")?value("workDate"):[...selected][0],"preview","client"));
+            if(issue)focusProblem(issue);
+            return;
+        }
         if(act==="close"){if(leave())win.close();return;}
         if(act==="back"){
             if(leave())back==="review"?review():calendar();
@@ -392,12 +473,22 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         e.preventDefault();
         if(!busy && screen==="form")try{submit();}catch(err){showError(err);}
     });
+    function refreshVerification(name){
+        const verified=field("verified");
+        if(!verified)return;
+        const note=find("#wl-verified-note");
+        if(name==="verified")note.textContent="";
+        if(verified.checked && ["workDate","client","formal","status","siteLabel","address","qty","rate",
+            "overtime","toll","fuel","tollYen","returnYen","rule","km","kmPerL","yenPerL","origin","route","fuelRound"].includes(name)){
+            verified.checked=false;
+            note.textContent="作業内容・金額・交通費条件の変更により、再確認が必要です。";
+        }
+    }
     win.addEventListener("input",e=>{
         e.stopPropagation();
         if(screen!=="form" || busy)return;
         dirty=true;
-        if(field("verified") && ["workDate","client","overtime","toll","fuel","tollYen","returnYen","rule",
-            "km","kmPerL","yenPerL","origin","route","fuelRound"].includes(e.target.name))field("verified").checked=false;
+        refreshVerification(e.target.name);
         refresh();
     });
     win.addEventListener("change",e=>{
@@ -406,6 +497,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(busy)return;
         if(screen==="form"){
             dirty=true;
+            refreshVerification(name);
             if(name==="client"){
                 const t=terms(value("client"));
                 field("rate").value=t?.rate||"";

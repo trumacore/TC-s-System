@@ -85,8 +85,14 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
         const attrs=`name="${key}" maxlength="${limit}" autocomplete="off"`;
         let control;
         if(choices)control=select(key,choices,value);
-        else if(type==="textarea")control=`<textarea ${attrs} rows="${key==="notes"?3:2}">\n${escape(value)}</textarea>`;
-        else control=`<input ${attrs} type="${type}" value="${escape(value)}" ${numeric?'inputmode="decimal"':""} ${type==="date"?'min="1900-01-01" max="9999-12-31"':""}>`;
+        else if(type==="textarea"){
+            // A disabled textarea can hide lines that are unreachable by touch.
+            if(issued())return `<dl class="est-read est-wide"><dt>${label}</dt><dd>${escape(value)||"—"}</dd></dl>`;
+            const rows=Math.min(8,Math.max(key==="notes"?3:2,value.split("\n").length));
+            control=`<textarea ${attrs} rows="${rows}">\n${escape(value)}</textarea>`;
+        }else if(type==="date"){
+            control=`<span class="date-field"><input ${attrs} type="date" value="${escape(value)}" min="1900-01-01" max="9999-12-31"></span>`;
+        }else control=`<input ${attrs} type="${type}" value="${escape(value)}" ${numeric?'inputmode="decimal"':""}>`;
         return `<label class="${wide?"est-wide":""}">${label}${control}</label>`;
     }
     function row(r,i,expanded) {

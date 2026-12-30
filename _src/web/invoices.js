@@ -25,11 +25,11 @@ function nextNumber(rows,pending){
 }
 function invoices({store,makeId,escape:h,download,notify}){
     const field=(k,label,v,max,attr="")=>`<label>${label}<input name="${k}" value="${h(v)}" maxlength="${max}" ${attr}></label>`;
-    const area=(k,label,v,max,attr="")=>`<label>${label}<textarea name="${k}" maxlength="${max}" rows="3" ${attr}>${h(v)}</textarea></label>`;
+    const area=(k,label,v,max,attr="")=>`<label>${label}<textarea name="${k}" maxlength="${max}" rows="${Math.min(8,Math.max(3,v.split("\n").length))}" ${attr}>${h(v)}</textarea></label>`;
     const select=(k,label,v,options)=>`<label>${label}<select name="${k}">${options.map(([value,name])=>
         `<option value="${h(value)}"${value===v?" selected":""}>${h(name)}</option>`).join("")}</select></label>`;
     const tick=(k,label,on=false)=>`<label class="wl-check"><input type="checkbox" name="${k}" ${on?"checked":""}>${label}</label>`;
-    const date=(k,label,v)=>field(k,label,v,10,'type="date"');
+    const date=(k,label,v)=>`<label>${label}<span class="date-field"><input name="${k}" type="date" value="${h(v)}" maxlength="10"></span></label>`;
     const line=(v={date:"",qty:"1",unit:"",name:"",price:"",category:"normal"})=>
         `<section class="inv-line">${pair(date("date","取引日",v.date),
             select("category","税率",v.category,[["normal","標準 10%"],["reduced","軽減 8%"]]))}
@@ -63,6 +63,7 @@ function invoices({store,makeId,escape:h,download,notify}){
         }
         function warn(err){
             const alert=$("[role=alert]");
+            alert.toggleAttribute("data-date-error",err.field==="commonDate");
             alert.hidden=false;
             alert.textContent=err.message||"保存状態を確認できません。履歴から開き直してください。";
             $(".wl-body").scrollTop=0;
@@ -107,7 +108,7 @@ function invoices({store,makeId,escape:h,download,notify}){
             if(unseal)warn(Error("登録印影が変わったため押印を外しました。発行前に確認してください。"));
         }
         function checkCommonDate(){
-            if(ref && value("commonDate"))throw Error("共通の取引日を「全明細に反映」するか、欄を空にしてください。");
+            if(ref && value("commonDate"))throw Object.assign(Error("共通の取引日を「全明細に反映」するか、欄を空にしてください。"),{field:"commonDate"});
         }
         async function saveDraft(){
             checkCommonDate();
@@ -135,11 +136,14 @@ function invoices({store,makeId,escape:h,download,notify}){
         function sourceNote(){
             if(!ref)return "";
             const {summary,adjusted}=transfer;
-            return `<section><h3>元の見積　${h(ref.inputs.number)} ／ 第${ref.revision}版</h3>
-                <strong>${h(ref.inputs.projectName)}　税込 ${money(summary.gross)}</strong>
+            return `<section class="inv-source">
+                <div class="inv-ref"><h3>元の見積</h3><span>${h(ref.inputs.number)}</span><b>第${ref.revision}版</b></div>
+                <div class="inv-project">${h(ref.inputs.projectName)}</div>
+                <strong><span>税込</span> ${money(summary.gross)}</strong>
                 <small>${ref.status==="draft"?"見積下書きの保存時点の内容です。":""}見積の備考・印影は引き継ぎません。取引日を入力してください。</small>
                 ${adjusted.length?`<p class="wl-warn">元の ${adjusted.join("・")} 行目は値引き・端数または入力形式に合わせて、見積金額で1式にまとめました。元の数量と単価は品目に表示します。</p>`:""}
-                ${pair(date("commonDate","共通の取引日",""),button("dates","全明細に反映"))}</section>`;
+                ${pair(date("commonDate","共通の取引日",""),button("dates","全明細に反映"))}
+                <p role="status" id="inv-dates-state"></p></section>`;
         }
         function editor(){
             const a=input.header;
@@ -190,10 +194,17 @@ function invoices({store,makeId,escape:h,download,notify}){
         }
         function update(){
             name("reg").parentElement.hidden=value("mode")==="ordinary";
-            $("#inv-save-state").textContent=dirty?"未保存":draft?"下書き保存済み":"作成中";
+            const pendingDate=ref && value("commonDate");
+            $("#inv-save-state").textContent=pendingDate?"取引日を反映してください":dirty?"未保存":draft?"下書き保存済み":"作成中";
             const sum=$("#inv-sum");
             try{
                 const {header,extra}=read();
+                if(ref){
+                    // Derive the confirmation from the rows, including after edits or a draft reload.
+                    const first=extra[0]?.date;
+                    $("#inv-dates-state").textContent=!pendingDate && first && extra.every(row=>row.date===first)
+                        ?first.replaceAll("-","/")+" を全"+extra.length+"件に反映済み":"";
+                }
                 const totals=ledger.amounts(header,extra,linked?.lines||[]);
                 sum.textContent="税込 "+money(totals.total);
             }catch{sum.textContent="入力中";}
@@ -328,7 +339,8 @@ function invoices({store,makeId,escape:h,download,notify}){
             if(key==="dates" && ref){
                 const common=value("commonDate");
                 const controls=[...win.querySelectorAll(".inv-line [name=date]")];
-                if(!common || !controls.length)throw Error("共通の取引日と明細を入力してください。");
+                if(!common)throw Object.assign(Error("共通の取引日を選んでから「全明細に反映」を押してください。"),{field:"commonDate"});
+                if(!controls.length)throw Error("取引日を反映する明細を追加してください。");
                 if(controls.some(el=>el.value && el.value!==common) && !confirm("入力済みの取引日も置き換えますか？"))return;
                 for(const el of controls)el.value=common;
                 name("commonDate").value="";
@@ -403,12 +415,8 @@ function invoices({store,makeId,escape:h,download,notify}){
         for(const event of ["input","change"])win.addEventListener(event,e=>{
             e.stopPropagation();
             if(!$("#inv-lines"))return;
-            if(e.target.name==="commonDate"){
-                dirty=true;
-                $("#inv-save-state").textContent="取引日を反映してください";
-                return;
-            }
             dirty=true;
+            if(e.target.name==="commonDate" && $("[data-date-error]"))$("[data-date-error]").hidden=true;
             if(e.target.name==="issuer" && name("seal")?.checked){
                 name("seal").checked=false;
                 warn(Error("自社情報を変更したため印影を外しました。"));
