@@ -546,6 +546,17 @@ class NativeInvoice(BrowserCase):
         self.inv("resume")
         self.inv("preview")
         expect(p.locator("#invoice-desk [name=reconcile]")).to_have_count(0)
+        # The embedded preview must keep the mobile tbody rule from the HTML.
+        for width in (320, 393, 620, 820):
+            p.set_viewport_size({"width": width, "height": 852})
+            self.assertTrue(p.locator(".inv-paper .items").evaluate("""table => {
+                const area = table.getBoundingClientRect();
+                const rows = [...table.tBodies[0].rows];
+                return area.width > 0 && rows.length === 2 && rows.every(row => {
+                    const box = row.getBoundingClientRect();
+                    return Math.abs(box.left - area.left) <= 1 && Math.abs(box.right - area.right) <= 1;
+                }) && table.parentElement.scrollWidth <= table.parentElement.clientWidth + 1;
+            }"""), width)
         p.check("#invoice-desk [name=checked]")
         self.issue_invoice()
         html = self.file()

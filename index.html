@@ -4562,7 +4562,8 @@ function invoices({store,makeId,escape:h,download,notify}){
                 layout(title,body+'<div class="inv-paper" aria-label="請求書プレビュー"></div>',actions);
                 const root=$(".inv-paper").attachShadow({mode:"open"});
                 const style=docView.head.querySelector("style");
-                style.textContent=style.textContent.replaceAll("body{",".sheet{");
+                // Scope body to the preview without rewriting tbody in mobile tables.
+                style.textContent=style.textContent.replace(/^body(?=\s*\{)/gm,".sheet");
                 const sheet=document.createElement("div");
                 sheet.className="sheet";
                 sheet.append(...docView.body.childNodes);
