@@ -25,6 +25,28 @@ function controls(restore){
         '<p class="note warning">忘れると復元できません。長く推測されにくいパスワードを使い、ファイルとは別に保管してください。</p>'}
       ${button("prepare",restore?"内容を確認":"暗号化して作成",true)}`;
 }
+function costPreview(diff,escape){
+    const {from,to,delta,changes,revisionBefore,revisionAfter}=diff;
+    let note="";
+    if(revisionBefore>revisionAfter)note=revisionAfter?
+        `日報の版が戻ります（第${revisionBefore}版 → 第${revisionAfter}版）。`:"復元後は端末の日報がすべてなくなります。";
+    if(!changes.length)return note?`<p class="warning">${note}</p>`:"";
+    const yen=n=>n===null?"未設定":"¥"+BigInt(n).toLocaleString("ja-JP");
+    const signed=n=>n.startsWith("-")?"−"+yen(n.slice(1)):(n==="0"?"":"＋")+yen(n);
+    const line=row=>{
+        if(!row)return "外注記録なし";
+        const {date,client,site,cost,state,amount}=row;
+        return escape([date,client,site,cost.vendor,state].filter(Boolean).join(" ／ ")+
+            "　"+cost.quantity+cost.unit+" × "+yen(cost.unitRateYen||null)+" ＝ "+yen(amount));
+    };
+    const removed=changes.filter(c=>c.from?.counted && !c.to?.counted).length;
+    if(removed)note+=`集計から外れる外注が${removed}件あります。`;
+    return `<details id="safe-costs"><summary><strong>日報の外注費（税別）</strong>
+        <small>端末 ${yen(from)} → 復元後 ${yen(to)}<br>差額 ${signed(delta)} ／ 内訳 ${changes.length}件</small>
+        ${note?`<small>${note}</small>`:""}</summary>
+        <p class="note">全期間の実績を集計します。予定・下書き・対象外は含みません。</p>
+        <ul>${changes.map(c=>`<li>端末　${line(c.from)}<br>復元後　${line(c.to)}<br>集計差額　${signed(c.delta)}</li>`).join("")}</ul></details>`;
+}
 function changes(before,payload,escape){
     const history=w=>[...w.projects,...w.deletedProjects||[]].reduce((n,p)=>n+p.history.length,0);
     const row=({label,before,after,added,changed,removed})=>{
@@ -36,7 +58,8 @@ function changes(before,payload,escape){
     };
     return `<div><strong>端末 → ファイル</strong><p class="note">作成日時　${new Date(payload.createdAt).toLocaleString("ja-JP")}</p>
       <p class="note">変更のある項目をタップすると内訳が開きます。</p></div>
-      <div class="safe-list">${backup.diff(before,payload.data).map(row).join("")}
+      <div class="safe-list">${costPreview(backup.costDiff(before,payload.data),escape)}
+        ${backup.diff(before,payload.data).map(row).join("")}
         <div class="safe-line"><strong>現場の履歴</strong><span>${history(before.workspace)} → ${history(payload.data.workspace)}版</span></div>
       </div>`;
 }

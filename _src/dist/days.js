@@ -222,6 +222,9 @@ function apply(current,command){
         }
         reconcile(entries);
     }
-    return {book,record:validate(record,book)};
+    validate(record,book);
+    if(command.days && types.duplicateCosts(current.record?.entries||[],command.days).length)
+        check(command.separateOrder===true,"同じ条件の外注費があります。別の発注か確認してください。");
+    return {book,record};
 }
 module.exports={id,engine,period,enableFlags,forReview,unverified,validate,conflict,snapshot,apply};

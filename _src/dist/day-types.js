@@ -52,11 +52,36 @@ function review(entries,filter){
 function replay(entries,filter){
     return describe(engine.createInvoiceDraft(entries.map(labor),filter),entries);
 }
+const actual=day=>!day.planned && !day.omit && day.status==="confirmed";
+const countedCost=day=>day.kind==="subcontract" && actual(day);
+// Comparison only. Do not rewrite names, precision, or intentionally separate orders.
+function costKey(day){
+    const clean=s=>s.normalize("NFKC").trim().replace(/\s+/g," ");
+    const {vendor,quantity,unit,unitRateYen}=day.cost;
+    const qty=quantity.includes(".")?quantity.replace(/\.?0+$/,""):quantity;
+    return JSON.stringify([day.clientId,day.workDate,clean(day.siteLabel),clean(vendor),qty,unit,unitRateYen]);
+}
+function duplicateCosts(entries,candidates){
+    const active=candidates.filter(countedCost);
+    if(!active.length)return [];
+    const seen=new Map();
+    for(const entry of entries){
+        if(!countedCost(entry))continue;
+        const key=costKey(entry);
+        if(!seen.has(key))seen.set(key,new Set());
+        seen.get(key).add(entry.id);
+    }
+    // One candidate per date. Editing only the memo of a confirmed pair adds no cost.
+    return active.filter(day=>{
+        const ids=seen.get(costKey(day));
+        return ids && !ids.has(day.id);
+    });
+}
 function internalSummary(entries){
     const dates=new Set();
     let costs=0,total=0n;
     for(const day of entries){
-        if(day.planned || day.omit || day.status!=="confirmed")continue;
+        if(!actual(day))continue;
         if(day.kind==="contractWork")dates.add(day.workDate);
         if(day.kind==="subcontract"){
             total+=BigInt(costAmount(day.cost).yen);
@@ -65,4 +90,4 @@ function internalSummary(entries){
     }
     return {workDays:dates.size,costs,totalYen:String(total)};
 }
-module.exports={labels,billable,schema,units,costAmount,issues,review,replay,internalSummary};
+module.exports={labels,billable,schema,units,costAmount,countedCost,duplicateCosts,issues,review,replay,internalSummary};

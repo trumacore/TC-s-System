@@ -177,6 +177,8 @@ html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-beha
 .safe-list details[open] summary::before{content:"−"}
 .safe-list small{width:100%;color:var(--warn)}
 .safe-list ul{margin:4px 0 12px;padding-left:22px}
+#safe-costs small{font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+#safe-costs li{margin:10px 0;line-height:1.5;font-size:14px}
 
 /* The fifth navigation action opens a modal without leaving the current form. */
 #nav button{min-width:0;padding-inline:1px;font-size:clamp(10px,2.9vw,12px)}

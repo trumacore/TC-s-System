@@ -178,6 +178,8 @@ html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-beha
 .safe-list details[open] summary::before{content:"−"}
 .safe-list small{width:100%;color:var(--warn)}
 .safe-list ul{margin:4px 0 12px;padding-left:22px}
+#safe-costs small{font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+#safe-costs li{margin:10px 0;line-height:1.5;font-size:14px}
 
 /* The fifth navigation action opens a modal without leaving the current form. */
 #nav button{min-width:0;padding-inline:1px;font-size:clamp(10px,2.9vw,12px)}
@@ -475,6 +477,33 @@ function diff(before,after){
         return {label,before:previous.size,after:items.size,added,changed,removed};
     });
 }
+// The preview compares validated snapshots only. An absent or unpriced row is
+// not a zero-yen order. Only actual, included expenses contribute to the delta.
+function costDiff(before,after){
+    function costs(data){
+        const log=data.documents.find(r=>r.id===days.id);
+        const names=new Map((data.documents.find(r=>r.id===parties.id)?.clients||[]).map(c=>[c.id,c.formal]));
+        const rows=new Map();
+        let total=0n;
+        for(const day of log?.entries||[]){
+            if(day.kind!=="subcontract")continue;
+            const amount=types.costAmount(day.cost).yen??null;
+            const counted=types.countedCost(day);
+            if(counted)total+=BigInt(amount);
+            rows.set(day.id,{date:day.workDate,client:names.get(day.clientId),site:day.siteLabel,cost:day.cost,
+                state:counted?"実績":day.omit?"対象外":day.planned?"予定":"下書き",amount,counted});
+        }
+        return {revision:log?.revision||0,rows,total};
+    }
+    const a=costs(before),b=costs(after),changes=[];
+    const contribution=row=>row?.counted?BigInt(row.amount):0n;
+    for(const id of new Set([...a.rows.keys(),...b.rows.keys()])){
+        const from=a.rows.get(id)??null,to=b.rows.get(id)??null;
+        if(canonical(from)!==canonical(to))changes.push({from,to,delta:String(contribution(to)-contribution(from))});
+    }
+    return {from:String(a.total),to:String(b.total),delta:String(b.total-a.total),changes,
+        revisionBefore:a.revision,revisionAfter:b.revision};
+}
 // A project's generation belongs to the receiving device. Restoring a file
 // already present there must not offer another destructive replacement.
 function equivalent(a,b){
@@ -484,7 +513,7 @@ function equivalent(a,b){
 function summary(data){
     return groups(data).map(({label,items})=>[label,items.size]);
 }
-module.exports={protect:invoices.protect,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,equivalent,summary};
+module.exports={protect:invoices.protect,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,costDiff,equivalent,summary};
 
 },
 "dist/calc.js":function(require,module,exports){
@@ -1194,11 +1223,36 @@ function review(entries,filter){
 function replay(entries,filter){
     return describe(engine.createInvoiceDraft(entries.map(labor),filter),entries);
 }
+const actual=day=>!day.planned && !day.omit && day.status==="confirmed";
+const countedCost=day=>day.kind==="subcontract" && actual(day);
+// Comparison only. Do not rewrite names, precision, or intentionally separate orders.
+function costKey(day){
+    const clean=s=>s.normalize("NFKC").trim().replace(/\s+/g," ");
+    const {vendor,quantity,unit,unitRateYen}=day.cost;
+    const qty=quantity.includes(".")?quantity.replace(/\.?0+$/,""):quantity;
+    return JSON.stringify([day.clientId,day.workDate,clean(day.siteLabel),clean(vendor),qty,unit,unitRateYen]);
+}
+function duplicateCosts(entries,candidates){
+    const active=candidates.filter(countedCost);
+    if(!active.length)return [];
+    const seen=new Map();
+    for(const entry of entries){
+        if(!countedCost(entry))continue;
+        const key=costKey(entry);
+        if(!seen.has(key))seen.set(key,new Set());
+        seen.get(key).add(entry.id);
+    }
+    // One candidate per date. Editing only the memo of a confirmed pair adds no cost.
+    return active.filter(day=>{
+        const ids=seen.get(costKey(day));
+        return ids && !ids.has(day.id);
+    });
+}
 function internalSummary(entries){
     const dates=new Set();
     let costs=0,total=0n;
     for(const day of entries){
-        if(day.planned || day.omit || day.status!=="confirmed")continue;
+        if(!actual(day))continue;
         if(day.kind==="contractWork")dates.add(day.workDate);
         if(day.kind==="subcontract"){
             total+=BigInt(costAmount(day.cost).yen);
@@ -1207,7 +1261,7 @@ function internalSummary(entries){
     }
     return {workDays:dates.size,costs,totalYen:String(total)};
 }
-module.exports={labels,billable,schema,units,costAmount,issues,review,replay,internalSummary};
+module.exports={labels,billable,schema,units,costAmount,countedCost,duplicateCosts,issues,review,replay,internalSummary};
 
 },
 "dist/days.js":function(require,module,exports){
@@ -1435,7 +1489,10 @@ function apply(current,command){
         }
         reconcile(entries);
     }
-    return {book,record:validate(record,book)};
+    validate(record,book);
+    if(command.days && types.duplicateCosts(current.record?.entries||[],command.days).length)
+        check(command.separateOrder===true,"同じ条件の外注費があります。別の発注か確認してください。");
+    return {book,record};
 }
 module.exports={id,engine,period,enableFlags,forReview,unverified,validate,conflict,snapshot,apply};
 
@@ -3687,6 +3744,28 @@ function controls(restore){
         '<p class="note warning">忘れると復元できません。長く推測されにくいパスワードを使い、ファイルとは別に保管してください。</p>'}
       ${button("prepare",restore?"内容を確認":"暗号化して作成",true)}`;
 }
+function costPreview(diff,escape){
+    const {from,to,delta,changes,revisionBefore,revisionAfter}=diff;
+    let note="";
+    if(revisionBefore>revisionAfter)note=revisionAfter?
+        `日報の版が戻ります（第${revisionBefore}版 → 第${revisionAfter}版）。`:"復元後は端末の日報がすべてなくなります。";
+    if(!changes.length)return note?`<p class="warning">${note}</p>`:"";
+    const yen=n=>n===null?"未設定":"¥"+BigInt(n).toLocaleString("ja-JP");
+    const signed=n=>n.startsWith("-")?"−"+yen(n.slice(1)):(n==="0"?"":"＋")+yen(n);
+    const line=row=>{
+        if(!row)return "外注記録なし";
+        const {date,client,site,cost,state,amount}=row;
+        return escape([date,client,site,cost.vendor,state].filter(Boolean).join(" ／ ")+
+            "　"+cost.quantity+cost.unit+" × "+yen(cost.unitRateYen||null)+" ＝ "+yen(amount));
+    };
+    const removed=changes.filter(c=>c.from?.counted && !c.to?.counted).length;
+    if(removed)note+=`集計から外れる外注が${removed}件あります。`;
+    return `<details id="safe-costs"><summary><strong>日報の外注費（税別）</strong>
+        <small>端末 ${yen(from)} → 復元後 ${yen(to)}<br>差額 ${signed(delta)} ／ 内訳 ${changes.length}件</small>
+        ${note?`<small>${note}</small>`:""}</summary>
+        <p class="note">全期間の実績を集計します。予定・下書き・対象外は含みません。</p>
+        <ul>${changes.map(c=>`<li>端末　${line(c.from)}<br>復元後　${line(c.to)}<br>集計差額　${signed(c.delta)}</li>`).join("")}</ul></details>`;
+}
 function changes(before,payload,escape){
     const history=w=>[...w.projects,...w.deletedProjects||[]].reduce((n,p)=>n+p.history.length,0);
     const row=({label,before,after,added,changed,removed})=>{
@@ -3698,7 +3777,8 @@ function changes(before,payload,escape){
     };
     return `<div><strong>端末 → ファイル</strong><p class="note">作成日時　${new Date(payload.createdAt).toLocaleString("ja-JP")}</p>
       <p class="note">変更のある項目をタップすると内訳が開きます。</p></div>
-      <div class="safe-list">${backup.diff(before,payload.data).map(row).join("")}
+      <div class="safe-list">${costPreview(backup.costDiff(before,payload.data),escape)}
+        ${backup.diff(before,payload.data).map(row).join("")}
         <div class="safe-line"><strong>現場の履歴</strong><span>${history(before.workspace)} → ${history(payload.data.workspace)}版</span></div>
       </div>`;
 }
@@ -5561,6 +5641,8 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             find("#wl-compat").hidden=kind==="supportLabor" || saved.record?.version===3;
             trips.hidden=!types.billable({kind});
             field("client").parentElement.firstChild.textContent=kind==="subcontract"?"現場の取引先（発注元）":"取引先";
+            field("siteLabel").parentElement.firstChild.textContent=types.billable({kind})?
+                "現場名（任意・請求書に印字）":"現場名（任意）";
         }
         switchKind();
         field("kind").addEventListener("change",switchKind);
@@ -5798,9 +5880,21 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(issue)return focusProblem(issue);
         const command={days,editId:edit?.id??null};
         if(edit && edit.kind!==days[0].kind){
+            const print=!types.billable(edit) && types.billable(days[0]) && days[0].siteLabel?
+                "\n現場名「"+days[0].siteLabel+"」は請求書に印字されます。取引先に見せてよいか確認してください。":"";
             if(!confirm(types.labels[edit.kind]+"から"+types.labels[days[0].kind]+
-                "に変更しますか？ 変更前の種類に固有の単価・交通費などは引き継ぎません。"))return;
+                "に変更しますか？ 変更前の種類に固有の単価・交通費などは引き継ぎません。"+print))return;
             command.changeFrom=edit.kind;
+        }
+        const matches=types.duplicateCosts(saved.record?.entries||[],days);
+        if(matches.length){
+            const {siteLabel,cost}=matches[0];
+            const dates=matches.map(d=>d.workDate).join("、");
+            const detail=[siteLabel||"現場名なし",cost.vendor||"外注先名なし",
+                cost.quantity+cost.unit+" × "+money(cost.unitRateYen)+" ＝ "+money(types.costAmount(cost).yen)+"（税別）"].join("\n");
+            if(!confirm("同じ条件の外注費が登録済みです。\n"+dates+"\n"+detail+
+                "\n別の発注として重ねて計上しますか？"+(days.length>1?"\nキャンセルすると全日分の入力に戻ります。":"")))return;
+            command.separateOrder=true;
         }
         if(id==="+")command.newClient=value("formal");
         if(days[0].kind==="supportLabor" && field("remember").checked)

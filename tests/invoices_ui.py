@@ -688,6 +688,46 @@ class NativeInvoice(BrowserCase):
         p.locator(".inv-line [name=date]").last.fill("2026-12-29")
         expect(p.locator("#inv-dates-state")).to_be_empty()
 
+    def test_converting_from_cost_warns_before_printing_site_and_keeps_memo_private(self):
+        p = self.page
+        self.log()
+        self.form()
+        p.select_option("#wl-form [name=kind]", "subcontract")
+        p.fill("#wl-form [name=siteLabel]", "見本北棟")
+        p.fill("#wl-form [name=vendor]", "PRIVATE-VENDOR")
+        p.fill("#wl-form [name=costRate]", "16000")
+        p.locator("#wl-form summary").first.tap()
+        p.fill("#wl-form [name=memo]", "PRIVATE-MEMO")
+        self.save()
+        self.do("open")
+        expect(p.locator("#wl-form")).not_to_contain_text("請求書に印字")
+        p.select_option("#wl-form [name=kind]", "additionalLabor")
+        expect(p.locator("#wl-form")).to_contain_text("請求書に印字")
+        p.fill("#wl-form [name=qty]", "1")
+        p.fill("#wl-form [name=rate]", "20000")
+        self.accept = False
+        p.tap("#wl-form [type=submit]")
+        self.assertIn("現場名「見本北棟」は請求書に印字", self.dialogs[-1])
+        self.assertEqual(self.record()["entries"][0]["kind"], "subcontract")
+        self.accept = True
+        p.fill("#wl-form [name=siteLabel]", "公開用北棟")
+        self.save()
+        self.assertIn("公開用北棟", self.dialogs[-1])
+        self.do("review")
+        p.select_option("#worklog [name=cutoff]", "20")
+        self.do("none")
+        expect(p.locator("[data-wl=none]")).to_have_count(0)
+        self.do("invoice")
+        p.tap("[data-bill=create]")
+        self.fill_header()
+        self.inv("preview")
+        p.check("#invoice-desk [name=checked]")
+        self.issue_invoice()
+        html = self.file()
+        self.assertIn("公開用北棟", html)
+        for part in ("PRIVATE", "見本北棟", "16,000"):
+            self.assertNotIn(part, html)
+
     def test_four_kinds_same_day_issue_and_fresh_restore(self):
         p = self.page
         p.set_viewport_size({"width": 375, "height": 812})

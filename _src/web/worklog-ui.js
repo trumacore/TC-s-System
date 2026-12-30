@@ -193,6 +193,8 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             find("#wl-compat").hidden=kind==="supportLabor" || saved.record?.version===3;
             trips.hidden=!types.billable({kind});
             field("client").parentElement.firstChild.textContent=kind==="subcontract"?"現場の取引先（発注元）":"取引先";
+            field("siteLabel").parentElement.firstChild.textContent=types.billable({kind})?
+                "現場名（任意・請求書に印字）":"現場名（任意）";
         }
         switchKind();
         field("kind").addEventListener("change",switchKind);
@@ -430,9 +432,21 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(issue)return focusProblem(issue);
         const command={days,editId:edit?.id??null};
         if(edit && edit.kind!==days[0].kind){
+            const print=!types.billable(edit) && types.billable(days[0]) && days[0].siteLabel?
+                "\n現場名「"+days[0].siteLabel+"」は請求書に印字されます。取引先に見せてよいか確認してください。":"";
             if(!confirm(types.labels[edit.kind]+"から"+types.labels[days[0].kind]+
-                "に変更しますか？ 変更前の種類に固有の単価・交通費などは引き継ぎません。"))return;
+                "に変更しますか？ 変更前の種類に固有の単価・交通費などは引き継ぎません。"+print))return;
             command.changeFrom=edit.kind;
+        }
+        const matches=types.duplicateCosts(saved.record?.entries||[],days);
+        if(matches.length){
+            const {siteLabel,cost}=matches[0];
+            const dates=matches.map(d=>d.workDate).join("、");
+            const detail=[siteLabel||"現場名なし",cost.vendor||"外注先名なし",
+                cost.quantity+cost.unit+" × "+money(cost.unitRateYen)+" ＝ "+money(types.costAmount(cost).yen)+"（税別）"].join("\n");
+            if(!confirm("同じ条件の外注費が登録済みです。\n"+dates+"\n"+detail+
+                "\n別の発注として重ねて計上しますか？"+(days.length>1?"\nキャンセルすると全日分の入力に戻ります。":"")))return;
+            command.separateOrder=true;
         }
         if(id==="+")command.newClient=value("formal");
         if(days[0].kind==="supportLabor" && field("remember").checked)

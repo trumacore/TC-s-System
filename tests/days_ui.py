@@ -478,6 +478,77 @@ class MainWorklog(BrowserCase):
         expect(p.locator("#wl-internal")).to_contain_text("自社請負　1日")
         self.assertNotIn("cost", self.record()["entries"][1])
 
+    def test_external_order_duplicate_batch_cancel_and_intentional_save(self):
+        p = self.page
+        self.log()
+        self.form()
+        for batch in (False, True):
+            if batch:
+                self.do("batch")
+                for day in ("19", "20"):
+                    p.tap('[data-date="2026-12-'+day+'"]')
+                self.do("add")
+            p.select_option("#wl-form [name=kind]", "subcontract")
+            p.fill("#wl-form [name=siteLabel]", "見本南棟")
+            p.fill("#wl-form [name=vendor]", "見本外注")
+            p.fill("#wl-form [name=costQty]", "3.0" if batch else "3")
+            p.fill("#wl-form [name=costRate]", "10001")
+            if batch:
+                before = self.record()
+                self.accept = False
+                p.tap("#wl-form [type=submit]")
+                for part in ("2026-12-20", "見本南棟", "見本外注", "¥30,003", "別の発注", "全日分"):
+                    self.assertIn(part, self.dialogs[-1])
+                self.assertNotIn("2026-12-19", self.dialogs[-1])
+                expect(p.locator("#wl-form [name=costQty]")).to_have_value("3.0")
+                self.assertEqual(self.record(), before)
+                self.accept = True
+            self.save()
+        self.assertEqual(len(self.record()["entries"]), 3)
+        self.do("review")
+        p.select_option("#worklog [name=cutoff]", "20")
+        expect(p.locator("#wl-internal")).to_contain_text("¥90,009")
+        expect(p.locator("[data-wl=invoice]")).to_have_count(0)
+
+    def test_external_order_rollback_exact_preview_before_protected_restore(self):
+        p = self.page
+        p.set_viewport_size({"width": 320, "height": 670})
+        self.log()
+        self.form()
+        p.select_option("#wl-form [name=kind]", "subcontract")
+        p.fill("#wl-form [name=vendor]", "<img>架空外注")
+        p.fill("#wl-form [name=costQty]", "3")
+        p.fill("#wl-form [name=costRate]", "10001")
+        self.save()
+        self.do("close")
+        original = self.record()
+        older = self.pack()
+        p.tap("#nav [data-view=home]")
+        self.log()
+        self.do("review")
+        p.fill('#worklog [name=month]', "2026-12")
+        p.select_option("#worklog [name=cutoff]", "20")
+        self.do("open")
+        p.fill("#wl-form [name=costRate]", "10002")
+        self.save()
+        self.do("close")
+        current = self.record()
+        self.inspect(older)
+        cost = p.locator("#safe-costs")
+        for message in ("税別", "端末 ¥30,006 → 復元後 ¥30,003", "差額 −¥3", "第2版 → 第1版"):
+            expect(cost.locator("summary")).to_contain_text(message)
+        cost.locator("summary").tap()
+        expect(cost.locator("li")).to_contain_text("<img>架空外注")
+        expect(cost.locator("li")).to_contain_text("¥10,002")
+        expect(cost.locator("img")).to_have_count(0)
+        self.wait_safe()
+        expect(p.locator("[data-safe=apply]")).to_be_disabled()
+        self.safe("close")
+        self.assertEqual(self.record(), current)
+        self.protect(older)
+        self.accept_restore()
+        self.assertEqual(self.record("tcs-recovered"), original)
+
     def test_internal_batch_scoped_to_close_and_party(self):
         p = self.page
         self.log()

@@ -310,6 +310,79 @@ function mixed(){
     return add(add(s,internal("own")),extraLabor());
 }
 const clearedMix=()=>days.apply(days.apply(mixed(),{confirmId:"more"}),{noTravel:["work","more"]});
+test("matching external orders require explicit confirmation, including equal decimal quantities and batch dates",()=>{
+    const cost={...expense,quantity:"3",unitRateYen:"10001"};
+    const s=add(blank(),internal("first",19,cost));
+    const next=internal("second",19,{...cost,quantity:"3.000",vendor:"ＰＲＩＶＡＴＥ-VENDOR "});
+    const both={days:[next,internal("other",20,cost)],editId:null};
+    assert.deepEqual(types.duplicateCosts(s.record.entries,both.days),[next]);
+    assert.throws(()=>days.apply(s,both),/別の発注/);
+    assert.throws(()=>days.apply(s,{...both,separateOrder:"true"}),/別の発注/);
+    assert.equal(s.record.entries.length,1);
+    assert.equal(types.internalSummary(s.record.entries).totalYen,"30003");
+    const separate=days.apply(s,{...both,separateOrder:true});
+    assert.equal(separate.record.entries.length,3);
+    assert.equal(types.internalSummary(separate.record.entries.slice(0,2)).totalYen,"60006");
+    const memo=days.apply(separate,{editId:"second",days:[{...next,revision:2,memo:"補足"}]});
+    assert.equal(types.internalSummary(memo.record.entries).totalYen,"90009");
+    assert.doesNotMatch(JSON.stringify(memo),/separateOrder/);
+});
+test("only actual matching orders prompt, including restoring omitted costs and promoting a draft",()=>{
+    const s=add(blank(),internal("a",19,expense));
+    const row=internal("b",19,expense);
+    for(const patch of [{omit:true},{status:"draft"},{status:"draft",planned:true}]){
+        const prior=add(s,{...row,...patch});
+        assert.equal(types.internalSummary(prior.record.entries).costs,1);
+        assert.throws(()=>days.apply(prior,{editId:"b",days:[{...row,revision:2}]}),/別の発注/);
+        assert.deepEqual(types.duplicateCosts([{...row,...patch}],[s.record.entries[0]]),[]);
+    }
+    for(const patch of [{unit:"m"},{unitRateYen:"16001"},{quantity:"2.001"},{vendor:"別の外注先"}])
+        assert.doesNotThrow(()=>add(s,internal("b",19,{...expense,...patch})));
+    for(const patch of [{siteLabel:"別現場"},{clientId:"another"},{workDate:"2026-12-20"}])
+        assert.deepEqual(types.duplicateCosts(s.record.entries,[{...row,...patch}]),[]);
+    const other=add(s,{...row,siteLabel:"別現場"});
+    assert.throws(()=>days.apply(other,{editId:"b",days:[{...row,revision:2}]}),/別の発注/);
+});
+test("restoring an older cost with identical issued history shows exact signed yen and keeps locks intact",()=>{
+    const issued=issue(clearedMix());
+    const edit=(snapshot,rate,revision)=>days.apply(snapshot,{editId:"cost",
+        days:[internal("cost",19,{...expense,quantity:"3",unitRateYen:rate},{revision})]});
+    const first=edit(issued.snapshot,"10001",2);
+    const older=workspace({...issued,snapshot:first});
+    const newer=workspace({...issued,snapshot:edit(first,"10002",3)});
+    const untouched=structuredClone(newer);
+    backup.validate(older);
+    backup.validate(newer);
+    backup.protect(newer.documents,older.documents);
+    const result=backup.costDiff(newer,older);
+    assert.deepEqual([result.from,result.to,result.delta],["30006","30003","-3"]);
+    assert.equal(result.revisionBefore,result.revisionAfter+1);
+    assert.deepEqual(result.changes.map(r=>r.delta),["-3"]);
+    assert.equal(backup.costDiff(older,newer).delta,"3");
+    assert.deepEqual(backup.costDiff(older,older).changes,[]);
+    assert.deepEqual(newer,untouched);
+    assert.throws(()=>backup.protect(newer.documents,[]),/請求原本/);
+});
+test("restore distinguishes zero, unpriced, excluded and missing orders, even if changes offset",()=>{
+    const data=(...items)=>workspace({snapshot:items.reduce((s,row)=>add(s,row),blank())});
+    const a=internal("a",19,expense),b=internal("b",20,expense);
+    const moved=backup.costDiff(data(a),data(b));
+    assert.deepEqual(moved.changes.map(r=>r.delta),["-32000","32000"]);
+    assert.equal(moved.delta,"0");
+    for(const replacement of [{...a,omit:true},internal("a"),{...a,status:"draft",planned:true}]){
+        const result=backup.costDiff(data(a),data(replacement));
+        assert.equal(result.to,"0");
+        assert.equal(result.changes[0].delta,"-32000");
+    }
+    const draft=internal("a",19,{...expense,unitRateYen:""},{status:"draft"});
+    const zero=internal("a",19,{...expense,unitRateYen:"0"});
+    const change=backup.costDiff(data(draft),data(zero)).changes[0];
+    assert.equal(change.from.amount,null);
+    assert.equal(change.to.amount,"0");
+    const old=workspace({snapshot:initial()});
+    assert.equal(backup.costDiff(data(a),old).changes[0].to,null);
+    assert.equal(backup.costDiff(old,data(b)).changes[0].from,null);
+});
 test("same day, four kinds: only the two receivables require review, travel and invoice locks",()=>{
     const s=mixed();
     assert.equal(s.record.version,3);
@@ -377,7 +450,8 @@ test("changing kind invalidates approval, travel and stale drafts, costs cannot 
     const s=clearedMix(),row=drafts.prepare(null,"daily",linked(),s);
     const cmd={editId:"more",days:[internal("more",19,expense,{revision:2})]};
     assert.throws(()=>days.apply(s,cmd),/種類/);
-    const changed=days.apply(s,{...cmd,changeFrom:"additionalLabor"});
+    assert.throws(()=>days.apply(s,{...cmd,changeFrom:"additionalLabor"}),/別の発注/);
+    const changed=days.apply(s,{...cmd,changeFrom:"additionalLabor",separateOrder:true});
     assert.deepEqual(changed.record.noTravel,["work"]);
     assert.ok(changed.record.entries.every(e=>!Object.hasOwn(e,"distinct")));
     assert.throws(()=>drafts.verify(row,changed),/作り直/);

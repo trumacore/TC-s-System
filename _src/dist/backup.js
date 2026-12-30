@@ -176,6 +176,33 @@ function diff(before,after){
         return {label,before:previous.size,after:items.size,added,changed,removed};
     });
 }
+// The preview compares validated snapshots only. An absent or unpriced row is
+// not a zero-yen order. Only actual, included expenses contribute to the delta.
+function costDiff(before,after){
+    function costs(data){
+        const log=data.documents.find(r=>r.id===days.id);
+        const names=new Map((data.documents.find(r=>r.id===parties.id)?.clients||[]).map(c=>[c.id,c.formal]));
+        const rows=new Map();
+        let total=0n;
+        for(const day of log?.entries||[]){
+            if(day.kind!=="subcontract")continue;
+            const amount=types.costAmount(day.cost).yen??null;
+            const counted=types.countedCost(day);
+            if(counted)total+=BigInt(amount);
+            rows.set(day.id,{date:day.workDate,client:names.get(day.clientId),site:day.siteLabel,cost:day.cost,
+                state:counted?"実績":day.omit?"対象外":day.planned?"予定":"下書き",amount,counted});
+        }
+        return {revision:log?.revision||0,rows,total};
+    }
+    const a=costs(before),b=costs(after),changes=[];
+    const contribution=row=>row?.counted?BigInt(row.amount):0n;
+    for(const id of new Set([...a.rows.keys(),...b.rows.keys()])){
+        const from=a.rows.get(id)??null,to=b.rows.get(id)??null;
+        if(canonical(from)!==canonical(to))changes.push({from,to,delta:String(contribution(to)-contribution(from))});
+    }
+    return {from:String(a.total),to:String(b.total),delta:String(b.total-a.total),changes,
+        revisionBefore:a.revision,revisionAfter:b.revision};
+}
 // A project's generation belongs to the receiving device. Restoring a file
 // already present there must not offer another destructive replacement.
 function equivalent(a,b){
@@ -185,4 +212,4 @@ function equivalent(a,b){
 function summary(data){
     return groups(data).map(({label,items})=>[label,items.size]);
 }
-module.exports={protect:invoices.protect,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,equivalent,summary};
+module.exports={protect:invoices.protect,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,costDiff,equivalent,summary};
