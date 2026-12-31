@@ -1136,3 +1136,25 @@ class NativeInvoice(BrowserCase):
         self.issue_invoice()
         expect(p.locator(".inv-decision")).to_contain_text("別の請求")
         self.assertNotIn("FROM-EST", self.file())
+
+    def test_manual_travel_total_flags_only_the_three_linked_travel_components(self):
+        p = self.page
+        self.travel_bill()
+        self.inv("add")
+        p.fill(".inv-line [name=date]", "2026-12-20")
+        p.fill(".inv-line [name=name]", "遠方交通費")
+        p.fill(".inv-line [name=price]", "3500")
+        self.inv("preview")
+        panel = p.locator("#inv-overlap")
+        expect(panel.locator(".inv-match")).to_have_count(4)
+        for text in ("ガソリン代", "ETC（往路）", "ETC（復路）", "遠方交通費"):
+            expect(panel).to_contain_text(text)
+        for text in ("応援人工", "PRIVATE"):
+            expect(panel).not_to_contain_text(text)
+        expect(p.locator(".inv-paper .items tbody tr")).to_have_count(5)
+        self.inv("edit")
+        self.inv("remove")
+        expect(p.locator("details[data-daily]")).to_have_count(4)
+        self.inv("preview")
+        expect(panel).to_have_count(0)
+        expect(p.locator(".inv-paper .grand")).to_contain_text("23,650")

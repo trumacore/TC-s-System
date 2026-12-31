@@ -807,3 +807,28 @@ test("large totals stay distinct by one yen and date index replays retained orig
     assert.deepEqual(invoices.history(next.ledger)[0].separate.numbers,["OLD"]);
     assert.deepEqual(next.snapshot.record.entries,s.record.entries);
 });
+
+test("the full day or the sum of travel alone can overlap an extra manual charge without auto-grouping",()=>{
+    const s=commute(),base=compose(linked(),s),source=issue(s);
+    for(const [amount,rows] of [["21500",[1,2,3,4]],["3500",[2,3,4]]]){
+        const extra=[hand(amount,{name:"現地分一式"})];
+        const mixed=compose(linked({},extra),s),manual=compose(bill("M",extra));
+        assert.deepEqual(overlap.find(mixed,[]).within,[...rows,7]);
+        assert.deepEqual(matches(manual,source.ledger).prior[0].then,rows);
+        assert.deepEqual(matches(base,issue(s,bill("M",extra)).ledger).prior[0].now,rows);
+        assert.throws(()=>issue(s,linked({},extra)),/重複候補/);
+        const confirmed=issue(s,linked({},extra),undefined,"extra");
+        assert.deepEqual(confirmed.doc.lines.slice(0,-1),base.lines);
+        assert.deepEqual(confirmed.snapshot.record.entries,s.record.entries);
+    }
+});
+test("travel subtotals use only billed rows, exact negotiated prices and the same transaction date",()=>{
+    const s=commute(),base=compose(linked(),s);
+    const edited=issue(s,adjusted([editLine(base,1,{price:"1500"}),editLine(base,2,null)]));
+    const check=(amount,date="2026-12-18")=>matches(compose(bill("M",[hand(amount,{date,name:"現地分一式"})])),edited.ledger).prior;
+    assert.deepEqual(check("2380")[0].then,[2,3]);
+    assert.deepEqual(check("2380","2026-12-19"),[]);
+    for(const amount of ["3500","2580","3300","3260","2381"])assert.deepEqual(check(amount),[]);
+    const single=issue(s,adjusted([editLine(base,2,null),editLine(base,3,null)]));
+    assert.deepEqual(matches(compose(bill("M",[hand("3500")])),single.ledger).prior,[]);
+});

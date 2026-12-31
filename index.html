@@ -2490,18 +2490,29 @@ function rowKeys(doc){
         // Engine amounts are canonical integer yen even when the quantity
         // is written as 1.000 or the unit price contains leading zeroes.
         add(keys,"金額/"+date+"/"+amount,n);
-        if(!daily.has(date))daily.set(date,{sum:0n,rows:[]});
-        const day=daily.get(date);
-        day.sum+=BigInt(amount);
-        day.rows.push(n);
+        add(daily,date,n);
     });
-    for(const [date,{sum,rows}] of daily)if(rows.length>1)
-        for(const n of rows)add(keys,"日計/"+date+"/"+sum,n);
+    // Compare day and travel subtotals without creating a new invoice line.
+    // Only the retained, possibly edited, same-day charges contribute.
+    for(const [date,group] of daily){
+        if(group.size<2)continue;
+        const rows=[...group],line=n=>doc.lines[n-1];
+        const subtotal=(kind,parts)=>{
+            if(parts.length<2 || parts.length===rows.length && kind!=="日計")return;
+            const sum=parts.reduce((total,n)=>total+BigInt(line(n).amount),0n);
+            if(sum)for(const n of parts)add(keys,kind+"/"+date+"/"+sum,n);
+        };
+        subtotal("日計",rows);
+        if(!doc.filter)continue;
+        const linked=rows.filter(n=>line(n).sourceType==="worklog");
+        subtotal("日報計",linked);
+        subtotal("交通費計",linked.filter(n=>line(n).id.startsWith(line(n).sourceId+":travel:")));
+    }
     // A tax-inclusive lump sum can cover several tax-exclusive charges.
     // Never allocate an invoice's tax back to individual days.
     if(daily.size===1 && doc.total!=="0"){
-        const [date,day]=daily.entries().next().value;
-        for(const n of day.rows)add(keys,"税込合計/"+date+"/"+doc.total+"/"+doc.header.basis,n);
+        const [date,rows]=daily.entries().next().value;
+        for(const n of rows)add(keys,"税込合計/"+date+"/"+doc.total+"/"+doc.header.basis,n);
     }
     return {keys,repeated};
 }
@@ -2511,7 +2522,13 @@ function internal(doc,{keys,repeated}){
     // Equal fees on multiple days, or two different Worklog entries already
     // reviewed at closing, do not by themselves create an internal warning.
     if(doc.filter)for(const [key,rows] of keys){
-        if(rows.size<2 || key.startsWith("日計/") || key.startsWith("税込合計/"))continue;
+        const [kind,date,amount]=key.split("/");
+        if(rows.size<2 || kind==="日計" || kind==="税込合計")continue;
+        if(kind==="日報計" || kind==="交通費計"){
+            const extras=[...(keys.get("金額/"+date+"/"+amount)||[])].filter(n=>doc.lines[n-1].sourceType==="manual");
+            if(extras.length)for(const n of [...rows,...extras])result.add(n);
+            continue;
+        }
         const types=new Set([...rows].map(n=>doc.lines[n-1].sourceType));
         if(types.size>1)for(const n of rows)result.add(n);
     }
@@ -2532,8 +2549,11 @@ function compare(keys,prior){
             match("税込合計/"+date+"/"+value+"/"+(basis==="in"?"out":"in"),"税込合計");
             continue;
         }
-        match(key,kind==="品目"?"品目・現場名":kind==="金額"?"明細額":"日計");
-        if(kind!=="品目")match((kind==="日計"?"金額":"日計")+"/"+date+"/"+value,"日計と明細額");
+        if(kind==="品目"){match(key,"品目・現場名");continue;}
+        for(const target of ["金額","日計","日報計","交通費計"]){
+            const a=kind==="金額"?"明細額":kind,b=target==="金額"?"明細額":target;
+            match(target+"/"+date+"/"+value,a===b?a:a+"と"+b);
+        }
     }
     if(now.size)return {now:sorted(now),then:sorted(then),why:[...why]};
 }
