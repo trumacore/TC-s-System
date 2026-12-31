@@ -8,7 +8,7 @@ const taxes = Object.entries(quoteTaxLabels);
 const basis = [["exclusive","税抜"],["inclusive","税込"]];
 const money = n => "¥"+n.toLocaleString("ja-JP");
 
-function estimates({trial,store,makeId,escape,startInvoice,select,rounding,download,preview}) {
+function estimates({trial,store,makeId,escape,startInvoice,select,rounding,download,preview,shared=null}) {
     const master=require("./parties.js").masterUI({store,trial,makeId,escape});
     const notice = trial ? "試用中のため再読み込みで見積は消えます。" :
         "このブラウザだけに保存します。現場のバックアップには含まれません。設定から一括バックアップを作成できます。";
@@ -323,7 +323,8 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
             if(!trial)$("est-to-invoice").hidden=false;
             refresh();
         }
-        message(trial?"試用中の記録です。再読み込みで消えます。":issue?"発行を確定し、原本を保存しました。":"この端末に下書きを保存しました。");
+        message(trial?"試用中の記録です。再読み込みで消えます。":issue?"発行を確定し、原本を保存しました。":
+            shared?shared.pending?"下書きは端末に保管・未送信です。":"下書きを共有しました。":"この端末に下書きを保存しました。");
     }
     function fileName(ext) {
         return input.number.trim().replace(/[^\p{L}\p{N}_-]/gu,"_")+"."+ext;

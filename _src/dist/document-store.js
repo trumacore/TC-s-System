@@ -55,7 +55,7 @@ async function transact(mode, start, name) {
     } finally { db.close(); }
 }
 function documents(codec, trial, session) {
-    const transaction=(mode,start)=>session ?
+    const transaction=(mode,start)=>session?.transaction ? session.transaction(mode,start) : session ?
         session.run((core,name)=>transact(mode,start,name)) : transact(mode,start);
     const memory = trial ? new Map() : null;
     function same(current, prior) {

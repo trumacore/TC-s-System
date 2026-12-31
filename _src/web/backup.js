@@ -5,7 +5,11 @@ const {supported}=require("../dist/recovery.js");
 const button=(key,label,primary=false)=>
     `<button type="button" data-safe="${key}"${primary?' class="primary"':""}>${label}</button>`;
 const scope="全現場・履歴・削除済み現場・現場マスター・保存した見積（下書きと発行原本）・自社情報・印影・取引先・本体の日報と締め条件・請求下書き・請求原本と取消履歴";
-function settings(){
+function settings(shared=null){
+    if(shared)return `<section class="panel safe-panel"><h3>一括バックアップ</h3>
+        <p class="note">この画面の保存内容を暗号化して控えにします。同期とは別に端末の外へ保管してください。</p>
+        <button class="primary" data-backup="create">バックアップを作成</button>
+        ${shared.canSeed?'<button data-backup="restore">空の共有領域に初回取込</button>':""}</section>`;
     return `<section class="panel safe-panel"><h3>一括バックアップ</h3>
       <p class="note">${scope}を暗号化してまとめます。未保存の入力、PDF、Worklog試用版は対象外です。</p>
       ${supported()?'<button class="primary" data-backup="create">バックアップを作成</button>'+
@@ -162,7 +166,8 @@ function open({restore,session,workspace,escape,download,done}){
                     html+=`<strong>今の端末の控えを保存</strong><p class="note">選んだファイルと同じパスワードで控えを作りました。
                         控えを別名のまま保存し、照合すると復元できます。</p>${saveActions("tcs-before-restore")}`;
                 }
-                html+=`<p class="note warning">この端末のTCS本体の保存内容をすべて置き換えます。発行済みの見積と請求履歴は保持されます。
+                html+=session.canSeed?`<p class="note warning">空の共有領域へ全データを送信します。架空の検証データだけを使用してください。</p>
+                  <button type="button" data-safe="apply">共有領域に取り込む</button>`:`<p class="note warning">この端末のTCS本体の保存内容をすべて置き換えます。発行済みの見積と請求履歴は保持されます。
                   ほかのTCS画面は先に閉じ、復元後は旧版を使わないでください。</p>
                   <button type="button" data-safe="apply" ${protect?"disabled":""}>全置換して復元</button>`;
             }
@@ -187,7 +192,7 @@ function open({restore,session,workspace,escape,download,done}){
         if(key==="download")return download(bytes,restore?"tcs-before-restore":"tcs-backup","application/octet-stream","tcs");
         if(key==="share")return navigator.share({files:[file]});
         if(key==="apply" && before && incoming && (!bytes || verified)){
-            if(!confirm("この端末のTCSの全現場・見積原本・請求履歴・マスター・印影・日報を置き換えます。復元しますか？"))return;
+            if(!confirm(session.canSeed?"検証用サーバーへ全データを送信します。架空データの初回取込を行いますか？":"この端末のTCSの全現場・見積原本・請求履歴・マスター・印影・日報を置き換えます。復元しますか？"))return;
             const next=await session.restore(before,incoming);
             close();
             done(next);

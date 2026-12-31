@@ -26,7 +26,7 @@ function nextNumber(rows,pending){
         if(!used.has(n))return n;
     }
 }
-function invoices({store,makeId,escape:h,download,notify}){
+function invoices({store,makeId,escape:h,download,notify,shared=null}){
     const field=(k,label,v,max,attr="")=>`<label>${label}<input name="${k}" value="${h(v)}" maxlength="${max}" ${attr}></label>`;
     const area=(k,label,v,max,attr="")=>`<label>${label}<textarea name="${k}" maxlength="${max}" rows="${Math.min(8,Math.max(3,v.split("\n").length))}" ${attr}>${h(v)}</textarea></label>`;
     const select=(k,label,v,options)=>`<label>${label}<select name="${k}">${options.map(([value,name])=>
@@ -128,7 +128,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 input=values;
                 dirty=false;
                 $("[role=alert]").hidden=true;
-                $("#inv-save-state").textContent="下書き保存済み";
+                $("#inv-save-state").textContent=shared?.pending?"下書きは端末に保管・未送信":"下書き保存済み";
             }finally{body.inert=false;}
         }
         function fromEstimate(profile){
@@ -185,7 +185,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 <div id="inv-lines">${input.extra.map(line).join("")}</div>
                 ${button("add","＋ 明細を追加")}
                 <section>${area("notes","備考（任意）",a.notes,2000)}</section>
-                <p>下書きはこの端末に保存できます。プレビューでこの端末の発行履歴と照合します。日付を変えた請求や別端末の発行分は個別にご確認ください。</p>`,
+                <p>${shared?"共有版の発行履歴と照合します。発行時は最新の版であることを再確認します。":"下書きはこの端末に保存できます。プレビューでこの端末の発行履歴と照合します。日付を変えた請求や別端末の発行分は個別にご確認ください。"}</p>`,
                 `<div class="inv-status"><span id="inv-save-state" role="status"></span><output id="inv-sum"></output></div>`+
                 pair(button("keep","下書き保存"),button("preview","プレビュー",primary)));
             update();
@@ -349,6 +349,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 ${button("void","理由を記録して取り消す")}</details></section>`,button("list","発行履歴へ"));
         }
         async function exportFile(act){
+            if(shared)await shared.ensureCurrent();
             const latest=await store.load();
             if(canonical(latest.ledger)!==canonical(state.ledger))throw Error(ledger.stale);
             const doc=selected.doc;
@@ -411,12 +412,12 @@ function invoices({store,makeId,escape:h,download,notify}){
             else if(key==="issue"){
                 if(!name("checked").checked || ["separate","reconcile"].some(k=>name(k) && !name(k).checked))
                     throw Error("確認欄にチェックを入れてください。");
-                if(!confirm(humanConfirm(preview)))return;
+                if(!confirm(humanConfirm(preview,shared)))return;
                 const decision=name("separate")?.checked?value("separateReason"):null;
                 install(await store.issue(state,input,preview,draft,ref,decision));
                 dirty=false;
                 notify();
-                original(rows[0],"この端末に原本を保存しました。ファイル保存・送付は別途行ってください。");
+                original(rows[0],(shared?"共有台帳":"この端末")+"に原本を保存しました。ファイル保存・送付は別途行ってください。");
             }else if(key==="list"){
                 install(await store.load());
                 list();
@@ -489,8 +490,8 @@ function invoices({store,makeId,escape:h,download,notify}){
     }
     return {open};
 }
-function humanConfirm(doc){
+function humanConfirm(doc,shared){
     return doc.header.number+"　"+money(doc.total)+"\n"+doc.header.to+
-        "\nこの端末で発行し、原本を固定しますか？"+(doc.filter?"\n請求済みの日報は取り消すまで編集できません。":"");
+        (shared?"\n共有台帳で発行し、原本を固定しますか？":"\nこの端末で発行し、原本を固定しますか？")+(doc.filter?"\n請求済みの日報は取り消すまで編集できません。":"");
 }
 module.exports={invoices};
