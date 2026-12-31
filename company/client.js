@@ -116,6 +116,10 @@ function session(notify){
         rev=pending?pending.base:shared.rev;
         stale=shared.rev!==rev;
         data=pending?local:next;
+        // Startup and foreground events can arrive in either order. Always
+        // retry a pending edit on an authenticated, matching head at startup.
+        // A stale branch stays local, even if another tab has already resumed.
+        if(pending && !stale)await flush();
         show();
     }
     async function send(next,mode,id,base){
