@@ -9,14 +9,21 @@ const changed="共有版に更新があります。発行履歴を確認する�
 const offline="通信を確認できません。発行・取消にはオンラインでの同期が必要です。";
 const unknown="処理結果が未確認です。再発行せず、接続後に共有版を開き直して履歴を確認してください。";
 const localChange="ほかの画面で未送信データが変わりました。再読み込みしてください。";
-async function post(path,value={}){
+async function post(path,value={},binary=false){
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),20000);
     try{
         const res=await fetch("/"+path,{method:"POST",credentials:"same-origin",redirect:"error",cache:"no-store",
             headers:{"Content-Type":"application/json","X-TCS":"1"},body:JSON.stringify(value),signal:abort.signal});
         if(!res.ok)throw Object.assign(Error(({401:"ログインの有効期限が切れました。再ログインしてください。",
-            409:changed,413:"共有できる容量を超えています。",422:"共有データの検証に失敗しました。"})[res.status]||unknown),
+            409:changed,412:"控えの版と保存状態をもう一度確認してください。",413:"共有できる容量を超えています。",422:"共有データの検証に失敗しました。"})[res.status]||unknown),
             {status:res.status});
+        if(binary){
+            const bytes=new Uint8Array(await res.arrayBuffer());
+            if(res.headers.get("content-type")!=="application/octet-stream" ||
+                bytes.length!==Number(res.headers.get("content-length")) || bytes.length<=52 || bytes.length>backup.limit)
+                throw Error("控えの全内容を取得できません。");
+            return bytes;
+        }
         return await res.json();
     }finally{clearTimeout(timer);}
 }
@@ -66,6 +73,7 @@ function applyRows(data,start){
 function session(notify){
     const storage=cache();
     let space,key,rev,data,pending,archived=[],stale=false,uncertain=false,warning="",sending=false;
+    let copy,copyTimer,copyRequest=0;
     let chain=Promise.resolve();
     const serial=fn=>{
         const next=chain.then(fn);
@@ -92,7 +100,46 @@ function session(notify){
         if(sending)return "共有版に保存中…";
         if(!data)return "自社用検証版 · 接続中";
         const state=pending?"未送信 · 端末に保管済み":"共有版 第"+rev+"版";
-        return state+(stale?" · 更新あり（設定で確認）":warning?" · "+warning:!navigator.onLine?" · オフライン":"");
+        return state+(stale?" · 更新あり（設定で確認）":warning?" · "+warning:!navigator.onLine?" · オフライン":
+            copy?.phase==="failed"?" · 自動控えを確認":"");
+    }
+    function displayCopy(){
+        const el=document.getElementById("company-backup-state");
+        if(!el)return;
+        const {phase,error,verified,rev:head}=copy||{};
+        const last=verified?"第"+verified.rev+"版（"+new Date(verified.createdAt).toLocaleString("ja-JP")+" 作成）":"なし";
+        const failure={capacity:"空き容量が不足しています。",storage:"保存先を確認してください。",image:"印影を確認してください。",
+            conflict:"保存先の履歴が共有版と一致しません。",verify:"パスワードまたはファイルを確認してください。"};
+        const message={off:"自動控えは未設定です。",empty:"最初の共有保存を待っています。",
+            checking:"共有データと照合中です。",waiting:"第"+head+"版の控えを作成予定です。",
+            ready:"照合済み　"+last,failed:"自動控えを作成・確認できません。"+(failure[error]||failure.verify)+
+                " 自動で再試行します。手動の控えも保管してください。"};
+        const ready=phase==="ready" && verified?.rev===head;
+        el.textContent=(message[phase]||"控えの状態を取得できません。")+
+            (!ready && verified?" 前回の照合　"+last:"")+
+            (pending?" この端末の未送信分は含まれません。":"");
+        el.classList.toggle("warning",phase==="failed" || !phase);
+        document.getElementById("company-backup-download").hidden=!ready || pending || stale || uncertain || rev!==head;
+        document.getElementById("company-backup-check").hidden=phase==="off" || phase==="empty";
+    }
+    function rememberCopy(info){
+        copy=info;
+        copyRequest++;
+        clearTimeout(copyTimer);
+        if(info?.phase==="waiting" || info?.phase==="checking" || info?.phase==="failed")
+            copyTimer=setTimeout(refreshCopy,info.phase==="failed"?10000:1500);
+    }
+    // A status read does not send the pending branch or delay the next edit.
+    // Discard late responses if a newer save or a logout has intervened.
+    async function refreshCopy(){
+        if(!data || document.hidden || !navigator.onLine)return;
+        const request=++copyRequest;
+        try{
+            const shared=await post("check");
+            if(request!==copyRequest || !data)return;
+            rememberCopy(shared.space===space?shared.backup:null);
+        }catch{if(request!==copyRequest)return;rememberCopy(null);}
+        show();
     }
     function show(){
         notify();
@@ -100,12 +147,14 @@ function session(notify){
         if(el)el.textContent=label();
         const hold=document.getElementById("company-hold");
         if(hold)hold.hidden=!pending;
+        displayCopy();
     }
     async function load(){
         if(data)return;
         const shared=await post("state");
         if(!shared.space || !shared.key || !Number.isSafeInteger(shared.rev))throw Error("共有先を確認できません。");
         space=shared.space;key=shared.key;
+        rememberCopy(shared.backup);
         const next=backup.validate(shared.data);
         await backup.checkImages(next);
         const own=await storage("readonly",(table,read)=>read(table.get(space),x=>x));
@@ -126,6 +175,7 @@ function session(notify){
         const response=await post("commit",{space,id,base,mode,data:next});
         if(response.space!==space || response.id!==id || response.rev!==base+1 ||
             !Number.isSafeInteger(response.head) || response.head<response.rev)throw Error(unknown);
+        rememberCopy(response.backup);
         return response;
     }
     function rejected(error){
@@ -152,6 +202,7 @@ function session(notify){
         if(!navigator.onLine)throw Error(offline);
         try{
             const remote=await post("check");
+            rememberCopy(remote.space===space?remote.backup:null);
             if(remote.space!==space || remote.rev!==rev)stale=true;
             if(stale)throw Object.assign(Error(changed),{status:409});
             warning="";
@@ -226,6 +277,8 @@ function session(notify){
     window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
     const channel=typeof BroadcastChannel==="function"?new BroadcastChannel("tcs-private-access"):null;
     function exit(){
+        clearTimeout(copyTimer);
+        copyRequest++;
         data=key=null;
         document.body.replaceChildren();
         location.replace("/");
@@ -239,10 +292,16 @@ function session(notify){
             '<button id="company-reload">共有版を開き直す</button></div>'+
             '<button id="company-hold" '+(pending?"":"hidden")+'>未送信分を別に保管し、共有版へ戻る</button>'+
             archived.map((_,i)=>'<div class="actions"><button data-archive="'+i+'">別保管した変更 '+(i+1)+' を控えにする</button></div>').join("")+
-            '<div class="actions"><button id="company-logout">ログアウト</button></div></section>';
+            '<div class="actions"><button id="company-logout">ログアウト</button></div>'+
+            '<h3>自動バックアップ</h3><p class="note" id="company-backup-state" role="status"></p>'+
+            '<p class="note">共有版に保存した内容が対象です。サーバー内の控えは、別の場所にも保管してください。</p>'+
+            '<div class="actions"><button id="company-backup-check">控えを再確認</button>'+
+            '<button id="company-backup-download" hidden>照合済みの控えをダウンロード</button></div></section>';
     }
-    function bind(exportCopy){
+    function bind(exportCopy,download){
         const root=document.getElementById("company-panel");
+        displayCopy();
+        if(copy?.phase!=="off")refreshCopy();
         root.onclick=event=>{
             event.stopPropagation();
             const b=event.target.closest("button");
@@ -250,6 +309,14 @@ function session(notify){
             b.disabled=true;
             serial(async()=>{
                 if(b.id==="company-sync")await sync();
+                if(b.id==="company-backup-check"){
+                    rememberCopy(await post("backup-check"));
+                    show();
+                }
+                if(b.id==="company-backup-download"){
+                    const bytes=await post("backup-file",{space,rev},true);
+                    download(bytes,"tcs-r"+rev,"application/octet-stream","tcs");
+                }
                 if(b.id==="company-reload" && confirm("未保存の入力を閉じ、保存内容を再確認しますか？ 未送信分があるときは端末の内容を先に開きます。"))location.reload();
                 if(b.id==="company-hold" && pending && confirm("未送信の内容はこの端末に別保管します。共有版へ自動で統合しません。続けますか？")){
                     await swap(null,true);location.reload();
@@ -263,7 +330,10 @@ function session(notify){
                     const row=await storage("readonly",(table,read)=>read(table.get(id),x=>x));
                     exportCopy(await decode(row));
                 }
-            }).catch(e=>alert(e.message)).finally(()=>{b.disabled=false;});
+            }).catch(e=>{
+                if(b.id.startsWith("company-backup-"))refreshCopy();
+                alert(e.message);
+            }).finally(()=>{b.disabled=false;});
         };
     }
     return {settings,bind,transaction,label,get pending(){return !!pending;},get changed(){return true;},

@@ -116,13 +116,13 @@ async function unpack(bytes,pass){
         return payload;
     }catch{throw Error(invalid);}
 }
-async function checkImages(data){
-    const seen=new Set();
-    const seals=data.documents.flatMap(row=>row.id===invoices.id?
+function seals(data){
+    const values=data.documents.flatMap(row=>row.id===invoices.id?
         row.events.map(event=>event.doc?.header.seal):[row.seal || row.inputs?.seal || row.input?.header.seal]);
-    for(const seal of seals){
-        if(!seal || seen.has(seal))continue;
-        seen.add(seal);
+    return new Set(values.filter(Boolean));
+}
+async function checkImages(data){
+    for(const seal of seals(data)){
         try{
             const img=new Image();
             img.src=seal;
@@ -261,4 +261,4 @@ function equivalent(a,b){
 function summary(data){
     return groups(data).map(({label,items})=>[label,items.size]);
 }
-module.exports={protect,inspectRestore,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,costDiff,equivalent,summary};
+module.exports={protect,inspectRestore,validate,pack,unpack,seals,checkImages,sameBytes,password,limit,diff,costDiff,equivalent,summary};

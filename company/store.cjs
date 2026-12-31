@@ -3,6 +3,7 @@
 const {DatabaseSync}=require("node:sqlite");
 const {randomBytes,randomUUID,scryptSync,timingSafeEqual,createHash}=require("node:crypto");
 const backup=require("../_src/dist/backup.js");
+const {checkSeals}=require("./seal-check.cjs");
 const {canonical}=require("../_src/dist/storage-validation.js");
 const {emptyWorkspace}=require("../_src/dist/storage-model.js");
 const days=require("../_src/dist/days.js");
@@ -19,6 +20,8 @@ const same=(a,b)=>canonical(a)===canonical(b);
 const byId=data=>new Map(data.documents.map(r=>[r.id,r]));
 const passwordHash=(password,salt)=>scryptSync(password,salt,32,{N:131072,r:8,p:1,maxmem:192*1024*1024});
 const uuid=s=>typeof s==="string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s);
+const requestDigest=(space,base,id,mode,data)=>
+    createHash("sha256").update(JSON.stringify([space,base,id,mode,data])).digest("hex");
 
 // A client cannot submit a journal assembled from independent device histories.
 // Replay exactly one action using the current shared sources and the same engines.
@@ -57,6 +60,7 @@ function invoiceChange(before,after){
 }
 function verifyTransition(current,next,mode,revision){
     backup.validate(next);
+    checkSeals(next);
     backup.protect(current.documents,next.documents);
     if(mode==="seed"){
         guard(revision===0 && !current.documents.length && same(current.workspace,emptyWorkspace()));
@@ -110,15 +114,28 @@ function openStore(path,password){
     function info(){
         return db.prepare("SELECT space,rev,last FROM head WHERE singleton=1").get();
     }
-    function snapshot(){
+    // Read one committed revision, including document-only updates. No login or
+    // pending-edit secrets belong in the recoverable business snapshot.
+    function capture(){
         const {space,rev,last,payload}=read();
+        guard(uuid(space) && Number.isSafeInteger(rev) && rev>=0 && (rev===0?last===null:uuid(last)));
+        return {space,rev,last,data:backup.validate(JSON.parse(payload))};
+    }
+    function snapshot(){
         const key=db.prepare("SELECT queue_key FROM head WHERE singleton=1").get().queue_key;
-        return {space,rev,last,key,data:backup.validate(JSON.parse(payload))};
+        return {...capture(),key};
+    }
+    // A filename alone doesn't prove ancestry. Receipts already bind the
+    // operation ID and exact payload to this space and its preceding revision.
+    function matchesReceipt({space,rev,last},data){
+        const row=db.prepare("SELECT digest,revision FROM receipts WHERE id=?").get(last);
+        return row?.revision===rev && info().space===space &&
+            ["edit","invoice","estimate","seed"].some(mode=>requestDigest(space,rev-1,last,mode,data)===row.digest);
     }
     function commit(request){
         const {space,base,id,mode,data}=request;
         guard(uuid(space) && uuid(id) && Number.isSafeInteger(base) && base>=0);
-        const digest=createHash("sha256").update(JSON.stringify([space,base,id,mode,data])).digest("hex");
+        const digest=requestDigest(space,base,id,mode,data);
         db.exec("BEGIN IMMEDIATE");
         try{
             const row=read();
@@ -142,6 +159,6 @@ function openStore(path,password){
             return {space,id,rev:base+1,head:base+1};
         }catch(e){db.exec("ROLLBACK");throw e;}
     }
-    return {snapshot,info,authenticate,commit,close:()=>db.close()};
+    return {snapshot,info,authenticate,commit,capture,matchesReceipt,close:()=>db.close()};
 }
 module.exports={openStore};

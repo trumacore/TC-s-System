@@ -25,10 +25,10 @@ const invoice=(state,number="INV1",price="100",s=D.snapshot(),filter=null,reason
     const {ledger,record}=I.issue(s,old,input,I.compose(s,input),now,null,reason);
     return cmd(state,"invoice",{workspace,documents:[...documents.filter(r=>r.id!==I.id&&r.id!==D.id),ledger,...record?[record]:[]]});
 };
-async function service(t){
+async function service(t,archive){
     const {start}=await import("../company/server.mjs");
     let time=0;
-    const server=await start({file:":memory:",password,clock:()=>time});
+    const server=await start({file:":memory:",password,clock:()=>time,archive});
     t.after(()=>server.close());
     const url=server.url;
     async function post(path,body={},cookie="",origin=url){
@@ -49,7 +49,7 @@ test("login gate, separate owner sessions, origin check, logout and expiry",asyn
     const gate=await fetch(url);
     assert.match(await gate.text(),/自社ログイン/);
     assert.equal(gate.headers.get("cache-control"),"no-store");
-    for(const route of ["state","check","commit"])assert.equal((await post(route)).status,401);
+    for(const route of ["state","check","commit","backup-check","backup-file"])assert.equal((await post(route)).status,401);
     assert.equal((await post("login",{password:"incorrect"})).status,401);
     const a=await login(),b=await login();
     assert.notEqual(a,b);
@@ -166,7 +166,7 @@ test("empty-only onboarding accepts a validated snapshot once, never a second br
 test("public entry point stays independent and the private bundle contains no owner credentials",async t=>{
     const {url,login}=await service(t);
     const local=readFileSync(join(__dirname,"../index.html"),"utf8");
-    assert.doesNotMatch(local,/data-company="test"|tcs-company-pending|X-TCS/);
+    assert.doesNotMatch(local,/data-company="test"|tcs-company-pending|X-TCS|company-backup-|TCS_BACKUP_PASSWORD/);
     const response=await fetch(url,{headers:{cookie:await login()}});
     const html=await response.text();
     assert.match(html,/data-company="test"/);
@@ -174,4 +174,55 @@ test("public entry point stays independent and the private bundle contains no ow
     assert.ok(!html.includes(password));
     assert.match(response.headers.get("content-security-policy"),/frame-ancestors 'none'/);
     assert.equal((await fetch(url+"/company.sqlite")).status,404);
+});
+test("only the owner can fetch the current verified copy, and a cancellation survives recovery in a fresh space",async t=>{
+    const directory=mkdtempSync(join(tmpdir(),"tcs-invoice-copy-"));
+    const pass="test-only-separate-recovery";
+    const {post,login,url}=await service(t,{directory,password:pass});
+    t.after(()=>rmSync(directory,{recursive:true,force:true}));
+    const cookie=await login();
+    const json=async(path,body={})=>{
+        const reply=await post(path,body,cookie);
+        assert.equal(reply.status,200);
+        const text=await reply.text();
+        assert.ok(!text.includes(pass) && !text.includes(directory));
+        return JSON.parse(text);
+    };
+    const wait=async rev=>{
+        for(let i=0;i<250;i++){
+            const {backup}=await json("check");
+            if(backup.phase==="ready" && backup.verified.rev===rev)return;
+            await new Promise(r=>setTimeout(r,30));
+        }
+        assert.fail("自動控えの照合待ち");
+    };
+    const start=await json("state"),request=invoice(start);
+    assert.equal((await post("commit",{...request,base:5},cookie)).status,409);
+    assert.deepEqual(require("node:fs").readdirSync(directory),[]);
+    await json("commit",request);
+    await wait(1);
+    const current=await json("state"),ref={space:current.space,rev:1};
+    const action=I.cancel(D.snapshot(),current.data.documents[0],"INV1","訂正",now);
+    await json("commit",cmd(current,"invoice",{...current.data,documents:[action.ledger]}));
+    await wait(2);
+    assert.equal((await post("backup-file",ref,cookie)).status,412);
+    ref.rev=2;
+    assert.equal((await post("backup-file",ref,cookie,"https://unrelated.invalid")).status,403);
+    const response=await post("backup-file",ref,cookie);
+    assert.equal(response.headers.get("cache-control"),"no-store");
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    const names=require("node:fs").readdirSync(directory).sort();
+    assert.equal(names.length,2);
+    assert.equal((await fetch(url+"/"+names[1],{headers:{cookie}})).status,404);
+    assert.ok(B.sameBytes(bytes,readFileSync(join(directory,names[1]))));
+    const first=await B.unpack(readFileSync(join(directory,names[0])),pass);
+    const payload=await B.unpack(bytes,pass);
+    const fresh=store(t);
+    fresh.commit(cmd(fresh.capture(),"seed",payload.data));
+    assert.deepEqual(fresh.capture().data,(await json("state")).data);
+    assert.deepEqual(I.history(fresh.capture().data.documents[0])[0].voided,
+        {type:"void",at:now,number:"INV1",reason:"訂正"});
+    assert.throws(()=>B.protect(payload.data.documents,first.data.documents));
+    await json("logout");
+    assert.equal((await post("backup-file",ref,cookie)).status,401);
 });

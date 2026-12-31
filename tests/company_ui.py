@@ -10,16 +10,28 @@ from playwright.sync_api import expect
 from quantity_ui import BrowserCase
 
 
-class CompanySync(BrowserCase):
+class CompanyCase(BrowserCase):
+    automatic = False
     for method in ("inv", "fill_header", "manual", "issue_invoice", "file"):
         locals()[method] = getattr(invoices_ui.NativeInvoice, method)
     del method
 
     def setUp(self):
+        self.password = secrets.token_urlsafe(24)
+        self.recovery = secrets.token_urlsafe(24)
+        self.serve(self.automatic)
+        self.errors, self.dialogs, self.accept = [], [], True
+        self.page = self.device(320)
+
+    def serve(self, automatic):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.password = secrets.token_urlsafe(24)
-        env = dict(os.environ, TCS_LAB_HOME=folder.name, TCS_PORT="0", TCS_OWNER_PASSWORD=self.password)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("TCS_")}
+        env.update(TCS_LAB_HOME=folder.name, TCS_PORT="0", TCS_OWNER_PASSWORD=self.password)
+        if automatic:
+            self.copies = Path(folder.name) / "copies"
+            self.copies.mkdir(mode=0o700)
+            env.update(TCS_BACKUP_DIR=str(self.copies), TCS_BACKUP_PASSWORD=self.recovery)
         process = subprocess.Popen(["node", "company/server.mjs"], cwd=Path(__file__).resolve().parents[1],
                                    stdout=subprocess.PIPE, text=True, env=env)
         self.addCleanup(process.stdout.close)
@@ -27,8 +39,6 @@ class CompanySync(BrowserCase):
         self.addCleanup(process.terminate)
         self.url = process.stdout.readline().strip()
         self.assertTrue(self.url.startswith("http://127.0.0.1:"))
-        self.errors, self.dialogs, self.accept = [], [], True
-        self.page = self.device(320)
 
     def device(self, width):
         ctx = self.browser.new_context(viewport={"width": width, "height": 800},
@@ -56,12 +66,16 @@ class CompanySync(BrowserCase):
         p.tap("#project-form button[type=submit]")
         expect(p.locator(".project-name")).to_have_text(name, timeout=10000)
 
+
+class CompanySync(CompanyCase):
     def test_owner_login_and_logout_isolated_from_public_storage(self):
         p = self.page
         self.assertTrue(p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
         self.assertEqual(p.evaluate("document.cookie"), "")
         p.tap("#settings")
         expect(p.locator("#company-panel")).to_be_visible()
+        expect(p.locator("#company-backup-state")).to_contain_text("未設定")
+        expect(p.locator("#company-backup-download")).to_be_hidden()
         expect(p.locator("[data-backup=restore]")).to_be_visible()
         self.assertTrue(p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
         self.assertEqual(p.evaluate("indexedDB.databases().then(rows=>rows.map(x=>x.name))"), ["tcs-company-pending"])
@@ -215,3 +229,77 @@ class CompanySync(BrowserCase):
         p.tap("[data-action=invoice-list]")
         expect(p.locator("[data-inv=original]")).to_have_count(1)
         expect(p.locator("[data-inv=original]")).to_contain_text("INV-UNCERTAIN")
+
+
+class CompanyBackups(CompanyCase):
+    automatic = True
+
+    def test_verified_copy_recovers_invoice_on_a_new_tablet(self):
+        phone = self.page
+        self.manual(number="ARCHIVE-1")
+        self.issue_invoice()
+        original = self.file()
+        self.inv("close")
+        phone.tap("#settings")
+        expect(phone.locator("#company-backup-state")).to_contain_text("照合済み　第1版", timeout=15000)
+        self.assertTrue(phone.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+        self.assertNotIn(self.recovery, phone.content())
+        with phone.expect_download() as capture:
+            phone.tap("#company-backup-download")
+        data = capture.value.path().read_bytes()
+        self.assertTrue(capture.value.suggested_filename.endswith(".tcs"))
+        self.assertTrue(data.startswith(b"TCSB0001"))
+        self.assertEqual(data, next(self.copies.glob("*.tcs")).read_bytes())
+        self.serve(False)
+        tab = self.page = self.device(820)
+        tab.tap("#settings")
+        tab.tap("[data-backup=restore]")
+        tab.set_input_files("#safe-file", {"name": "test.tcs", "mimeType": "application/octet-stream",
+                                          "buffer": data})
+        tab.fill("#safe-password", self.recovery)
+        tab.tap("[data-safe=prepare]")
+        expect(tab.locator("#safe-dialog")).to_contain_text("請求原本・取消履歴")
+        tab.tap("[data-safe=apply]")
+        expect(tab.locator("#safe-dialog")).to_have_count(0)
+        expect(tab.locator("#status")).to_contain_text("第1版")
+        tab.reload()
+        expect(tab.locator("#status")).to_contain_text("第1版")
+        tab.tap("#nav [data-view=output]")
+        tab.tap("[data-action=invoice-list]")
+        expect(tab.locator("[data-inv=original]")).to_have_count(1)
+        self.inv("original")
+        self.assertEqual(original, self.file())
+
+    def test_offline_data_is_not_claimed_as_backed_up(self):
+        p = self.page
+        p.context.set_offline(True)
+        self.create(p, "未送信のテスト")
+        p.tap("#settings")
+        expect(p.locator("#company-backup-state")).to_contain_text("未送信分は含まれません")
+        expect(p.locator("#company-backup-download")).to_be_hidden()
+        self.assertEqual(list(self.copies.iterdir()), [])
+        p.context.set_offline(False)
+        p.tap("#company-sync")
+        expect(p.locator("#company-state")).to_contain_text("第1版")
+        expect(p.locator("#company-backup-state")).to_contain_text("照合済み　第1版", timeout=15000)
+        expect(p.locator("#company-backup-download")).to_be_visible()
+        self.assertEqual(len(list(self.copies.glob("*.tcs"))), 1)
+
+    def test_missing_backup_destination_does_not_turn_an_issue_into_a_failure(self):
+        p = self.page
+        self.manual(number="ARCHIVE-2")
+        moved = self.copies.rename(self.copies.with_name("removed"))
+        self.issue_invoice()
+        self.inv("close")
+        p.tap("#settings")
+        expect(p.locator("#company-backup-state")).to_contain_text("保存先を確認", timeout=10000)
+        expect(p.locator("#company-backup-download")).to_be_hidden()
+        expect(p.locator("#company-state")).to_contain_text("共有版 第1版")
+        moved.rename(self.copies)
+        p.tap("#company-backup-check")
+        expect(p.locator("#company-backup-state")).to_contain_text("照合済み　第1版", timeout=15000)
+        p.reload()
+        expect(p.locator("#status")).to_contain_text("第1版")
+        p.tap("#nav [data-view=output]")
+        p.tap("[data-action=invoice-list]")
+        expect(p.locator("[data-inv=original]")).to_have_count(1)

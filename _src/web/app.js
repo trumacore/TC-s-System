@@ -283,7 +283,7 @@ function render() {
     }
     else if (view === 'settings') {
         main.innerHTML=settingsScreen(r);
-        if(company)session.bind(copy=>fullBackup.open({restore:false,session:{capture:async()=>copy},workspace:copy.workspace,escape,download}));
+        if(company)session.bind(copy=>fullBackup.open({restore:false,session:{capture:async()=>copy},workspace:copy.workspace,escape,download}),download);
         else if(!trial)storageHint($('storage-size'));
     }
     else if (view === 'history' && r) {
