@@ -140,3 +140,100 @@ test("v4 registration stays separate from issuer text and changes are visible be
     assert.equal(estimate.prepareDefaults(updated,{...values,reg:""}).version,1);
     assert.throws(()=>estimate.validateDefaults({...updated,version:1}));
 });
+
+function issued(id="a",number="Q1",price="100",patch={}){
+    const inputs={...estimate.blank(number,"2026-12-27"),projectName:"試験現場",recipient:"架空 御中",
+        lines:[{...estimate.newLine(),name:"補修",unit:"m",unitPrice:price}],...patch};
+    return estimate.prepare(id,null,inputs,true,date);
+}
+test("a valid older file cannot remove an issued estimate or return it to a draft",async()=>{
+    const current=issued();
+    const draft=estimate.prepare("a",null,current.inputs,false,date);
+    for(const documents of [[],[draft]]){
+        const file=await backup.pack({workspace:emptyWorkspace(),documents},pass);
+        const incoming=(await backup.unpack(file,pass)).data.documents;
+        assert.throws(()=>backup.protect([current],incoming),/発行済みの見積/);
+        const report=backup.inspectRestore([current],incoming);
+        assert.equal(report.blocked,true);
+        assert.equal(report.delta,"-110");
+        const change=report.changes[0];
+        assert.equal(change.reason,documents.length?"下書きに戻る":"原本の欠落");
+        assert.equal(change.to?.gross??null,null);
+    }
+});
+test("restoring an altered original is blocked even at the same amount",()=>{
+    const a=issued();
+    for(const [patch,field] of [
+        [{recipient:"別の宛先"},"宛先"],[{date:"2026-12-26"},"日付"],[{projectName:"別現場"},"工事名"],
+        [{lines:[{...a.inputs.lines[0],name:"別作業"}]},"明細"],[{notes:"別の備考"},"備考"],
+        [{taxRounding:"ceil"},"税の端数処理"]
+    ]){
+        const b=issued("a","Q1","100",patch);
+        assert.throws(()=>backup.protect([a],[b]),/発行済みの見積/);
+        const report=backup.inspectRestore([a],[b]);
+        assert.equal(report.delta,"0");
+        assert.ok(report.changes[0].fields.includes(field));
+    }
+    for(const row of [{...a,revision:2},{...a,modifiedAt:"2026-12-30T00:00:00.000Z"}]){
+        estimate.validate(row);
+        assert.throws(()=>backup.protect([a],[row]),/発行済みの見積/);
+    }
+});
+test("removing a seal from an issued estimate is blocked without exposing image data",()=>{
+    const seal="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8AARAxgEswAACvmA/0Sp46gAAAAAElFTkSuQmCC";
+    const a=issued("a","Q1","100",{issuer:"架空工業",seal});
+    const b=issued("a","Q1","100",{issuer:"架空工業"});
+    assert.throws(()=>backup.protect([a],[b]),/発行済みの見積/);
+    const report=backup.inspectRestore([a],[b]);
+    assert.deepEqual(report.changes[0].fields,["印影"]);
+    assert.equal(JSON.stringify(report).includes(seal),false);
+});
+test("same number with another ID, renumbering and swapping originals never bypass protection",()=>{
+    const a=issued(),b=issued("b","Q2");
+    for(const rows of [[issued("c")],[issued("a","Q3")],[issued("a","Q2"),issued("b","Q1")]]){
+        const before=rows.length===1?[a]:[a,b];
+        assert.throws(()=>backup.protect(before,rows),/発行済みの見積/);
+        const report=backup.inspectRestore(before,rows);
+        assert.equal(report.delta,"0");
+        assert.equal(report.changes.length,rows.length);
+        assert.equal(report.blocked,true);
+    }
+});
+test("zero total delta still exposes both original prices and each signed change",()=>{
+    const before=[issued(),issued("b","Q2","200")],after=[issued("b","Q2","100"),issued("a","Q1","200")];
+    assert.throws(()=>backup.protect(before,after),/発行済みの見積/);
+    const {from,to,delta,changes}=backup.inspectRestore(before,after);
+    assert.deepEqual([from,to,delta],["330","330","0"]);
+    assert.deepEqual(changes.map(c=>[c.from.number,c.from.gross,c.to.gross,c.delta]),
+        [["Q1","110","220","110"],["Q2","220","110","-110"]]);
+});
+test("new independent estimates for identical work, empty restore and draft edits stay allowed",()=>{
+    const a=issued(), b=issued("b","Q2"),zero=issued("z","FREE","0");
+    const draft=estimate.prepare("c",null,a.inputs,false,date);
+    const before=[a,draft],after=[zero,estimate.prepare("c",draft,b.inputs,false,date),b,structuredClone(a)];
+    const prior=structuredClone([before,after]);
+    backup.protect([],after);
+    backup.protect(before,after);
+    backup.protect([draft],[]);
+    backup.protect([draft],[estimate.prepare("c",draft,a.inputs,true,date)]);
+    const report=backup.inspectRestore(before,after);
+    assert.equal(report.blocked,false);
+    assert.deepEqual(report.changes.map(c=>[c.from,c.to.number,c.to.gross]),[[null,"FREE","0"],[null,"Q2","110"]]);
+    assert.equal(report.delta,"110");
+    assert.deepEqual(backup.inspectRestore(after,[...after].reverse()).changes,[]);
+    assert.deepEqual([before,after],prior);
+});
+test("large original totals and one-yen differences remain exact across independent records",()=>{
+    const large=issued("large","L","8000000000000000",{priceBasis:"inclusive"});
+    const before=[large,issued("large2","L2","8000000000000000",{priceBasis:"inclusive"})];
+    const after=[...before,issued("yen","Q3","1")];
+    const report=backup.inspectRestore(before,after);
+    assert.deepEqual([report.from,report.to,report.delta],["16000000000000000","16000000000000001","1"]);
+});
+test("the recovery entry point refuses an altered estimate without opening any storage",async()=>{
+    const session=require("../_src/dist/recovery.js").session();
+    const current={workspace:emptyWorkspace(),documents:[issued()]};
+    const file={workspace:emptyWorkspace(),documents:[issued("a","Q1","200")]};
+    await assert.rejects(session.restore(current,file),/発行済みの見積/);
+    assert.equal(current.documents[0].original.summary.gross,110);
+});

@@ -176,6 +176,52 @@ function diff(before,after){
         return {label,before:previous.size,after:items.size,added,changed,removed};
     });
 }
+// Both inputs are validated document snapshots. Match by persistent identity,
+// never by customer, work description or price. A reused number explains a
+// conflict but does not establish that the original has survived.
+const estimateFields={
+    number:"見積番号",recipient:"宛先",date:"日付",projectName:"工事名",lines:"明細",
+    issuer:"自社情報",validity:"有効期限",notes:"備考",seal:"印影",priceBasis:"税込・税抜",
+    taxRounding:"税の端数処理",lineRounding:"明細の端数処理",sourceRevision:"転記元の版"
+};
+function inspectRestore(before,after){
+    invoices.protect(before,after);
+    const issued=r=>r.kind===estimate.kind && r.status==="issued";
+    const originals=before.filter(issued),incoming=after.filter(issued);
+    const ids=new Set(originals.map(r=>r.id));
+    const byId=new Map(after.filter(r=>r.kind===estimate.kind).map(r=>[r.id,r]));
+    const byNumber=new Map(incoming.filter(r=>!ids.has(r.id)).map(r=>[r.issuedKey,r]));
+    const matched=new Set(),changes=[];
+    const amount=r=>BigInt(r?.original?.summary.gross??0);
+    const sum=rows=>rows.reduce((total,r)=>total+amount(r),0n);
+    function describe(row){
+        if(!row)return null;
+        const {number,recipient,date,projectName}=row.inputs;
+        return {number,recipient,date,projectName,gross:issued(row)?String(amount(row)):null};
+    }
+    function record(a,b,reason,fields=[]){
+        changes.push({from:describe(a),to:describe(b),reason,fields,delta:String(amount(b)-amount(a))});
+    }
+    for(const a of originals){
+        const b=byId.get(a.id) || byNumber.get(a.issuedKey);
+        if(!b){record(a,null,"原本の欠落");continue;}
+        if(!issued(b)){record(a,b,"下書きに戻る");continue;}
+        matched.add(b.id);
+        if(canonical(a)===canonical(b))continue;
+        const fields=Object.keys(estimateFields).filter(k=>canonical(a.inputs[k])!==canonical(b.inputs[k]))
+            .map(k=>estimateFields[k]);
+        if(a.id!==b.id)record(a,b,"同じ番号の別の見積",fields);
+        else record(a,b,"原本の変更",fields.length?fields:["版・保存情報"]);
+    }
+    const blocked=changes.length>0;
+    for(const b of incoming)if(!matched.has(b.id))record(null,b,"追加");
+    const from=sum(originals),to=sum(incoming);
+    return {from:String(from),to:String(to),delta:String(to-from),changes,blocked};
+}
+// Called again in recovery.session().restore before committing a fresh copy.
+function protect(before,after){
+    check(!inspectRestore(before,after).blocked,"発行済みの見積が変わるか失われるため、復元できません。");
+}
 // The preview compares validated snapshots only. An absent or unpriced row is
 // not a zero-yen order. Only actual, included expenses contribute to the delta.
 function costDiff(before,after){
@@ -212,4 +258,4 @@ function equivalent(a,b){
 function summary(data){
     return groups(data).map(({label,items})=>[label,items.size]);
 }
-module.exports={protect:invoices.protect,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,costDiff,equivalent,summary};
+module.exports={protect,inspectRestore,validate,pack,unpack,checkImages,sameBytes,password,limit,diff,costDiff,equivalent,summary};

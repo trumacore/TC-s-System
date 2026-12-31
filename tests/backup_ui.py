@@ -256,6 +256,107 @@ class FullBackup(BrowserCase):
         self.assertEqual(self.raw()["meta"], [])
         self.assertEqual(self.raw("tcs-output")["documents"][0]["inputs"]["projectName"], "別画面で変更")
 
+    def blocked_estimate(self, data, reason, difference):
+        self.inspect(data)
+        expect(self.page.locator("#safe-blocked")).to_contain_text("復元できません")
+        expect(self.page.locator("#safe-estimates summary")).to_contain_text("差額 " + difference)
+        item = self.page.locator("#safe-estimates li")
+        expect(item).to_be_visible()
+        expect(item).to_contain_text(reason)
+        expect(item).to_contain_text("A-101")
+        expect(self.page.locator("[data-safe=apply], [data-safe=download], #safe-check")).to_have_count(0)
+        return item
+
+    def test_older_file_cannot_remove_or_unissue_original(self):
+        empty = self.pack()
+        self.output()
+        self.create()
+        self.act("save")
+        draft = self.pack()
+        estimate_ui.Estimates.reopen(self)
+        original = self.issue()
+        prior = self.raw("tcs-output")
+        for data, reason in [(empty, "原本の欠落"), (draft, "下書きに戻る")]:
+            self.blocked_estimate(data, reason, "−¥33,000")
+            self.safe("close")
+            self.assertEqual(self.raw("tcs-output"), prior)
+            self.assertEqual(self.raw()["meta"], [])
+        estimate_ui.Estimates.reopen(self)
+        self.assertEqual(self.preview(), original)
+
+    def test_divergent_original_on_another_device_shows_amounts_and_safe_text(self):
+        self.output()
+        self.create()
+        self.fill(0, quantity="1", unitPrice="200", discount="")
+        self.act("save")
+        draft = self.pack()
+        estimate_ui.Estimates.reopen(self)
+        original = self.issue()
+        prior = self.raw("tcs-output")
+        phone = self.page
+        self.page = self.other_page(tablet=True)
+        self.inspect(draft)
+        self.accept_restore()
+        self.output()
+        self.act("list")
+        self.act("open")
+        recipient = '<img src="test">別の宛先'
+        self.fill(recipient=recipient, date="2026-12-02")
+        self.fill(0, unitPrice="100")
+        self.issue()
+        altered = self.pack()
+        self.page = phone
+        self.page.set_viewport_size({"width": 320, "height": 720})
+        item = self.blocked_estimate(altered, "原本の変更", "−¥110")
+        expect(self.page.locator("#safe-estimates summary")).to_contain_text("端末 ¥220 → ファイル ¥110")
+        for text in ("見本工業 御中", recipient, "明細", "2026-12-01", "2026-12-02", "税込 ¥220", "税込 ¥110"):
+            expect(item).to_contain_text(text)
+        expect(self.page.locator("#safe-estimates img")).to_have_count(0)
+        self.safe("close")
+        self.assertEqual(self.raw("tcs-output"), prior)
+        self.assertEqual(self.raw()["meta"], [])
+        estimate_ui.Estimates.reopen(self)
+        self.assertEqual(self.preview(), original)
+
+    def test_new_number_for_identical_work_survives_verified_restore(self):
+        self.output()
+        self.create()
+        self.issue()
+        first = self.pack()
+        estimate_ui.Estimates.reopen(self)
+        self.act("copy")
+        self.fill(number="A-102", date="2026-12-01")
+        self.issue()
+        both = self.pack()
+        originals = self.raw("tcs-output")["documents"]
+        self.page = self.other_page(tablet=True)
+        self.inspect(first)
+        self.accept_restore()
+        self.protect(both)
+        expect(self.page.locator("#safe-blocked")).to_have_count(0)
+        expect(self.page.locator("#safe-estimates summary")).to_contain_text("差額 ＋¥33,000")
+        self.accept_restore()
+        self.assertEqual(self.raw()["documents"], originals)
+
+    def test_issuing_in_other_tab_after_control_copy_blocks_restore(self):
+        empty = self.pack()
+        self.output()
+        self.create()
+        self.act("save")
+        self.protect(empty)
+        original_tab = self.page
+        self.page = self.other_page()
+        self.output()
+        self.act("list")
+        self.act("open")
+        self.issue()
+        issued = self.raw("tcs-output")
+        self.page = original_tab
+        self.safe("apply")
+        expect(self.page.locator("#safe-dialog")).to_contain_text("データが変わりました")
+        self.assertEqual(self.raw()["meta"], [])
+        self.assertEqual(self.raw("tcs-output"), issued)
+
     def test_unreadable_file_or_control_copy_never_enables_replacement(self):
         empty = self.pack()
         self.output(fixture())

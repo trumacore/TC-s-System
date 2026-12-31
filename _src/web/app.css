@@ -177,8 +177,12 @@ html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-beha
 .safe-list details[open] summary::before{content:"−"}
 .safe-list small{width:100%;color:var(--warn)}
 .safe-list ul{margin:4px 0 12px;padding-left:22px}
-#safe-costs small{font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
-#safe-costs li{margin:10px 0;line-height:1.5;font-size:14px}
+#safe-blocked{padding:12px;border:1px solid var(--warn);border-radius:4px;color:var(--warn)}
+#safe-blocked p{margin-top:6px;color:var(--ink);font-size:14px}
+#safe-costs small,#safe-estimates small{font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+#safe-costs li,#safe-estimates li{margin:10px 0;line-height:1.5;font-size:14px}
+#safe-estimates li>div{margin:5px 0;white-space:pre-wrap}
+#safe-estimates li+li{border-top:1px solid var(--line);padding-top:10px}
 
 /* The fifth navigation action opens a modal without leaving the current form. */
 #nav button{min-width:0;padding-inline:1px;font-size:clamp(10px,2.9vw,12px)}

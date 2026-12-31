@@ -21,8 +21,8 @@ BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
 
 NODE["estimate.test.cjs"] = 16
 BROWSER["estimate_ui"] = 22
-NODE["backup.test.cjs"] = 9
-BROWSER["backup_ui"] = 13
+NODE["backup.test.cjs"] = 17
+BROWSER["backup_ui"] = 17
 NODE["billing.test.cjs"] = 117
 BROWSER["closing_ui"] = 16
 BROWSER["worklog_ui"] = 5
