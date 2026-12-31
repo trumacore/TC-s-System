@@ -51,7 +51,9 @@ function validate(data){
     return data;
 }
 // Use the oldest payload version supporting every stored record.
-const versionOf=data=>data.documents.some(r=>r.id===days.id && r.version===3)
+const versionOf=data=>data.documents.some(r=>(r.id===estimate.defaultsId && r.version===4) ||
+    ((r.id===invoices.id || r.kind===drafts.kind) && r.version===3))
+    ?8:data.documents.some(r=>r.id===days.id && r.version===3)
     ?7:data.documents.some(r=>(r.kind===drafts.kind || r.id===invoices.id) && r.version===2)
     ?6:data.documents.some(r=>r.kind===drafts.kind)
     ?5:data.documents.some(r=>r.id===estimate.defaultsId && r.version===3)
@@ -143,7 +145,7 @@ function groups(data){
         project("現場",w.projects),project("削除済み現場",w.deletedProjects||[]),
         group("現場マスター",w.masters,r=>r.id,r=>r.name),
         doc("draft","見積下書き"),doc("issued","発行原本"),
-        group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity,reg:issuer.reg||""}]:[],
+        group("自社情報",issuer && (issuer.issuer || issuer.validity)?[{issuer:issuer.issuer,validity:issuer.validity,reg:issuer.reg||"",bank:issuer.bank||""}]:[],
             ()=>"self",()=>"自社情報"),
         group("登録印影",issuer?.seal?[issuer.seal]:[],()=>"seal",()=>"印影"),
         group("取引先（非表示含む）",entries,r=>r.id,r=>r.formal),

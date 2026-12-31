@@ -481,3 +481,174 @@ test("v7 encrypted round trip preserves old originals, new types and locks witho
         assert.throws(()=>compose(linked(),{book,record}));
     }
 });
+
+const editLine=(doc,index,patch)=>{
+    const {id,date,name,qty,unit,price}=doc.lines[index];
+    return {ids:[id],row:patch===null?null:{date,name,qty,unit,price,...patch}};
+};
+const adjusted=(changes,number="DEC-A",extra=[])=>({...linked({number},extra),adjustments:changes});
+test("new issues need a transfer destination, old bankless originals and incomplete drafts still open",()=>{
+    const v=form({bank:""}),s=blank(),preview=compose(v),ledger=invoices.validate(undefined,s);
+    assert.throws(()=>invoices.issue(s,ledger,v,preview,at),/振込先/);
+    assert.throws(()=>issue(s,form({bank:" \n "})),/振込先/);
+    const old=issue(s,form()).ledger;
+    old.events[0].doc.header.bank="";
+    invoices.validate(old,s);
+    assert.doesNotMatch(render(invoices.history(old)[0].doc),/振込先/);
+    assert.equal(drafts.prepare(null,"empty",v,s).input.header.bank,"");
+});
+test("company bank is invoice-only, multiline, reversible and visible as a change in encrypted backup",async()=>{
+    const bank="見本銀行　試験支店\n普通 1234567　試験名義";
+    const first=estimate.prepareDefaults(null,{issuer:"見本施工店",reg:"T1111111111111",validity:"20日"});
+    const row=estimate.prepareDefaults(first,{...first,bank});
+    assert.equal(row.version,4);
+    assert.equal(row.bank,bank);
+    assert.equal(estimate.prepareDefaults(row,{...row,reg:""}).bank,bank);
+    assert.equal(estimate.prepareDefaults(row,{...row,bank:""}).version,3);
+    assert.throws(()=>estimate.prepareDefaults(first,{...first,bank:" ".repeat(3)}));
+    assert.throws(()=>estimate.prepareDefaults(first,{...first,bank:"0".repeat(501)}));
+    assert.throws(()=>estimate.validateDefaults({...row,version:3}));
+    const quote=estimate.withDefaults(estimateRow().inputs,row);
+    assert.equal(Object.hasOwn(quote,"bank"),false);
+    for(const format of ["csv","html"])assert.doesNotMatch(estimate.render(estimate.calculate(quote),format),/見本銀行|試験名義/);
+    const data={workspace:emptyWorkspace(),documents:[row]};
+    const changes=backup.diff({...data,documents:[first]},data).find(g=>g.label==="自社情報");
+    assert.equal(changes.changed.length,1);
+    assert.doesNotMatch(JSON.stringify(changes),/見本銀行/);
+    const pass="native-test-company-bank";
+    const restored=await backup.unpack(await backup.pack(data,pass),pass);
+    assert.equal(restored.version,8);
+    assert.deepEqual(restored.data,data);
+});
+test("adjusted worklog price and omitted toll print only the final rows and preserve day evidence",async()=>{
+    const s=ready(),old=structuredClone(s),base=compose(linked(),s);
+    const v=adjusted([editLine(base,0,{name:"別途作業",qty:"0.5",unit:"人",price:"20000"}),editLine(base,2,null)]);
+    const result=issue(s,v);
+    const {doc,snapshot,ledger}=result;
+    assert.equal(doc.version,3);
+    assert.deepEqual([doc.subtotal,doc.tax,doc.total],["28000","2800","30800"]);
+    assert.deepEqual(doc.originalLines,base.lines);
+    assert.deepEqual(s,old);
+    assert.deepEqual(snapshot.record.entries,s.record.entries);
+    assert.deepEqual(snapshot.record.billed.map(r=>r.id),["fri","sat"]);
+    assert.match(render(doc),/別途作業/);
+    assert.doesNotMatch(render(doc),/ETC|PRIVATE|sourceId|adjustments|originalLines/);
+    assert.throws(()=>compose(linked(),snapshot));
+    const data=workspace(result),pass="changed-worklog-invoice";
+    const restored=await backup.unpack(await backup.pack(data,pass),pass);
+    assert.equal(restored.version,8);
+    assert.deepEqual(restored.data,data);
+    assert.equal(render(invoices.history(ledger)[0].doc),render(doc));
+    const cancelled=invoices.cancel(snapshot,ledger,"DEC-A","訂正",at);
+    assert.deepEqual(cancelled.record.billed,[]);
+    assert.equal(compose(linked(),{...snapshot,record:cancelled.record}).total,base.total);
+});
+test("removing a whole day leaves it available and changing it later does not break earlier bills",()=>{
+    const s=ready(),base=compose(linked(),s);
+    const {snapshot,ledger}=issue(s,adjusted([editLine(base,0,null)]));
+    assert.deepEqual(snapshot.record.billed.map(r=>r.id),["sat"]);
+    assert.equal(compose(linked(),snapshot).subtotal,"18000");
+    const edited=days.apply(snapshot,{editId:"fri",days:[day("fri",19,{revision:2,unitRateYen:"25000"})]});
+    invoices.validate(ledger,edited);
+    const second=issue(days.apply(edited,{noTravel:["fri"]}),linked({number:"DEC-B"}),ledger);
+    assert.equal(second.doc.subtotal,"25000");
+    assert.equal(second.snapshot.record.billed.length,2);
+});
+test("adjusted drafts retain unfinished edits and compare all source revisions before reopening",async()=>{
+    const s=ready(),original=compose(linked(),s);
+    const v=adjusted([editLine(original,0,{price:""}),editLine(original,2,null)]);
+    const d=drafts.prepare(null,"part",v,s);
+    assert.equal(d.version,3);
+    drafts.verify(d,s);
+    assert.throws(()=>compose(v,s));
+    const data={workspace:emptyWorkspace(),documents:[d,s.book,s.record]},pass="adjusted-draft-2026";
+    const loaded=await backup.unpack(await backup.pack(data,pass),pass);
+    assert.equal(loaded.version,8);
+    assert.deepEqual(loaded.data,data);
+    assert.throws(()=>drafts.verify(d,days.apply(s,{editId:"sat",days:[day("sat",20,{revision:3,travel:toll})]})),/作り直/);
+    const plain=drafts.prepare(d,null,linked(),s);
+    assert.equal(plain.version,1);
+    const altered=structuredClone(d);
+    altered.input.adjustments[0].ids=["missing"];
+    assert.throws(()=>drafts.validate(altered));
+});
+
+const changes=require("../_src/dist/invoice-adjustments.js");
+function commute(){
+    const trip={...toll,fuel:"yes",toll:"both",returnYen:"920",km:"100",kmPerL:"10",yenPerL:"170",
+        fuelRound:"floor",route:"往復",origin:"PRIVATE-ORIGIN"};
+    const a=add(blank(),day("first",18,{travel:trip}));
+    return add(a,day("second",20,{travel:toll}));
+}
+test("one trip line can combine fuel and ETC across days without charging labor twice or losing a lock",()=>{
+    const s=commute(),base=compose(linked(),s);
+    assert.equal(base.subtotal,"40380");
+    const group=changes.combine(base.lines);
+    assert.deepEqual(group[0].row,{name:"遠方交通費",qty:"1",unit:"式",date:"2026-12-20",price:"4380"});
+    const v=adjusted(group);
+    const {doc,ledger,snapshot}=issue(s,v);
+    assert.equal(doc.total,base.total);
+    assert.equal(doc.lines.length,3);
+    assert.equal(doc.lines.filter(l=>l.name==="遠方交通費").length,1);
+    assert.doesNotMatch(render(doc),/ETC|ガソリン|PRIVATE|originalLines|first:travel/);
+    assert.deepEqual(snapshot.record.billed.map(l=>l.id),["first","second"]);
+    const labor=base.lines.findIndex(l=>l.id==="second:labor");
+    const onlyGrouped=issue(s,adjusted([...group,editLine(base,labor,null)]));
+    assert.equal(onlyGrouped.doc.subtotal,"22380");
+    assert.deepEqual(onlyGrouped.snapshot.record.billed.map(l=>l.id),["first","second"]);
+    assert.throws(()=>compose(linked(),onlyGrouped.snapshot));
+    assert.equal(invoices.cancel(snapshot,ledger,v.header.number,"訂正",at).record.billed.length,0);
+});
+test("travel sum uses edited values, omits deleted rows and never treats missing or fractional yen as zero",()=>{
+    const s=commute(),base=compose(linked(),s);
+    const fuel=base.lines.findIndex(l=>l.id.endsWith(":fuel"));
+    const back=base.lines.findIndex(l=>l.id.endsWith(":return"));
+    const edits=[editLine(base,fuel,{qty:"0.5",price:"2000"}),editLine(base,back,null)];
+    const combined=changes.combine(base.lines,edits);
+    assert.equal(combined.at(-1).row.price,"2760");
+    assert.equal(compose(adjusted(combined),s).subtotal,"38760");
+    combined.at(-1).row.name="交通費一式";
+    combined.at(-1).row.price="0";
+    assert.equal(compose(adjusted(combined),s).subtotal,"36000");
+    for(const price of ["","0.5","3"]){
+        const invalid=[editLine(base,fuel,{qty:"0.5",price})];
+        assert.throws(()=>changes.combine(base.lines,invalid));
+        assert.throws(()=>compose(adjusted(invalid),s));
+    }
+});
+test("unknown, duplicate, cross-kind, out-of-period or inconsistent adjustments fail closed",()=>{
+    const s=commute(),base=compose(linked(),s);
+    const group=changes.combine(base.lines)[0],first=editLine(base,0,{name:"変更"});
+    for(const bad of [[first,first],[{...group,ids:["missing"]}],[{...group,ids:[...group.ids].reverse()}],
+        [{...group,ids:[first.ids[0],...group.ids]}],[{...group,row:{...group.row,amount:"1"}}],
+        [editLine(base,0,{date:"2026-12-22"})],base.lines.map((l,i)=>editLine(base,i,null))])
+        assert.throws(()=>compose(adjusted(bad),s));
+    assert.throws(()=>compose({...form(),adjustments:[first]},s));
+    const data=workspace(issue(s,adjusted([group])));
+    for(const mutate of [d=>d.adjustments[0].ids.pop(),d=>d.originalLines[1].price="42",
+        d=>d.originalLines[1].name="その他",d=>d.lines[1].price="999",d=>d.adjustments[0].row.price="100",
+        d=>d.header.issuer="",d=>d.header.bank="",d=>d.originalLines[1].sourceRevision++ ]){
+        const bad=structuredClone(data);
+        mutate(bad.documents[0].events[0].doc);
+        assert.throws(()=>backup.validate(bad));
+    }
+    const bad=structuredClone(data);
+    bad.documents[2].billed.pop();
+    assert.throws(()=>backup.validate(bad));
+});
+test("manual and estimate issues after a grouped invoice preserve ledger version and previous history",async()=>{
+    const s=commute(),v=adjusted(changes.combine(compose(linked(),s).lines));
+    const first=issue(s,v);
+    const row=estimateRow({},true),{ref,input,doc}=transfer(row);
+    const next=invoices.issue(first.snapshot,first.ledger,input,doc,at,ref);
+    const last=issue(first.snapshot,form({number:"NEW-3"}),next.ledger);
+    assert.equal(last.ledger.version,3);
+    const data=workspace(last);
+    data.documents.push(row);
+    const pass="synthetic-mixed-history";
+    const restored=await backup.unpack(await backup.pack(data,pass),pass);
+    assert.equal(restored.version,8);
+    assert.deepEqual(restored.data,data);
+    backup.protect(workspace(first).documents,data.documents);
+    assert.throws(()=>backup.protect(data.documents,workspace(first).documents),/請求履歴/);
+});

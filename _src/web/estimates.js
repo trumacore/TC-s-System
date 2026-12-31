@@ -128,7 +128,7 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
         if(defaults===undefined)message("見積の初期値を読み込めません。自社情報と有効期限をご確認ください。",true);
     }
     function defaultsPanel(){
-        if(defaults===undefined || defaults?.seal || defaults?.reg)return "";
+        if(defaults===undefined || defaults?.seal || defaults?.reg || defaults?.bank)return "";
         return `<details class="est-wide est-defaults">
           <summary>この見積から自社情報を登録</summary>
           <p class="note">設定の自社情報と有効期限を更新します。会社印は「設定」から登録できます。${trial?"試用中は再読み込みで消えます。":"このブラウザのみに保存します。"}</p>
@@ -136,7 +136,7 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
         </details>`;
     }
     async function updateDefaults(clear){
-        if(defaults===undefined || defaults?.seal || defaults?.reg)return;
+        if(defaults===undefined || defaults?.seal || defaults?.reg || defaults?.bank)return;
         const values=clear?{issuer:"",validity:""}:{issuer:input.issuer.trim(),validity:input.validity.trim()};
         if(!clear && !values.issuer && !values.validity)
             throw Error("自社情報か有効期限を入力してください。");
