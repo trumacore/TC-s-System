@@ -51,7 +51,8 @@ function validate(data){
     return data;
 }
 // Use the oldest payload version supporting every stored record.
-const versionOf=data=>data.documents.some(r=>(r.id===estimate.defaultsId && r.version===4) ||
+const versionOf=data=>data.documents.some(r=>r.id===invoices.id && r.version===4)
+    ?9:data.documents.some(r=>(r.id===estimate.defaultsId && r.version===4) ||
     ((r.id===invoices.id || r.kind===drafts.kind) && r.version===3))
     ?8:data.documents.some(r=>r.id===days.id && r.version===3)
     ?7:data.documents.some(r=>(r.kind===drafts.kind || r.id===invoices.id) && r.version===2)

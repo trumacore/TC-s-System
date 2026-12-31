@@ -4,6 +4,7 @@ const bridge=require("../dist/estimate-invoice.js");
 const ledger=require("../dist/invoices.js");
 const edits=require("../dist/invoice-adjustments.js");
 const {dailyLines}=require("./invoice-lines.js");
+const {overlapView}=require("./invoice-overlap.js");
 const review=require("../dist/invoice-check.js");
 const {canonical}=require("../dist/storage-validation.js");
 const {recipient}=require("../dist/parties.js");
@@ -31,6 +32,7 @@ function invoices({store,makeId,escape:h,download,notify}){
     const select=(k,label,v,options)=>`<label>${label}<select name="${k}">${options.map(([value,name])=>
         `<option value="${h(value)}"${value===v?" selected":""}>${h(name)}</option>`).join("")}</select></label>`;
     const tick=(k,label,on=false)=>`<label class="wl-check"><input type="checkbox" name="${k}" ${on?"checked":""}>${label}</label>`;
+    const overlap=overlapView({h,money,tick,select});
     const date=(k,label,v)=>`<label>${label}<span class="date-field"><input name="${k}" type="date" value="${h(v)}" maxlength="10"></span></label>`;
     const line=(v={date:"",qty:"1",unit:"",name:"",price:"",category:"normal"})=>
         `<section class="inv-line">${pair(date("date","取引日",v.date),
@@ -183,7 +185,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 <div id="inv-lines">${input.extra.map(line).join("")}</div>
                 ${button("add","＋ 明細を追加")}
                 <section>${area("notes","備考（任意）",a.notes,2000)}</section>
-                <p>下書きはこの端末に保存できます。手入力分は日報と照合されません。重複にご注意ください。</p>`,
+                <p>下書きはこの端末に保存できます。プレビューでこの端末の発行履歴と照合します。日付を変えた請求や別端末の発行分は個別にご確認ください。</p>`,
                 `<div class="inv-status"><span id="inv-save-state" role="status"></span><output id="inv-sum"></output></div>`+
                 pair(button("keep","下書き保存"),button("preview","プレビュー",primary)));
             update();
@@ -307,17 +309,12 @@ function invoices({store,makeId,escape:h,download,notify}){
             const a=preview.header;
             if(rows.some(i=>i.doc.header.number.toUpperCase()===a.number.toUpperCase()))
                 throw Error("この請求番号は使用済みです。別の番号を入力してください。");
-            const lineKey=l=>[l.date,l.qty,l.price].join("/");
-            const charges=new Set(preview.lines.map(lineKey));
-            const repeat=rows.find(({doc,voided})=>!voided && doc.header.to===a.to &&
-                doc.lines.some(l=>charges.has(lineKey(l))));
             paper(preview,"発行前の確認",`<section><small>${h(a.number)} ／ ${preview.lines.length}明細</small>
                 <strong>税込 ${money(preview.total)}</strong>
                 ${ref?`<small>元見積 ${h(ref.inputs.number)} 第${ref.revision}版 ／ 税込 ${money(transfer.summary.gross)}</small>`:""}
                 ${preview.edited || transfer?.adjusted.length?tick("reconcile",preview.edited?
                     "見積から変更した宛先・明細・税設定と金額を照合した":"1式にまとめた明細と元の見積金額を照合した"):""}
-                ${repeat?`<p class="wl-warn">同じ宛先・取引日・数量・単価を含む原本（${h(repeat.doc.header.number)}）があります。</p>
-                ${tick("separate","別の請求であることを確認した")}`:""}
+                ${overlap.preview(preview,rows)}
                 ${preview.version===3?adjustmentNote(preview):""}
                 ${a.bank?"":'<p class="wl-warn">発行には振込先の入力が必要です。</p>'}
                 <small>下にスクロールして明細と振込先をご確認ください。明細をタップすると編集に戻ります。</small>
@@ -331,6 +328,7 @@ function invoices({store,makeId,escape:h,download,notify}){
             if(voided){
                 layout("取消済み",`<section><b>${h(a.number)}　${money(doc.total)}</b>
                     <p>${h(a.to)}</p><p>取消理由　${h(voided.reason)}</p>
+                    ${overlap.recorded(item)}
                     <p>この番号は再利用できません。</p></section>
                     <section><h3>取消時の明細</h3>${doc.lines.map(l=>`<div class="inv-linked">
                     <b>${h(l.name)}</b><small>${l.date}　${l.qty} ${h(l.unit)} × ${money(l.price)}　${money(l.amount)}</small></div>`).join("")}</section>`,
@@ -341,6 +339,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 <b>${h(a.number)}　${money(doc.total)}</b>
                 ${doc.estimate?`<small>元見積 ${h(doc.estimate.inputs.number)} 第${doc.estimate.revision}版${doc.edited?"（転記後に変更あり）":""}</small>`:""}
                 ${doc.version===3?adjustmentNote(doc,false):""}
+                ${overlap.recorded(item)}
                 ${pair(button("save","HTMLを保存"),button("share","ファイルを共有"))}
                 ${button("print","印刷・PDF保存",primary)}
                 <small>印刷画面でPDFを保存できます。開けない場合は保存したHTMLを開いて印刷してください。</small>
@@ -413,7 +412,8 @@ function invoices({store,makeId,escape:h,download,notify}){
                 if(!name("checked").checked || ["separate","reconcile"].some(k=>name(k) && !name(k).checked))
                     throw Error("確認欄にチェックを入れてください。");
                 if(!confirm(humanConfirm(preview)))return;
-                install(await store.issue(state,input,preview,draft,ref));
+                const decision=name("separate")?.checked?value("separateReason"):null;
+                install(await store.issue(state,input,preview,draft,ref,decision));
                 dirty=false;
                 notify();
                 original(rows[0],"この端末に原本を保存しました。ファイル保存・送付は別途行ってください。");

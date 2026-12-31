@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.28</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.29</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -307,6 +307,12 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 #inv-changes summary{color:var(--warn)}
 #inv-changes ul{padding-left:20px}
 #inv-changes li+li{margin-top:8px}
+#inv-overlap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;font-variant-numeric:tabular-nums;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#inv-overlap details{border-top:1px solid var(--line)}
+#inv-overlap details[open]{gap:6px}
+#inv-overlap summary b{color:var(--accent)}
+#inv-overlap .inv-match{gap:2px;padding-left:10px;border-left:2px solid var(--line)}
+.inv-decision{overflow-wrap:anywhere}
 #invoice-desk [data-inv=remove],#invoice-desk [data-inv=void]{color:var(--warn)}
 #bill-total [data-bill=create],#wl-summary [data-wl=none]{margin-top:10px}
 /* The invoice prints in its own frame. Never print the underlying project
@@ -314,7 +320,7 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 @media print{#invoice-desk,body:has(#invoice-desk[open])>*{display:none!important}}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.28</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.29</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
 </script><script>(()=>{'use strict';const modules={"dist/backup.js":function(require,module,exports){
 "use strict";
@@ -370,7 +376,8 @@ function validate(data){
     return data;
 }
 // Use the oldest payload version supporting every stored record.
-const versionOf=data=>data.documents.some(r=>(r.id===estimate.defaultsId && r.version===4) ||
+const versionOf=data=>data.documents.some(r=>r.id===invoices.id && r.version===4)
+    ?9:data.documents.some(r=>(r.id===estimate.defaultsId && r.version===4) ||
     ((r.id===invoices.id || r.kind===drafts.kind) && r.version===3))
     ?8:data.documents.some(r=>r.id===days.id && r.version===3)
     ?7:data.documents.some(r=>(r.kind===drafts.kind || r.id===invoices.id) && r.version===2)
@@ -1842,12 +1849,12 @@ function documents(codec, trial, session) {
                 return state(snapshot,ledger,profile,stored.filter(r=>r.id!==old.id));
             },true);
         },
-        async issue(prior,input,preview,draft=null,ref=null){
-            const [value,shown,old,link]=structuredClone([input,preview,draft,ref]);
+        async issue(prior,input,preview,draft=null,ref=null,separate=null){
+            const [value,shown,old,link,decision]=structuredClone([input,preview,draft,ref,separate]);
             if(old && canonical(old.estimate??null)!==canonical(link))throw Error(drafts.conflict);
             if(value.header.seal && value.header.seal!==prior.profile?.seal)throw Error(invoices.stale);
             if(old && canonical(old.input.filter)!==canonical(value.filter))throw Error(drafts.conflict);
-            return commitInvoice(prior,(s,l,at)=>invoices.issue(s,l,value,shown,at,link),old,link);
+            return commitInvoice(prior,(s,l,at)=>invoices.issue(s,l,value,shown,at,link,decision),old,link);
         },
         async cancel(prior,number,reason){
             return commitInvoice(prior,(s,l,at)=>invoices.cancel(s,l,number,reason,at));
@@ -2450,6 +2457,129 @@ function same(rows,prior,id){
 module.exports={kind,prefix,conflict,validate,prepare,verify,same};
 
 },
+"dist/invoice-overlap.js":function(require,module,exports){
+"use strict";
+// Advisory comparison of verified invoice snapshots. Identity, source locks
+// and cancellations are enforced separately by the journal. Never read costs,
+// the current directory, drafts or omitted Worklog rows to infer a charge.
+const reasons=Object.freeze({separate:"別の請求",site:"別現場",work:"別作業",extra:"追加工事",split:"分割請求"});
+const clean=s=>s.normalize("NFKC").toLowerCase().replace(/\s+/gu,"");
+const recipient=doc=>clean(doc.header.to.trim().split(/[\r\n]/)[0]).replace(/(.)(御中|様)$/u,"$1");
+const sorted=values=>[...values].sort((a,b)=>a-b);
+function add(map,key,row){
+    if(!map.has(key))map.set(key,new Set());
+    map.get(key).add(row);
+}
+function rowKeys(doc){
+    const original=new Map(doc.originalLines?.map(l=>[l.id,l]));
+    const project=doc.estimate && clean(doc.estimate.inputs.projectName);
+    const keys=new Map(),daily=new Map(),repeated=new Map();
+    doc.lines.forEach((line,i)=>{
+        const n=i+1,{date,name,amount,sourceType}=line;
+        const item=(day,value)=>add(keys,"品目/"+day+"/"+clean(value),n);
+        item(date,name);
+        if(project)item(date,project);
+        // Match the name of a retained entry after editing. Amounts and
+        // per-day totals are always taken from the actual invoice.
+        if(sourceType==="worklog"){
+            const before=original.get(line.id)||line;
+            item(before.date,before.name);
+            const site=before.name.replace(/\s+(応援人工|追加工事（人工）|ガソリン代|ETC（[^）]+）)$/u,"");
+            if(site!==before.name && clean(site))item(before.date,site);
+        }else add(repeated,JSON.stringify([date,clean(name),amount]),n);
+        // Engine amounts are canonical integer yen even when the quantity
+        // is written as 1.000 or the unit price contains leading zeroes.
+        add(keys,"金額/"+date+"/"+amount,n);
+        if(!daily.has(date))daily.set(date,{sum:0n,rows:[]});
+        const day=daily.get(date);
+        day.sum+=BigInt(amount);
+        day.rows.push(n);
+    });
+    for(const [date,{sum,rows}] of daily)if(rows.length>1)
+        for(const n of rows)add(keys,"日計/"+date+"/"+sum,n);
+    // A tax-inclusive lump sum can cover several tax-exclusive charges.
+    // Never allocate an invoice's tax back to individual days.
+    if(daily.size===1 && doc.total!=="0"){
+        const [date,day]=daily.entries().next().value;
+        for(const n of day.rows)add(keys,"税込合計/"+date+"/"+doc.total+"/"+doc.header.basis,n);
+    }
+    return {keys,repeated};
+}
+function internal(doc,{keys,repeated}){
+    const result=new Set();
+    for(const rows of repeated.values())if(rows.size>1)for(const n of rows)result.add(n);
+    // Equal fees on multiple days, or two different Worklog entries already
+    // reviewed at closing, do not by themselves create an internal warning.
+    if(doc.filter)for(const [key,rows] of keys){
+        if(rows.size<2 || key.startsWith("日計/") || key.startsWith("税込合計/"))continue;
+        const types=new Set([...rows].map(n=>doc.lines[n-1].sourceType));
+        if(types.size>1)for(const n of rows)result.add(n);
+    }
+    return sorted(result);
+}
+function compare(keys,prior){
+    const now=new Set(),then=new Set(),why=new Set();
+    for(const [key,rows] of prior){
+        const [kind,date,value,basis]=key.split("/");
+        const match=(k,label)=>{
+            const found=keys.get(k);
+            if(!found)return;
+            for(const n of found)now.add(n);
+            for(const n of rows)then.add(n);
+            why.add(label);
+        };
+        if(kind==="税込合計"){
+            match("税込合計/"+date+"/"+value+"/"+(basis==="in"?"out":"in"),"税込合計");
+            continue;
+        }
+        match(key,kind==="品目"?"品目・現場名":kind==="金額"?"明細額":"日計");
+        if(kind!=="品目")match((kind==="日計"?"金額":"日計")+"/"+date+"/"+value,"日計と明細額");
+    }
+    if(now.size)return {now:sorted(now),then:sorted(then),why:[...why]};
+}
+function find(doc,history){
+    const party=recipient(doc),current=rowKeys(doc);
+    const within=internal(doc,current),prior=[];
+    for(const {doc:other,voided} of history){
+        if(voided)continue;
+        if(recipient(other)!==party && !(doc.filter && other.filter?.clientId===doc.filter.clientId))continue;
+        const matches=compare(current.keys,rowKeys(other).keys);
+        if(matches)prior.push({doc:other,...matches});
+    }
+    return {within,prior};
+}
+// Replay many decisions without comparing each invoice to the entire journal.
+// Index dates only. find() remains authoritative for retained rows and parties.
+function timeline(){
+    const byDate=new Map();
+    let order=0;
+    const dates=doc=>new Set([...doc.lines,...(doc.originalLines||[])].map(l=>l.date));
+    return {
+        remember(item){
+            const entry={item,order:order++};
+            for(const date of dates(item.doc))add(byDate,date,entry);
+        },
+        findPrior(doc){
+            const hits=new Set();
+            for(const date of dates(doc))for(const e of byDate.get(date)||[])hits.add(e);
+            return find(doc,[...hits].sort((a,b)=>b.order-a.order).map(e=>e.item));
+        }
+    };
+}
+// The journal owns the evidence. Do not copy notes, prices or recipient data
+// into a second record or into anything sent to the client.
+function confirmation({within,prior},reason){
+    if(!within.length && !prior.length){
+        if(reason!==null)throw Error("重複候補が変わりました。プレビューを開き直してください。");
+        return null;
+    }
+    if(typeof reason!=="string" || !Object.hasOwn(reasons,reason))
+        throw Error("重複候補を見比べ、別の請求であることを確認してください。");
+    return {reason,within,numbers:prior.map(m=>m.doc.header.number)};
+}
+module.exports={find,confirmation,reasons,timeline};
+
+},
 "dist/invoices.js":function(require,module,exports){
 "use strict";
 const bridge=require("./estimate-invoice.js");
@@ -2459,6 +2589,7 @@ const engine=require("../../labs/billing/_source/invoice");
 const adapter=require("../../labs/billing/_source/adapter");
 const review=require("./invoice-check.js");
 const edits=require("./invoice-adjustments.js");
+const overlap=require("./invoice-overlap.js");
 const days=require("./days.js");
 const types=require("./day-types.js");
 const {validSeal}=require("./parties.js");
@@ -2589,12 +2720,17 @@ function verifyLinks(doc,record){
     check(same(calculate(doc.header,expected).lines,original));
 }
 function blank(){return {id,kind:"invoice-ledger",version:1,events:[]};}
+const eventVersion=e=>Object.hasOwn(e,"separate")?4:e.doc?.version??1;
 function history(ledger){
     const found=new Map(),active=new Set();
-    for(const event of ledger.events){
+    const timeline=ledger.version===4?overlap.timeline():null;
+    if(timeline)check(Number.isSafeInteger(ledger.reviewFrom) && ledger.reviewFrom>=0 &&
+        ledger.events[ledger.reviewFrom]?.type==="issue" && Object.hasOwn(ledger.events[ledger.reviewFrom],"separate"));
+    for(const [index,event] of ledger.events.entries()){
         check(typeof event.at==="string" && new Date(event.at).toISOString()===event.at);
         if(event.type==="issue"){
-            fields(event,["type","at","doc"]);
+            const reviewed=Object.hasOwn(event,"separate");
+            fields(event,reviewed?["type","at","doc","separate"]:["type","at","doc"]);
             verify(event.doc);
             const ref=event.doc.estimate;
             if(ref){
@@ -2603,7 +2739,17 @@ function history(ledger){
             }
             const number=key(event.doc.header.number);
             check(!found.has(number),"この請求番号は使用済みです。取消後も再利用できません。");
-            found.set(number,{at:event.at,doc:event.doc,voided:null});
+            // Only the prefix before the first review may have unrecorded
+            // legacy overlaps. Later voids must not invalidate earlier checks.
+            if(timeline && index>=ledger.reviewFrom){
+                const decision=reviewed?event.separate:null;
+                if(reviewed)fields(decision,["reason","within","numbers"]);
+                const candidates=timeline.findPrior(event.doc);
+                check(same(decision,overlap.confirmation(candidates,reviewed?decision.reason:null)));
+            }else check(!reviewed);
+            const item={at:event.at,doc:event.doc,voided:null,...(reviewed?{separate:event.separate}:{})};
+            found.set(number,item);
+            timeline?.remember(item);
         }else{
             fields(event,["type","at","number","reason"]);
             const item=found.get(key(event.number));
@@ -2620,10 +2766,10 @@ function validate(ledger,snapshot){
         check(!snapshot.record?.billed?.length);
         return blank();
     }
-    fields(ledger,["id","kind","version","events"]);
+    fields(ledger,["id","kind","version","events",...(ledger.version===4?["reviewFrom"]:[])]);
     check(ledger.id===id && ledger.kind==="invoice-ledger" &&
         Array.isArray(ledger.events) && ledger.events.length &&
-        ledger.version===ledger.events.reduce((v,e)=>Math.max(v,e.doc?.version??1),1));
+        ledger.version===ledger.events.reduce((v,e)=>Math.max(v,eventVersion(e)),1));
     const expected=new Map();
     for(const item of history(ledger)){
         if(item.voided)continue;
@@ -2639,7 +2785,8 @@ function validate(ledger,snapshot){
 }
 function append(snapshot,ledger,event){
     const next={...ledger,events:[...ledger.events,structuredClone(event)]};
-    if(event.doc)next.version=Math.max(ledger.version,event.doc.version);
+    if(event.separate && ledger.version<4)next.reviewFrom=ledger.events.length;
+    if(event.doc)next.version=Math.max(ledger.version,eventVersion(event));
     const issue=event.type==="issue";
     const doc=issue?event.doc:history(ledger).find(i=>!i.voided && i.doc.header.number===event.number)?.doc;
     check(doc,stale);
@@ -2655,11 +2802,15 @@ function append(snapshot,ledger,event){
     validate(next,{...snapshot,record});
     return {ledger:next,record};
 }
-function issue(snapshot,ledger,input,preview,at,ref=null){
+function issue(snapshot,ledger,input,preview,at,ref=null,reason=null){
     const doc=compose(snapshot,input,ref);
     check(doc.header.bank.trim(),"振込先を入力してください。設定の自社情報に登録すると次回から自動入力できます。");
     check(same(doc,preview),stale);
-    return append(snapshot,ledger,{type:"issue",at,doc});
+    const rows=history(ledger);
+    if(ref)bridge.available(ref,rows);
+    check(!rows.some(r=>key(r.doc.header.number)===key(doc.header.number)),"この請求番号は使用済みです。取消後も再利用できません。");
+    const separate=overlap.confirmation(overlap.find(doc,rows),reason);
+    return append(snapshot,ledger,{type:"issue",at,doc,...(separate?{separate}:{})});
 }
 function cancel(snapshot,ledger,number,reason,at){
     return append(snapshot,ledger,{type:"void",at,number,reason});
@@ -4822,6 +4973,7 @@ const bridge=require("../dist/estimate-invoice.js");
 const ledger=require("../dist/invoices.js");
 const edits=require("../dist/invoice-adjustments.js");
 const {dailyLines}=require("./invoice-lines.js");
+const {overlapView}=require("./invoice-overlap.js");
 const review=require("../dist/invoice-check.js");
 const {canonical}=require("../dist/storage-validation.js");
 const {recipient}=require("../dist/parties.js");
@@ -4849,6 +5001,7 @@ function invoices({store,makeId,escape:h,download,notify}){
     const select=(k,label,v,options)=>`<label>${label}<select name="${k}">${options.map(([value,name])=>
         `<option value="${h(value)}"${value===v?" selected":""}>${h(name)}</option>`).join("")}</select></label>`;
     const tick=(k,label,on=false)=>`<label class="wl-check"><input type="checkbox" name="${k}" ${on?"checked":""}>${label}</label>`;
+    const overlap=overlapView({h,money,tick,select});
     const date=(k,label,v)=>`<label>${label}<span class="date-field"><input name="${k}" type="date" value="${h(v)}" maxlength="10"></span></label>`;
     const line=(v={date:"",qty:"1",unit:"",name:"",price:"",category:"normal"})=>
         `<section class="inv-line">${pair(date("date","取引日",v.date),
@@ -5001,7 +5154,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 <div id="inv-lines">${input.extra.map(line).join("")}</div>
                 ${button("add","＋ 明細を追加")}
                 <section>${area("notes","備考（任意）",a.notes,2000)}</section>
-                <p>下書きはこの端末に保存できます。手入力分は日報と照合されません。重複にご注意ください。</p>`,
+                <p>下書きはこの端末に保存できます。プレビューでこの端末の発行履歴と照合します。日付を変えた請求や別端末の発行分は個別にご確認ください。</p>`,
                 `<div class="inv-status"><span id="inv-save-state" role="status"></span><output id="inv-sum"></output></div>`+
                 pair(button("keep","下書き保存"),button("preview","プレビュー",primary)));
             update();
@@ -5125,17 +5278,12 @@ function invoices({store,makeId,escape:h,download,notify}){
             const a=preview.header;
             if(rows.some(i=>i.doc.header.number.toUpperCase()===a.number.toUpperCase()))
                 throw Error("この請求番号は使用済みです。別の番号を入力してください。");
-            const lineKey=l=>[l.date,l.qty,l.price].join("/");
-            const charges=new Set(preview.lines.map(lineKey));
-            const repeat=rows.find(({doc,voided})=>!voided && doc.header.to===a.to &&
-                doc.lines.some(l=>charges.has(lineKey(l))));
             paper(preview,"発行前の確認",`<section><small>${h(a.number)} ／ ${preview.lines.length}明細</small>
                 <strong>税込 ${money(preview.total)}</strong>
                 ${ref?`<small>元見積 ${h(ref.inputs.number)} 第${ref.revision}版 ／ 税込 ${money(transfer.summary.gross)}</small>`:""}
                 ${preview.edited || transfer?.adjusted.length?tick("reconcile",preview.edited?
                     "見積から変更した宛先・明細・税設定と金額を照合した":"1式にまとめた明細と元の見積金額を照合した"):""}
-                ${repeat?`<p class="wl-warn">同じ宛先・取引日・数量・単価を含む原本（${h(repeat.doc.header.number)}）があります。</p>
-                ${tick("separate","別の請求であることを確認した")}`:""}
+                ${overlap.preview(preview,rows)}
                 ${preview.version===3?adjustmentNote(preview):""}
                 ${a.bank?"":'<p class="wl-warn">発行には振込先の入力が必要です。</p>'}
                 <small>下にスクロールして明細と振込先をご確認ください。明細をタップすると編集に戻ります。</small>
@@ -5149,6 +5297,7 @@ function invoices({store,makeId,escape:h,download,notify}){
             if(voided){
                 layout("取消済み",`<section><b>${h(a.number)}　${money(doc.total)}</b>
                     <p>${h(a.to)}</p><p>取消理由　${h(voided.reason)}</p>
+                    ${overlap.recorded(item)}
                     <p>この番号は再利用できません。</p></section>
                     <section><h3>取消時の明細</h3>${doc.lines.map(l=>`<div class="inv-linked">
                     <b>${h(l.name)}</b><small>${l.date}　${l.qty} ${h(l.unit)} × ${money(l.price)}　${money(l.amount)}</small></div>`).join("")}</section>`,
@@ -5159,6 +5308,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 <b>${h(a.number)}　${money(doc.total)}</b>
                 ${doc.estimate?`<small>元見積 ${h(doc.estimate.inputs.number)} 第${doc.estimate.revision}版${doc.edited?"（転記後に変更あり）":""}</small>`:""}
                 ${doc.version===3?adjustmentNote(doc,false):""}
+                ${overlap.recorded(item)}
                 ${pair(button("save","HTMLを保存"),button("share","ファイルを共有"))}
                 ${button("print","印刷・PDF保存",primary)}
                 <small>印刷画面でPDFを保存できます。開けない場合は保存したHTMLを開いて印刷してください。</small>
@@ -5231,7 +5381,8 @@ function invoices({store,makeId,escape:h,download,notify}){
                 if(!name("checked").checked || ["separate","reconcile"].some(k=>name(k) && !name(k).checked))
                     throw Error("確認欄にチェックを入れてください。");
                 if(!confirm(humanConfirm(preview)))return;
-                install(await store.issue(state,input,preview,draft,ref));
+                const decision=name("separate")?.checked?value("separateReason"):null;
+                install(await store.issue(state,input,preview,draft,ref,decision));
                 dirty=false;
                 notify();
                 original(rows[0],"この端末に原本を保存しました。ファイル保存・送付は別途行ってください。");
@@ -5473,6 +5624,59 @@ function dailyLines({win,source,adjustments,escape:h,button,field,date,pair,mone
     return {read,markup,act,refresh};
 }
 module.exports={dailyLines};
+
+},
+"web/invoice-overlap.js":function(require,module,exports){
+"use strict";
+const overlap=require("../dist/invoice-overlap.js");
+
+function overlapView({h,money,tick,select}){
+    function rows(doc,numbers){
+        const originals=new Map(doc.originalLines?.map(l=>[l.id,l]));
+        return numbers.map(n=>{
+            const l=doc.lines[n-1],o=originals.get(l.id);
+            const source=l.sourceType==="worklog"?"日報":doc.estimate?"見積から作成":"手入力";
+            const before=o && (o.name!==l.name || o.date!==l.date)?
+                `<small>元の日報　${o.date}　${h(o.name)}</small>`:"";
+            return `<div class="inv-match"><small>${n}行目　${source}　${l.date}</small>
+                <b>${h(l.name)}</b>
+                <small>${h(l.qty+l.unit)} × ${money(l.price)}　${doc.header.basis==="out"?"税別":"税込"} ${money(l.amount)}</small>${before}</div>`;
+        }).join("");
+    }
+    function title(doc){
+        const {header,estimate}=doc;
+        return `<b>${h(header.number)}　税込 ${money(doc.total)}</b>
+            <small>${h(header.to.split("\n")[0])}　発行日 ${header.issued}</small>
+            ${estimate?`<small>見積 ${h(estimate.inputs.number)}　${h(estimate.inputs.projectName)}</small>`:""}`;
+    }
+    function preview(doc,history){
+        const {within,prior}=overlap.find(doc,history);
+        if(!within.length && !prior.length)return "";
+        const now=new Set(within);
+        for(const match of prior)for(const n of match.now)now.add(n);
+        return `<div id="inv-overlap">
+            <b class="wl-warn">同じ取引日の明細を確認</b>
+            ${within.length?`<p>今回の ${within.join("・")} 行目に似た明細があります。</p>`:""}
+            ${prior.length?`<p>発行済み ${prior.length} 件に似た明細があります。現場や作業が別なら、そのまま発行できます。</p>`:""}
+            <details open><summary>今回　${title(doc)}</summary>
+                ${rows(doc,[...now].sort((a,b)=>a-b))}</details>
+            ${prior.map((m,i)=>`<details ${i===0?"open":""}><summary>発行済み　${title(m.doc)}
+                <small>今回の ${m.now.join("・")} 行目と照合　${m.why.join("、")}が一致</small></summary>
+                ${rows(m.doc,m.then)}</details>`).join("")}
+            ${select("separateReason","別件の理由（任意・社内用）","separate",Object.entries(overlap.reasons))}
+            ${tick("separate","明細を見比べ、別の請求であることを確認した")}
+        </div>`;
+    }
+    function recorded({separate}){
+        if(!separate)return "";
+        const {within,numbers,reason}=separate;
+        return `<small class="inv-decision">重複確認済み（社内用）　${h(overlap.reasons[reason])}
+            ${within.length?`<br>今回の ${within.join("・")} 行目`:""}
+            ${numbers.length?`<br>照合した請求番号　${h(numbers.join("、"))}`:""}</small>`;
+    }
+    return {preview,recorded};
+}
+module.exports={overlapView};
 
 },
 "web/parties.js":function(require,module,exports){

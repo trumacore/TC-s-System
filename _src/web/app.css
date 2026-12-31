@@ -306,6 +306,12 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 #inv-changes summary{color:var(--warn)}
 #inv-changes ul{padding-left:20px}
 #inv-changes li+li{margin-top:8px}
+#inv-overlap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;font-variant-numeric:tabular-nums;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#inv-overlap details{border-top:1px solid var(--line)}
+#inv-overlap details[open]{gap:6px}
+#inv-overlap summary b{color:var(--accent)}
+#inv-overlap .inv-match{gap:2px;padding-left:10px;border-left:2px solid var(--line)}
+.inv-decision{overflow-wrap:anywhere}
 #invoice-desk [data-inv=remove],#invoice-desk [data-inv=void]{color:var(--warn)}
 #bill-total [data-bill=create],#wl-summary [data-wl=none]{margin-top:10px}
 /* The invoice prints in its own frame. Never print the underlying project

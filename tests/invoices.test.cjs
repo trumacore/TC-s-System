@@ -30,9 +30,9 @@ const form=(patch={},extra=[hand()],source=null)=>({header:{number:"A-1",issued:
     basis:"out",rounding:"floor",...patch},filter:source,extra});
 const linked=(patch={},extra=[])=>form(patch,extra,filter);
 const compose=(v=form(),s=blank())=>invoices.compose(s,v);
-function issue(s=ready(),v=linked(),ledger=invoices.validate(undefined,s)){
+function issue(s=ready(),v=linked(),ledger=invoices.validate(undefined,s),reason=null){
     const shown=compose(v,s);
-    const result=invoices.issue(s,ledger,v,shown,at);
+    const result=invoices.issue(s,ledger,v,shown,at,null,reason);
     return {snapshot:{book:s.book,record:result.record},ledger:result.ledger,doc:shown};
 }
 function workspace({snapshot,ledger}){
@@ -40,7 +40,8 @@ function workspace({snapshot,ledger}){
 }
 test("manual document, exact mixed tax per rate, no required units, no project or settings",()=>{
     const rows=[hand("15"),hand("15"),hand("100",{category:"reduced"})];
-    const {doc,snapshot}=issue(blank(),form({},rows));
+    assert.throws(()=>issue(blank(),form({},rows)),/重複候補/);
+    const {doc,snapshot}=issue(blank(),form({},rows),undefined,"work");
     assert.deepEqual(snapshot,blank());
     assert.equal(doc.total,"141");
     assert.equal(doc.tax,"11");
@@ -95,7 +96,8 @@ test("one locked source even with toll, supplemental manual work, duplicate date
     const another=add(snapshot,day("new",19));
     assert.throws(()=>compose(linked(),another));
     const cleared=days.apply(days.apply(another,{confirmId:"new"}),{noTravel:["new"]});
-    const second=issue(cleared,linked({number:"A-2"}),ledger);
+    assert.throws(()=>issue(cleared,linked({number:"A-2"}),ledger),/重複候補/);
+    const second=issue(cleared,linked({number:"A-2"}),ledger,"work");
     assert.equal(second.doc.total,"19800");
     assert.equal(second.doc.lines.length,1);
     assert.equal(second.snapshot.record.billed.length,3);
@@ -647,4 +649,161 @@ test("manual and estimate issues after an edited invoice preserve ledger version
     assert.deepEqual(restored.data,data);
     backup.protect(workspace(first).documents,data.documents);
     assert.throws(()=>backup.protect(data.documents,workspace(first).documents),/請求履歴/);
+});
+
+const overlap=require("../_src/dist/invoice-overlap.js");
+const matches=(doc,ledger)=>overlap.find(doc,invoices.history(ledger));
+const bill=(number,rows,patch={})=>form({number,...patch},rows);
+test("manual and worklog match equivalent amounts, alternate quantities, addresses and changed prices",()=>{
+    const first=issue(),l=first.doc.lines[0];
+    for(const [price,patch] of [["018000",{qty:"01.000"}],["9000",{qty:"2"}],
+        ["17900",{name:l.name.replace(" ","　")}]]){
+        const request=bill("B-1",[hand(price,{date:l.date,name:"別表記",...patch})],{to:"架 空　工業様\n架空町"});
+        const result=matches(compose(request),first.ledger);
+        assert.deepEqual(result.prior.map(p=>[p.doc.header.number,p.then,p.now]),[["A-1",[1],[1]]]);
+        assert.throws(()=>issue(first.snapshot,request,first.ledger),/重複候補/);
+        assert.equal(issue(first.snapshot,request,first.ledger,"work").ledger.events.length,2);
+    }
+});
+test("same work on other dates or for other customers does not require a decision",()=>{
+    const a=issue(blank(),form());
+    for(const next of [bill("B",[hand("28000",{date:"2026-12-19"})]),
+        bill("B",[hand("28000",{date:"2027-01-18"})]),bill("B",undefined,{to:"別の工業 御中"}),
+        bill("B",[hand("28001",{name:"別の作業"})])]){
+        const b=issue(blank(),next,a.ledger);
+        assert.equal(b.ledger.version,1);
+        assert.equal(b.ledger.events[1].separate,undefined);
+        assert.throws(()=>issue(blank(),next,a.ledger,"work"),/候補が変わ/);
+    }
+});
+test("single-day Worklog charges and a manual lump sum match both ways, including tax-inclusive total",()=>{
+    const s=add(blank(),day("sat",20,{travel:toll}));
+    const work=compose(linked(),s);
+    for(const [basis,amount] of [["out",work.subtotal],["in",work.total]]){
+        const request=bill("M",[hand(amount,{date:"2026-12-20",name:"請負一式"})],{basis});
+        const manual=issue(s,request);
+        assert.deepEqual(matches(work,manual.ledger).prior[0].now,[1,2]);
+        assert.deepEqual(matches(manual.doc,issue(s).ledger).prior[0].then,[1,2]);
+        const other=issue(s,linked(),manual.ledger,"split");
+        assert.deepEqual(other.snapshot.record.billed,[{id:"sat",number:"A-1"}]);
+        assert.deepEqual(other.ledger.events[1].separate,{numbers:["M"],reason:"split",within:[]});
+    }
+});
+test("estimate project and daily site are comparable with different charges and work labels",()=>{
+    const row=estimateRow({projectName:"外　壁"},true),{ref,input,doc}=transfer(row);
+    const s=ready(),daily=linked({number:"DAILY"});
+    const quote=invoices.issue(s,invoices.validate(undefined,s),input,doc,at,ref);
+    assert.throws(()=>issue(s,daily,quote.ledger),/重複候補/);
+    const fromDays=issue(s,daily);
+    assert.deepEqual(matches(doc,fromDays.ledger).prior[0].then,[2,3]);
+    assert.throws(()=>invoices.issue(fromDays.snapshot,fromDays.ledger,input,doc,at,ref),/重複候補/);
+    const after=invoices.issue(fromDays.snapshot,fromDays.ledger,input,doc,at,ref,"extra");
+    assert.deepEqual(after.ledger.events[1].separate.numbers,["DAILY"]);
+    assert.equal(after.ledger.events[1].doc.estimate.id,ref.id);
+    assert.deepEqual(after.record.billed,fromDays.snapshot.record.billed);
+    assert.throws(()=>invoices.issue(fromDays.snapshot,after.ledger,input,doc,at,ref,"work"),/請求済み/);
+});
+test("a converted estimate can be compared against manually billed rows before and after issuance",()=>{
+    const {ref,input,doc}=transfer(estimateRow({},true));
+    const s=blank(),a=issue(s,bill("MANUAL",[hand("100",{date:"2026-12-20",qty:"5",name:"補修一式"})]));
+    assert.deepEqual(matches(doc,a.ledger).prior[0].now,[1]);
+    const b=invoices.issue(s,a.ledger,input,doc,at,ref,"site");
+    const next=bill("M-2",[hand("501",{date:"2026-12-20",name:"補修 黒"})]);
+    assert.deepEqual(matches(compose(next),b.ledger).prior.map(m=>m.doc.header.number),["A-1"]);
+});
+test("only retained Worklog lines provide original names, omitted charges are not reintroduced",()=>{
+    const s=ready(),base=compose(linked(),s);
+    const a=issue(s,adjusted([editLine(base,0,{name:"現地作業",price:"17500"}),editLine(base,2,null)]));
+    const test=(name,date,price)=>matches(compose(bill("M",[hand(price,{name,date})])),a.ledger).prior;
+    assert.deepEqual(test(base.lines[0].name,"2026-12-19","14300")[0].then,[1]);
+    assert.deepEqual(test("現地作業","2026-12-19","24300")[0].then,[1]);
+    assert.deepEqual(test(base.lines[2].name,"2026-12-20","880"),[]);
+    assert.deepEqual(test("別名","2026-12-19","18000"),[]);
+});
+test("mixed manual and daily charges on the same invoice need explicit review before locking",()=>{
+    const s=ready(),old=structuredClone(s);
+    const request=linked({},[hand("880",{name:"高速代",date:"2026-12-20"})]);
+    const doc=compose(request,s);
+    assert.deepEqual(overlap.find(doc,[]),{within:[3,4],prior:[]});
+    for(const reason of [null,false,true,{},["work"],"__proto__","bad"])
+        assert.throws(()=>issue(s,request,undefined,reason),/重複候補/);
+    assert.deepEqual(s,old);
+    const b=issue(s,request,undefined,"separate");
+    assert.deepEqual(b.ledger.events[0].separate,{within:[3,4],numbers:[],reason:"separate"});
+    assert.deepEqual(b.snapshot.record.billed.map(r=>r.id),["fri","sat"]);
+    assert.deepEqual(b.doc,doc);
+    assert.doesNotMatch(render(b.doc),/separate|重複|社内用|PRIVATE/);
+});
+test("every active match is listed, cancellation does not erase earlier review or free a number",()=>{
+    const s=blank(),a=issue(s,form()),b=issue(s,bill("B"),a.ledger,"work");
+    const c=issue(s,bill("C"),b.ledger,"site");
+    assert.deepEqual(c.ledger.events[2].separate.numbers,["B","A-1"]);
+    const cleared=invoices.cancel(s,c.ledger,"B","訂正",at);
+    const next=issue(s,bill("D"),cleared.ledger,"split");
+    assert.deepEqual(next.ledger.events.at(-1).separate.numbers,["C","A-1"]);
+    assert.deepEqual(invoices.history(next.ledger)[1].separate.numbers,["B","A-1"]);
+    assert.throws(()=>issue(s,bill("b"),cleared.ledger,"separate"),/使用済み/);
+    const voided=invoices.cancel(s,a.ledger,"A-1","訂正",at);
+    assert.equal(issue(s,bill("B"),voided.ledger).ledger.version,1);
+});
+test("v9 round trip keeps review inside the journal and rejects damaged evidence and rollback",async()=>{
+    const s=ready(),first=issue(s,linked());
+    const b=issue(first.snapshot,bill("B",[hand("880",{date:"2026-12-20"})]),first.ledger,"work");
+    const data=workspace(b),pass="synthetic-review-evidence";
+    const restored=await backup.unpack(await backup.pack(data,pass),pass);
+    assert.equal(restored.version,9);
+    assert.deepEqual(restored.data,data);
+    const active=invoices.history(restored.data.documents[0])[0];
+    assert.equal(render(active.doc),render(b.doc));
+    assert.doesNotMatch(render(active.doc),/A-1|separate|別作業|重複確認/);
+    backup.protect(workspace(first).documents,data.documents);
+    assert.throws(()=>backup.protect(data.documents,workspace(first).documents),/請求履歴/);
+    for(const change of [e=>e.separate.reason="unknown",e=>e.separate.numbers=[],
+        e=>e.separate.numbers.push("B"),e=>e.separate.within.push(0),e=>e.separate.extra="x",
+        e=>delete e.separate,e=>e.separate=null]){
+        const bad=structuredClone(data);
+        change(bad.documents[0].events[1]);
+        assert.throws(()=>backup.validate(bad));
+    }
+});
+test("unreviewed legacy duplicates stay readable and new decisions cover the whole prior history",async()=>{
+    const s=blank(),a=issue(s,form()),b=issue(s,bill("B"));
+    const legacy={...a.ledger,events:[...a.ledger.events,...b.ledger.events]};
+    const old=structuredClone(legacy),pass="synthetic-compatible";
+    const data=workspace({snapshot:s,ledger:legacy});
+    const restored=await backup.unpack(await backup.pack(data,pass),pass);
+    assert.equal(restored.version,3);
+    assert.deepEqual(restored.data,data);
+    const c=issue(s,bill("C"),legacy,"extra");
+    assert.deepEqual(c.ledger.events[2].separate.numbers,["B","A-1"]);
+    assert.deepEqual(legacy,old);
+    assert.deepEqual(c.ledger.events.slice(0,2),old.events);
+});
+
+test("v4 replay detects a lost first or later confirmation, accepts normal charges after a review",()=>{
+    const s=blank(),a=issue(s,form()),b=issue(s,bill("B"),a.ledger,"work");
+    const c=issue(s,bill("C"),b.ledger,"site");
+    const d=issue(s,bill("D",[hand("28000",{date:"2026-12-28"})]),c.ledger);
+    assert.equal(d.ledger.reviewFrom,1);
+    assert.equal(d.ledger.events[3].separate,undefined);
+    for(const change of [l=>delete l.reviewFrom,l=>l.reviewFrom=0,l=>l.reviewFrom=2,
+        l=>delete l.events[1].separate,l=>delete l.events[2].separate,
+        l=>l.events[2].separate.numbers.reverse(),l=>l.events[3].separate=l.events[1].separate]){
+        const bad=structuredClone(d.ledger);
+        change(bad);
+        assert.throws(()=>invoices.validate(bad,s));
+    }
+});
+test("large totals stay distinct by one yen and date index replays retained original dates",()=>{
+    const large=hand("999999999999",{qty:"999999"});
+    const a=issue(blank(),form({},[large,hand("1",{name:"小口"})]));
+    const b=compose(bill("B",[{...large,name:"別作業",price:"999999999998"},hand("1000001",{name:"追加"})]));
+    assert.equal(BigInt(b.subtotal)-BigInt(a.doc.subtotal),1n);
+    assert.equal(matches(b,a.ledger).prior.length,0);
+    const s=ready(),work=compose(linked(),s);
+    const first=issue(s,bill("OLD",[hand("111",{name:work.lines[0].name,date:work.lines[0].date})]));
+    const moved=adjusted([editLine(work,0,{date:"2026-12-17",name:"変更",price:"15000"})]);
+    const next=issue(s,moved,first.ledger,"extra");
+    assert.deepEqual(invoices.history(next.ledger)[0].separate.numbers,["OLD"]);
+    assert.deepEqual(next.snapshot.record.entries,s.record.entries);
 });

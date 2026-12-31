@@ -217,12 +217,12 @@ function documents(codec, trial, session) {
                 return state(snapshot,ledger,profile,stored.filter(r=>r.id!==old.id));
             },true);
         },
-        async issue(prior,input,preview,draft=null,ref=null){
-            const [value,shown,old,link]=structuredClone([input,preview,draft,ref]);
+        async issue(prior,input,preview,draft=null,ref=null,separate=null){
+            const [value,shown,old,link,decision]=structuredClone([input,preview,draft,ref,separate]);
             if(old && canonical(old.estimate??null)!==canonical(link))throw Error(drafts.conflict);
             if(value.header.seal && value.header.seal!==prior.profile?.seal)throw Error(invoices.stale);
             if(old && canonical(old.input.filter)!==canonical(value.filter))throw Error(drafts.conflict);
-            return commitInvoice(prior,(s,l,at)=>invoices.issue(s,l,value,shown,at,link),old,link);
+            return commitInvoice(prior,(s,l,at)=>invoices.issue(s,l,value,shown,at,link,decision),old,link);
         },
         async cancel(prior,number,reason){
             return commitInvoice(prior,(s,l,at)=>invoices.cancel(s,l,number,reason,at));
