@@ -17,7 +17,7 @@ function read(name) {
   return text;
 }
 
-function assemble() {
+export function assemble({company=false}={}) {
   const { app, core, modules } = JSON.parse(read('manifest.json'));
   for (const version of [app, core]) {
     if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
@@ -35,15 +35,17 @@ function assemble() {
 
   // Only shared pure modules. No trial UI, persistence or issued documents.
   const shared = ['worklog', 'period', 'adapter', 'invoice'].map(name => 'labs/billing/_source/' + name);
+  // This module is only bundled in memory by the isolated company server.
+  if (company) shared.push('company/client.js');
   const table = [...modules, ...shared].map(id => {
-    const js = read(shared.includes(id) ? '../' + id + '.js' : id);
+    const js = read(shared.includes(id) ? '../' + id + (id.endsWith('.js')?'':'.js') : id);
     if (/<\/script\b/i.test(js)) throw new Error('Inline script closing tag in ' + id);
     return JSON.stringify(id) + ':function(require,module,exports){\n' + js + '\n}';
   }).join(',\n');
   const css = read('web/app.css');
   if (/<\/style\b/i.test(css)) throw new Error('Inline style closing tag in web/app.css');
 
-  const template = read('template.html');
+  const template = company ? read('template.html').replace('<html lang="ja">','<html lang="ja" data-company="test">') : read('template.html');
   const slots = { APP: app, CORE: core, CSS: css, MODULES: table };
   const tokens = /@@([A-Z_]+)@@/g;
   const keys = Array.from(template.matchAll(tokens), match => match[1]).sort();
@@ -79,7 +81,7 @@ function main(args) {
 }
 
 try {
-  main(process.argv.slice(2));
+  if (import.meta.main) main(process.argv.slice(2));
 } catch (error) {
   console.error('Build failed:', error.message);
   process.exitCode = 1;
