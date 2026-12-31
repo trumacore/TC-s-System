@@ -5,6 +5,8 @@ const bridge=require("./estimate-invoice.js");
 const engine=require("../../labs/billing/_source/invoice");
 const adapter=require("../../labs/billing/_source/adapter");
 const review=require("./invoice-check.js");
+const edits=require("./invoice-adjustments.js");
+const overlap=require("./invoice-overlap.js");
 const days=require("./days.js");
 const types=require("./day-types.js");
 const {validSeal}=require("./parties.js");
@@ -70,8 +72,18 @@ function origin(ref,header,extra,filter){
     check(filter===null);
     return {version:2,estimate:ref,edited:bridge.changed(ref,header,extra)};
 }
+function adjusted(h,filter,extra,originalLines,adjustments){
+    check(filter && h.basis==="out" && Array.isArray(adjustments) && adjustments.length>0);
+    const range=scope(filter);
+    const linked=edits.project(originalLines,adjustments).filter(Boolean);
+    check(linked.length,"日報の明細を1行以上残してください。手入力だけの場合は新規請求書から作成できます。");
+    check(linked.every(l=>l.date>=range.start && l.date<=range.end),"日報の取引日は締め期間内で入力してください。");
+    return {version:3,header:h,filter,originalLines,adjustments,...amounts(h,extra,linked)};
+}
 function compose(snapshot,input,ref=null){
-    fields(input,["header","filter","extra"]);
+    const changed=Object.hasOwn(input,"adjustments");
+    fields(input,["header","filter","extra",...(changed?["adjustments"]:[])]);
+    if(changed)check(input.filter && ref===null);
     const {header:h,filter}=input;
     header(h);
     const linked=[];
@@ -81,6 +93,7 @@ function compose(snapshot,input,ref=null){
         const source=review.calculate(snapshot,snapshot,filter,"normal",h.rounding);
         check(!source.unverified.length,"交通費が未確認です。日報の締め確認で「なし」または実額を確認してください。");
         check(h.to===source.recipient,"日報の取引先と宛先が一致しません。");
+        if(changed)return structuredClone(adjusted(h,filter,input.extra,source.lines,input.adjustments));
         linked.push(...source.lines);
     }
     return structuredClone({...origin(ref,h,input.extra,filter),header:h,filter,...amounts(h,input.extra,linked)});
@@ -91,7 +104,7 @@ function verify(doc){
     const {header:h,filter,lines}=doc;
     header(h);
     check(Array.isArray(lines));
-    const linked=lines.filter(l=>l.sourceType==="worklog");
+    const linked=doc.version===3?doc.originalLines:lines.filter(l=>l.sourceType==="worklog");
     if(filter===null)check(!linked.length);
     else{
         const range=scope(filter);
@@ -102,25 +115,39 @@ function verify(doc){
     }
     const extra=lines.filter(l=>l.sourceType==="manual").map(({date,name,qty,unit,price,category})=>
         ({date,name,qty,unit,price,category}));
-    check(same(doc,{...origin(doc.version===2?doc.estimate:null,h,extra,filter),header:h,filter,...calculate(h,[...linked,...manual(extra)])}));
+    if(doc.version===3){
+        check(h.bank.trim());
+        check(linked.every(l=>l.sourceType==="worklog" && (l.id===l.sourceId+":labor" ||
+            ["fuel","toll","return"].some(k=>l.id===l.sourceId+":travel:"+k))));
+        check(same(linked,calculate(h,linked).lines));
+        check(same(doc,adjusted(h,filter,extra,linked,doc.adjustments)));
+    }else check(same(doc,{...origin(doc.version===2?doc.estimate:null,h,extra,filter),header:h,filter,...calculate(h,[...linked,...manual(extra)])}));
 }
 function verifyLinks(doc,record){
     const selected=ids(doc);
     if(!selected.size)return;
     const entries=record?.entries.filter(e=>selected.has(e.id));
-    check(entries?.length===selected.size && !days.unverified(record,doc.lines).length);
-    const original=doc.lines.filter(l=>l.sourceType==="worklog");
+    // Fully omitted days remain unbilled. Even a single retained component
+    // locks its day and verifies all original lines.
+    const original=doc.version===3 ? doc.originalLines.filter(l=>selected.has(l.sourceId)) :
+        doc.lines.filter(l=>l.sourceType==="worklog");
+    check(entries?.length===selected.size && !days.unverified(record,original).length);
     const raw=types.replay(entries,scope(doc.filter));
     const expected=adapter.rows(raw).map(l=>({...l,category:"normal",rate:"10"}));
     check(same(calculate(doc.header,expected).lines,original));
 }
 function blank(){return {id,kind:"invoice-ledger",version:1,events:[]};}
+const eventVersion=e=>Object.hasOwn(e,"separate")?4:e.doc?.version??1;
 function history(ledger){
     const found=new Map(),active=new Set();
-    for(const event of ledger.events){
+    const timeline=ledger.version===4?overlap.timeline():null;
+    if(timeline)check(Number.isSafeInteger(ledger.reviewFrom) && ledger.reviewFrom>=0 &&
+        ledger.events[ledger.reviewFrom]?.type==="issue" && Object.hasOwn(ledger.events[ledger.reviewFrom],"separate"));
+    for(const [index,event] of ledger.events.entries()){
         check(typeof event.at==="string" && new Date(event.at).toISOString()===event.at);
         if(event.type==="issue"){
-            fields(event,["type","at","doc"]);
+            const reviewed=Object.hasOwn(event,"separate");
+            fields(event,reviewed?["type","at","doc","separate"]:["type","at","doc"]);
             verify(event.doc);
             const ref=event.doc.estimate;
             if(ref){
@@ -129,7 +156,17 @@ function history(ledger){
             }
             const number=key(event.doc.header.number);
             check(!found.has(number),"この請求番号は使用済みです。取消後も再利用できません。");
-            found.set(number,{at:event.at,doc:event.doc,voided:null});
+            // Only the prefix before the first review may have unrecorded
+            // legacy overlaps. Later voids must not invalidate earlier checks.
+            if(timeline && index>=ledger.reviewFrom){
+                const decision=reviewed?event.separate:null;
+                if(reviewed)fields(decision,["reason","within","numbers"]);
+                const candidates=timeline.findPrior(event.doc);
+                check(same(decision,overlap.confirmation(candidates,reviewed?decision.reason:null)));
+            }else check(!reviewed);
+            const item={at:event.at,doc:event.doc,voided:null,...(reviewed?{separate:event.separate}:{})};
+            found.set(number,item);
+            timeline?.remember(item);
         }else{
             fields(event,["type","at","number","reason"]);
             const item=found.get(key(event.number));
@@ -146,10 +183,10 @@ function validate(ledger,snapshot){
         check(!snapshot.record?.billed?.length);
         return blank();
     }
-    fields(ledger,["id","kind","version","events"]);
+    fields(ledger,["id","kind","version","events",...(ledger.version===4?["reviewFrom"]:[])]);
     check(ledger.id===id && ledger.kind==="invoice-ledger" &&
         Array.isArray(ledger.events) && ledger.events.length &&
-        ledger.version===(ledger.events.some(e=>e.doc?.version===2)?2:1));
+        ledger.version===ledger.events.reduce((v,e)=>Math.max(v,eventVersion(e)),1));
     const expected=new Map();
     for(const item of history(ledger)){
         if(item.voided)continue;
@@ -165,7 +202,8 @@ function validate(ledger,snapshot){
 }
 function append(snapshot,ledger,event){
     const next={...ledger,events:[...ledger.events,structuredClone(event)]};
-    if(event.doc?.version===2)next.version=2;
+    if(event.separate && ledger.version<4)next.reviewFrom=ledger.events.length;
+    if(event.doc)next.version=Math.max(ledger.version,eventVersion(event));
     const issue=event.type==="issue";
     const doc=issue?event.doc:history(ledger).find(i=>!i.voided && i.doc.header.number===event.number)?.doc;
     check(doc,stale);
@@ -181,10 +219,15 @@ function append(snapshot,ledger,event){
     validate(next,{...snapshot,record});
     return {ledger:next,record};
 }
-function issue(snapshot,ledger,input,preview,at,ref=null){
+function issue(snapshot,ledger,input,preview,at,ref=null,reason=null){
     const doc=compose(snapshot,input,ref);
+    check(doc.header.bank.trim(),"振込先を入力してください。設定の自社情報に登録すると次回から自動入力できます。");
     check(same(doc,preview),stale);
-    return append(snapshot,ledger,{type:"issue",at,doc});
+    const rows=history(ledger);
+    if(ref)bridge.available(ref,rows);
+    check(!rows.some(r=>key(r.doc.header.number)===key(doc.header.number)),"この請求番号は使用済みです。取消後も再利用できません。");
+    const separate=overlap.confirmation(overlap.find(doc,rows),reason);
+    return append(snapshot,ledger,{type:"issue",at,doc,...(separate?{separate}:{})});
 }
 function cancel(snapshot,ledger,number,reason,at){
     return append(snapshot,ledger,{type:"void",at,number,reason});

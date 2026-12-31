@@ -177,8 +177,12 @@ html:has(#party-dialog[open],#safe-dialog[open]){overflow:hidden;overscroll-beha
 .safe-list details[open] summary::before{content:"−"}
 .safe-list small{width:100%;color:var(--warn)}
 .safe-list ul{margin:4px 0 12px;padding-left:22px}
-#safe-costs small{font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
-#safe-costs li{margin:10px 0;line-height:1.5;font-size:14px}
+#safe-blocked{padding:12px;border:1px solid var(--warn);border-radius:4px;color:var(--warn)}
+#safe-blocked p{margin-top:6px;color:var(--ink);font-size:14px}
+#safe-costs small,#safe-estimates small{font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+#safe-costs li,#safe-estimates li{margin:10px 0;line-height:1.5;font-size:14px}
+#safe-estimates li>div{margin:5px 0;white-space:pre-wrap}
+#safe-estimates li+li{border-top:1px solid var(--line);padding-top:10px}
 
 /* The fifth navigation action opens a modal without leaving the current form. */
 #nav button{min-width:0;padding-inline:1px;font-size:clamp(10px,2.9vw,12px)}
@@ -254,14 +258,16 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 #invoice-desk[open]{display:flex;flex-direction:column}
 #invoice-desk [hidden]{display:none}
 #invoice-desk .wl-head,#invoice-desk .inv-foot{flex:none}
-#invoice-desk .wl-body{overflow-y:auto;overscroll-behavior:contain;align-content:start;flex:1;padding-bottom:18px}
+#invoice-desk .wl-body{overflow-y:auto;overscroll-behavior:contain;align-content:start;min-height:0;flex:1;padding-bottom:18px}
+/* Keep the whole preview in the dialog's single scroll area, including the last row. */
+#invoice-desk .wl-body.inv-preview{grid-auto-rows:max-content}
 #invoice-desk .wl-body:has(iframe){grid-template-rows:auto 1fr}
 #invoice-desk .wl-body:has(iframe) section{gap:6px}
 #invoice-desk textarea{width:100%;max-width:100%;min-width:0;resize:vertical;font:inherit;font-size:16px;background:#111418;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:10px}
 #invoice-desk iframe{display:block;width:100%;height:100%;min-height:62dvh;border:0;background:white;border-radius:6px}
 .inv-foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
 .inv-foot button,#bill-total [data-bill=create]{width:100%;text-align:center;padding:8px 5px}
-.inv-paper{display:block;min-width:0;background:white;border-radius:6px;overflow:hidden;color-scheme:light}
+.inv-paper{display:block;min-width:0;background:white;border-radius:6px;overflow:clip;color-scheme:light}
 .inv-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:0 2px 7px;font-size:13px;color:var(--muted)}
 #invoice-desk [data-inv=discard]{justify-self:end;color:var(--warn);font-size:14px}
 #inv-sum{align-self:center;color:var(--result);font-size:17px;font-weight:650}
@@ -288,6 +294,24 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 }
 @media(max-height:480px){#estimates .est-tools{position:static}}
 #invoice-desk .inv-linked{border-top:1px solid var(--line);padding-top:6px}
+#inv-linked{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#invoice-desk .inv-linked summary{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+#invoice-desk .inv-linked summary small{grid-column:1/-1}
+#invoice-desk .inv-linked summary span{grid-row:1;grid-column:2;color:var(--accent);font-size:14px;font-variant-numeric:tabular-nums}
+#invoice-desk .inv-linked[open] summary{border-bottom:1px solid var(--line)}
+#invoice-desk .inv-linked[open] .wl-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#invoice-desk [data-inv=omit-row]{color:var(--warn)}
+.inv-omitted{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#inv-changes{font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+#inv-changes summary{color:var(--warn)}
+#inv-changes ul{padding-left:20px}
+#inv-changes li+li{margin-top:8px}
+#inv-overlap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;font-variant-numeric:tabular-nums;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#inv-overlap details{border-top:1px solid var(--line)}
+#inv-overlap details[open]{gap:6px}
+#inv-overlap summary b{color:var(--accent)}
+#inv-overlap .inv-match{gap:2px;padding-left:10px;border-left:2px solid var(--line)}
+.inv-decision{overflow-wrap:anywhere}
 #invoice-desk [data-inv=remove],#invoice-desk [data-inv=void]{color:var(--warn)}
 #bill-total [data-bill=create],#wl-summary [data-wl=none]{margin-top:10px}
 /* The invoice prints in its own frame. Never print the underlying project

@@ -5,7 +5,11 @@ const {supported}=require("../dist/recovery.js");
 const button=(key,label,primary=false)=>
     `<button type="button" data-safe="${key}"${primary?' class="primary"':""}>${label}</button>`;
 const scope="全現場・履歴・削除済み現場・現場マスター・保存した見積（下書きと発行原本）・自社情報・印影・取引先・本体の日報と締め条件・請求下書き・請求原本と取消履歴";
-function settings(){
+function settings(shared=null){
+    if(shared)return `<section class="panel safe-panel"><h3>一括バックアップ</h3>
+        <p class="note">この画面の保存内容を暗号化して控えにします。同期とは別に端末の外へ保管してください。</p>
+        <button class="primary" data-backup="create">バックアップを作成</button>
+        ${shared.canSeed?'<button data-backup="restore">空の共有領域に初回取込</button>':""}</section>`;
     return `<section class="panel safe-panel"><h3>一括バックアップ</h3>
       <p class="note">${scope}を暗号化してまとめます。未保存の入力、PDF、Worklog試用版は対象外です。</p>
       ${supported()?'<button class="primary" data-backup="create">バックアップを作成</button>'+
@@ -25,14 +29,14 @@ function controls(restore){
         '<p class="note warning">忘れると復元できません。長く推測されにくいパスワードを使い、ファイルとは別に保管してください。</p>'}
       ${button("prepare",restore?"内容を確認":"暗号化して作成",true)}`;
 }
+const yen=n=>n===null?"未設定":"¥"+BigInt(n).toLocaleString("ja-JP");
+const signed=n=>n.startsWith("-")?"−"+yen(n.slice(1)):(n==="0"?"":"＋")+yen(n);
 function costPreview(diff,escape){
     const {from,to,delta,changes,revisionBefore,revisionAfter}=diff;
     let note="";
     if(revisionBefore>revisionAfter)note=revisionAfter?
         `日報の版が戻ります（第${revisionBefore}版 → 第${revisionAfter}版）。`:"復元後は端末の日報がすべてなくなります。";
     if(!changes.length)return note?`<p class="warning">${note}</p>`:"";
-    const yen=n=>n===null?"未設定":"¥"+BigInt(n).toLocaleString("ja-JP");
-    const signed=n=>n.startsWith("-")?"−"+yen(n.slice(1)):(n==="0"?"":"＋")+yen(n);
     const line=row=>{
         if(!row)return "外注記録なし";
         const {date,client,site,cost,state,amount}=row;
@@ -47,7 +51,26 @@ function costPreview(diff,escape){
         <p class="note">全期間の実績を集計します。予定・下書き・対象外は含みません。</p>
         <ul>${changes.map(c=>`<li>端末　${line(c.from)}<br>復元後　${line(c.to)}<br>集計差額　${signed(c.delta)}</li>`).join("")}</ul></details>`;
 }
-function changes(before,payload,escape){
+function estimatePreview({from,to,delta,blocked,changes},escape){
+    if(!changes.length)return "";
+    function line(r){
+        if(!r)return "原本なし";
+        const label=[r.number||"番号なし",r.date||"日付未入力",r.recipient||"宛先未入力",
+            r.projectName||"工事名未入力"].join(" ／ ");
+        return escape(label)+"<br><b>"+(r.gross===null?"下書き（未発行）":"税込 "+yen(r.gross))+"</b>";
+    }
+    const items=changes.map(c=>{
+        const reason=[c.reason,...c.fields].join(" ／ ");
+        return `<li><strong>${escape(reason)}</strong>
+            <div>端末　${line(c.from)}</div><div>ファイル　${line(c.to)}</div>
+            <small>原本合計への影響　${signed(c.delta)}</small></li>`;
+    });
+    return `<details id="safe-estimates"${blocked?" open":""}>
+        <summary><strong>発行済み見積（税込）</strong>
+        <small>端末 ${yen(from)} → ファイル ${yen(to)}<br>差額 ${signed(delta)} ／ 内訳 ${changes.length}件</small></summary>
+        <ul>${items.join("")}</ul></details>`;
+}
+function changes(before,payload,estimates,escape){
     const history=w=>[...w.projects,...w.deletedProjects||[]].reduce((n,p)=>n+p.history.length,0);
     const row=({label,before,after,added,changed,removed})=>{
         const lines=[["追加",added],["変更",changed],["削除",removed]].filter(([,items])=>items.length);
@@ -56,9 +79,13 @@ function changes(before,payload,escape){
         return `<details><summary>${title}<small>${lines.map(([l,a])=>l+" "+a.length+"件").join(" ／ ")}</small></summary>
           ${lines.map(([l,a])=>`<b>${l}</b><ul>${a.map(name=>`<li>${escape(name)}</li>`).join("")}</ul>`).join("")}</details>`;
     };
-    return `<div><strong>端末 → ファイル</strong><p class="note">作成日時　${new Date(payload.createdAt).toLocaleString("ja-JP")}</p>
+    const warning=estimates.blocked?`<div id="safe-blocked" role="alert">
+        <strong>発行済みの見積を保護するため、復元できません。</strong>
+        <p>端末のデータは変更していません。下の違いを確認し、この画面を閉じて別の控えを選んでください。</p></div>`:"";
+    return `${warning}<div><strong>端末 → ファイル</strong><p class="note">作成日時　${new Date(payload.createdAt).toLocaleString("ja-JP")}</p>
       <p class="note">変更のある項目をタップすると内訳が開きます。</p></div>
-      <div class="safe-list">${costPreview(backup.costDiff(before,payload.data),escape)}
+      <div class="safe-list">${estimatePreview(estimates,escape)}
+        ${costPreview(backup.costDiff(before,payload.data),escape)}
         ${backup.diff(before,payload.data).map(row).join("")}
         <div class="safe-line"><strong>現場の履歴</strong><span>${history(before.workspace)} → ${history(payload.data.workspace)}版</span></div>
       </div>`;
@@ -121,11 +148,14 @@ function open({restore,session,workspace,escape,download,done}){
             incoming=payload.data;
             await backup.checkImages(incoming);
             before=await session.capture(workspace);
-            backup.protect(before.documents,incoming.documents);
-            let html=changes(before,payload,escape);
+            const estimates=backup.inspectRestore(before.documents,incoming.documents);
+            let html=changes(before,payload,estimates,escape);
             const w=before.workspace;
             const protect=!!(w.projects.length || w.deletedProjects?.length || w.masters.length || before.documents.length);
-            if(backup.equivalent(before,incoming)){
+            if(estimates.blocked){
+                // Read-only preview. Never offer control-copy verification or a force restore.
+                before=incoming=null;
+            }else if(backup.equivalent(before,incoming)){
                 html+='<strong>保存内容が一致しています。復元は不要です。</strong>';
             }else{
                 if(protect){
@@ -136,7 +166,8 @@ function open({restore,session,workspace,escape,download,done}){
                     html+=`<strong>今の端末の控えを保存</strong><p class="note">選んだファイルと同じパスワードで控えを作りました。
                         控えを別名のまま保存し、照合すると復元できます。</p>${saveActions("tcs-before-restore")}`;
                 }
-                html+=`<p class="note warning">この端末のTCS本体の保存内容をすべて置き換えます。発行原本も対象です。
+                html+=session.canSeed?`<p class="note warning">空の共有領域へ全データを送信します。架空の検証データだけを使用してください。</p>
+                  <button type="button" data-safe="apply">共有領域に取り込む</button>`:`<p class="note warning">この端末のTCS本体の保存内容をすべて置き換えます。発行済みの見積と請求履歴は保持されます。
                   ほかのTCS画面は先に閉じ、復元後は旧版を使わないでください。</p>
                   <button type="button" data-safe="apply" ${protect?"disabled":""}>全置換して復元</button>`;
             }
@@ -161,7 +192,7 @@ function open({restore,session,workspace,escape,download,done}){
         if(key==="download")return download(bytes,restore?"tcs-before-restore":"tcs-backup","application/octet-stream","tcs");
         if(key==="share")return navigator.share({files:[file]});
         if(key==="apply" && before && incoming && (!bytes || verified)){
-            if(!confirm("この端末のTCSの全現場・見積原本・請求履歴・マスター・印影・日報を置き換えます。復元しますか？"))return;
+            if(!confirm(session.canSeed?"検証用サーバーへ全データを送信します。架空データの初回取込を行いますか？":"この端末のTCSの全現場・見積原本・請求履歴・マスター・印影・日報を置き換えます。復元しますか？"))return;
             const next=await session.restore(before,incoming);
             close();
             done(next);
