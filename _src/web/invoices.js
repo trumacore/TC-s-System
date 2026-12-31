@@ -213,7 +213,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                     $("#inv-dates-state").textContent=!pendingDate && first && extra.every(row=>row.date===first)
                         ?first.replaceAll("-","/")+" を全"+extra.length+"件に反映済み":"";
                 }
-                const lines=linked?edits.lines(edits.project(linked.lines,adjustments)):[];
+                const lines=linked?edits.project(linked.lines,adjustments).filter(Boolean):[];
                 const totals=ledger.amounts(header,extra,lines);
                 sum.textContent="税込 "+money(totals.total);
             }catch{sum.textContent="入力中";}
@@ -285,17 +285,15 @@ function invoices({store,makeId,escape:h,download,notify}){
         }
         function adjustmentNote(doc,confirmChanges=true){
             const source=doc.originalLines;
-            const kept=edits.retained(source,doc.adjustments);
+            const final=doc.lines.filter(l=>l.sourceType==="worklog");
+            const kept=new Set(final.map(l=>l.sourceId));
             const unbilled=new Set(source.map(l=>l.sourceId)).size-kept.size;
             const total=rows=>money(rows.reduce((sum,l)=>sum+BigInt(l.amount),0n));
             const byId=new Map(source.map(l=>[l.id,l]));
-            const final=doc.lines.filter(l=>l.sourceType==="worklog");
             const printed=new Map(final.map(l=>[l.id,l]));
             const describe=l=>h(l.date+" "+l.name+" "+l.qty+l.unit+" × "+l.price+"円")+"　"+money(l.amount);
-            const list=doc.adjustments.map(c=>{
-                const originals=c.ids.map(id=>describe(byId.get(id))).join("<br>");
-                return `<li>${originals}<br>→ ${c.row?describe(printed.get(c.ids[0])):"請求から削除"}</li>`;
-            });
+            const list=doc.adjustments.map(({id,row})=>
+                `<li>${describe(byId.get(id))}<br>→ ${row?describe(printed.get(id)):"請求から削除"}</li>`);
             return `<details id="inv-changes"><summary>日報分の変更（税別）　${total(source)} → ${total(final)}</summary>
                 <ul>${list.join("")}</ul></details>
                 ${confirmChanges?`<small>日報${kept.size}件が請求済みになります。${unbilled?"全行を外した"+unbilled+"件は未請求のままです。":""}一部だけ削除した明細は次回に繰り越されません。</small>
@@ -402,7 +400,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 el.remove();
                 dirty=true;
                 update();
-            }else if(["combine","omit-row","restore-row"].includes(key)){
+            }else if(["omit-row","restore-row"].includes(key)){
                 if(daily.act(key,b)){
                     dirty=true;
                     $("[role=alert]").hidden=true;

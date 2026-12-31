@@ -15,8 +15,7 @@ const stale="請求書・取引先・日報が更新されました。発行履�
 const problem="請求原本と台帳・日報の整合性を確認できません。";
 const same=(a,b)=>canonical(a)===canonical(b);
 const key=n=>n.toUpperCase();
-const ids=doc=>doc.version===3 ? edits.retained(doc.originalLines,doc.adjustments) :
-    new Set(doc.lines.filter(l=>l.sourceType==="worklog").map(l=>l.sourceId));
+const ids=doc=>new Set(doc.lines.filter(l=>l.sourceType==="worklog").map(l=>l.sourceId));
 function check(ok,message=problem){if(!ok)throw Error(message);}
 function fields(x,names){
     check(x && typeof x==="object" && !Array.isArray(x) && Object.keys(x).length===names.length &&
@@ -75,7 +74,7 @@ function origin(ref,header,extra,filter){
 function adjusted(h,filter,extra,originalLines,adjustments){
     check(filter && h.basis==="out" && Array.isArray(adjustments) && adjustments.length>0);
     const range=scope(filter);
-    const linked=edits.lines(edits.project(originalLines,adjustments));
+    const linked=edits.project(originalLines,adjustments).filter(Boolean);
     check(linked.length,"日報の明細を1行以上残してください。手入力だけの場合は新規請求書から作成できます。");
     check(linked.every(l=>l.date>=range.start && l.date<=range.end),"日報の取引日は締め期間内で入力してください。");
     return {version:3,header:h,filter,originalLines,adjustments,...amounts(h,extra,linked)};
@@ -128,7 +127,7 @@ function verifyLinks(doc,record){
     if(!selected.size)return;
     const entries=record?.entries.filter(e=>selected.has(e.id));
     // Fully omitted days remain unbilled. Even a single retained component
-    // (including a grouped toll) locks its day and verifies all original lines.
+    // locks its day and verifies all original lines.
     const original=doc.version===3 ? doc.originalLines.filter(l=>selected.has(l.sourceId)) :
         doc.lines.filter(l=>l.sourceType==="worklog");
     check(entries?.length===selected.size && !days.unverified(record,original).length);

@@ -484,7 +484,7 @@ test("v7 encrypted round trip preserves old originals, new types and locks witho
 
 const editLine=(doc,index,patch)=>{
     const {id,date,name,qty,unit,price}=doc.lines[index];
-    return {ids:[id],row:patch===null?null:{date,name,qty,unit,price,...patch}};
+    return {id,row:patch===null?null:{date,name,qty,unit,price,...patch}};
 };
 const adjusted=(changes,number="DEC-A",extra=[])=>({...linked({number},extra),adjustments:changes});
 test("new issues need a transfer destination, old bankless originals and incomplete drafts still open",()=>{
@@ -569,63 +569,59 @@ test("adjusted drafts retain unfinished edits and compare all source revisions b
     const plain=drafts.prepare(d,null,linked(),s);
     assert.equal(plain.version,1);
     const altered=structuredClone(d);
-    altered.input.adjustments[0].ids=["missing"];
+    altered.input.adjustments[0].id="missing";
     assert.throws(()=>drafts.validate(altered));
 });
 
-const changes=require("../_src/dist/invoice-adjustments.js");
 function commute(){
     const trip={...toll,fuel:"yes",toll:"both",returnYen:"920",km:"100",kmPerL:"10",yenPerL:"170",
         fuelRound:"floor",route:"往復",origin:"PRIVATE-ORIGIN"};
     const a=add(blank(),day("first",18,{travel:trip}));
     return add(a,day("second",20,{travel:toll}));
 }
-test("one trip line can combine fuel and ETC across days without charging labor twice or losing a lock",()=>{
+test("fuel and ETC stay separate until the user changes individual rows to a negotiated amount",()=>{
     const s=commute(),base=compose(linked(),s);
     assert.equal(base.subtotal,"40380");
-    const group=changes.combine(base.lines);
-    assert.deepEqual(group[0].row,{name:"遠方交通費",qty:"1",unit:"式",date:"2026-12-20",price:"4380"});
-    const v=adjusted(group);
+    const travel=base.lines.map((l,i)=>l.id.includes(":travel:")?i:null).filter(i=>i!==null);
+    assert.equal(travel.length,4);
+    const v=adjusted([editLine(base,travel[0],{name:"遠方交通費",qty:"1",unit:"式",price:"4000"}),
+        ...travel.slice(1).map(i=>editLine(base,i,null))]);
     const {doc,ledger,snapshot}=issue(s,v);
-    assert.equal(doc.total,base.total);
+    assert.equal(doc.subtotal,"40000");
+    assert.equal(doc.total,"44000");
     assert.equal(doc.lines.length,3);
     assert.equal(doc.lines.filter(l=>l.name==="遠方交通費").length,1);
     assert.doesNotMatch(render(doc),/ETC|ガソリン|PRIVATE|originalLines|first:travel/);
     assert.deepEqual(snapshot.record.billed.map(l=>l.id),["first","second"]);
-    const labor=base.lines.findIndex(l=>l.id==="second:labor");
-    const onlyGrouped=issue(s,adjusted([...group,editLine(base,labor,null)]));
-    assert.equal(onlyGrouped.doc.subtotal,"22380");
-    assert.deepEqual(onlyGrouped.snapshot.record.billed.map(l=>l.id),["first","second"]);
-    assert.throws(()=>compose(linked(),onlyGrouped.snapshot));
+    assert.throws(()=>compose(linked(),snapshot));
     assert.equal(invoices.cancel(snapshot,ledger,v.header.number,"訂正",at).record.billed.length,0);
+    assert.deepEqual(compose(linked(),s),base);
 });
-test("travel sum uses edited values, omits deleted rows and never treats missing or fractional yen as zero",()=>{
+test("editing one travel row leaves others unchanged and never treats missing or fractional yen as zero",()=>{
     const s=commute(),base=compose(linked(),s);
     const fuel=base.lines.findIndex(l=>l.id.endsWith(":fuel"));
     const back=base.lines.findIndex(l=>l.id.endsWith(":return"));
     const edits=[editLine(base,fuel,{qty:"0.5",price:"2000"}),editLine(base,back,null)];
-    const combined=changes.combine(base.lines,edits);
-    assert.equal(combined.at(-1).row.price,"2760");
-    assert.equal(compose(adjusted(combined),s).subtotal,"38760");
-    combined.at(-1).row.name="交通費一式";
-    combined.at(-1).row.price="0";
-    assert.equal(compose(adjusted(combined),s).subtotal,"36000");
+    const result=compose(adjusted(edits),s);
+    assert.equal(result.subtotal,"38760");
+    for(const [i,l] of base.lines.entries())if(i!==fuel && i!==back)
+        assert.deepEqual(result.lines.find(a=>a.id===l.id),l);
+    assert.equal(compose(adjusted([editLine(base,fuel,{price:"0"})]),s).subtotal,"38680");
     for(const price of ["","0.5","3"]){
         const invalid=[editLine(base,fuel,{qty:"0.5",price})];
-        assert.throws(()=>changes.combine(base.lines,invalid));
         assert.throws(()=>compose(adjusted(invalid),s));
     }
 });
-test("unknown, duplicate, cross-kind, out-of-period or inconsistent adjustments fail closed",()=>{
+test("unknown, duplicate, forged, out-of-period or inconsistent adjustments fail closed",()=>{
     const s=commute(),base=compose(linked(),s);
-    const group=changes.combine(base.lines)[0],first=editLine(base,0,{name:"変更"});
-    for(const bad of [[first,first],[{...group,ids:["missing"]}],[{...group,ids:[...group.ids].reverse()}],
-        [{...group,ids:[first.ids[0],...group.ids]}],[{...group,row:{...group.row,amount:"1"}}],
+    const first=editLine(base,0,{name:"変更"});
+    for(const bad of [[first,first],[{...first,id:"missing"}],[{...first,id:[first.id]}],
+        [{...first,row:{...first.row,sourceId:"other"}}],[{...first,row:{...first.row,amount:"1"}}],
         [editLine(base,0,{date:"2026-12-22"})],base.lines.map((l,i)=>editLine(base,i,null))])
         assert.throws(()=>compose(adjusted(bad),s));
     assert.throws(()=>compose({...form(),adjustments:[first]},s));
-    const data=workspace(issue(s,adjusted([group])));
-    for(const mutate of [d=>d.adjustments[0].ids.pop(),d=>d.originalLines[1].price="42",
+    const data=workspace(issue(s,adjusted([first])));
+    for(const mutate of [d=>d.adjustments[0].id="missing",d=>d.originalLines[1].price="42",
         d=>d.originalLines[1].name="その他",d=>d.lines[1].price="999",d=>d.adjustments[0].row.price="100",
         d=>d.header.issuer="",d=>d.header.bank="",d=>d.originalLines[1].sourceRevision++ ]){
         const bad=structuredClone(data);
@@ -636,8 +632,8 @@ test("unknown, duplicate, cross-kind, out-of-period or inconsistent adjustments 
     bad.documents[2].billed.pop();
     assert.throws(()=>backup.validate(bad));
 });
-test("manual and estimate issues after a grouped invoice preserve ledger version and previous history",async()=>{
-    const s=commute(),v=adjusted(changes.combine(compose(linked(),s).lines));
+test("manual and estimate issues after an edited invoice preserve ledger version and previous history",async()=>{
+    const s=commute(),v=adjusted([editLine(compose(linked(),s),1,{name:"交通費",price:"1600"})]);
     const first=issue(s,v);
     const row=estimateRow({},true),{ref,input,doc}=transfer(row);
     const next=invoices.issue(first.snapshot,first.ledger,input,doc,at,ref);

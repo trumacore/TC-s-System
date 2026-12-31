@@ -931,25 +931,27 @@ class NativeInvoice(BrowserCase):
         expect(p.locator("#inv-sum")).to_contain_text("23,650")
         expect(p.locator("details[data-daily]")).to_have_count(4)
 
-    def test_combined_travel_draft_resume_reconcile_issue_and_reprint(self):
+    def test_individual_travel_edits_resume_reconcile_issue_and_reprint(self):
         p = self.page
         p.set_viewport_size({"width": 320, "height": 690})
         self.travel_bill()
         prior = self.record()["entries"]
-        self.accept = False
-        self.inv("combine")
-        expect(p.locator("details[data-daily]")).to_have_count(4)
-        self.accept = True
-        self.inv("combine")
-        group = p.locator("details[data-daily]").last
-        expect(group.locator("[name=name]")).to_have_value("遠方交通費")
-        expect(group.locator("[name=price]")).to_have_value("3500")
-        expect(p.locator("#inv-sum")).to_contain_text("23,650")
-        group.locator("[data-inv=restore-row]").tap()
-        expect(p.locator("details[data-daily]")).to_have_count(4)
-        self.inv("combine")
-        group.locator("[name=name]").fill("遠方交通費 <一括>")
-        group.locator("[name=price]").fill("3000")
+        expect(p.locator("#inv-linked")).not_to_contain_text("交通費をまとめる")
+        fuel = p.locator("details[data-daily]").filter(has_text="ガソリン代")
+        fuel.locator("summary").tap()
+        fuel.locator("[name=name]").fill("遠方交通費 <見本>")
+        fuel.locator("[name=unit]").fill("式")
+        fuel.locator("[name=price]").fill("3000")
+        for label in ("ETC（往路）", "ETC（復路）"):
+            toll = p.locator("details[data-daily]").filter(has_text=label)
+            toll.locator("summary").tap()
+            self.accept = False
+            toll.locator("[data-inv=omit-row]").tap()
+            expect(toll).to_have_count(1)
+            self.accept = True
+            toll.locator("[data-inv=omit-row]").tap()
+        expect(p.locator("details[data-daily]")).to_have_count(2)
+        expect(fuel.locator("[name=price]")).to_have_value("3000")
         expect(p.locator("#inv-sum")).to_contain_text("23,100")
         self.assertTrue(p.locator("#invoice-desk .wl-body").evaluate("e=>e.scrollWidth<=e.clientWidth+1"))
         self.inv("keep")
@@ -971,7 +973,7 @@ class NativeInvoice(BrowserCase):
         p.check("#invoice-desk [name=reconcile]")
         self.issue_invoice()
         html = self.file()
-        self.assertIn("遠方交通費 &lt;一括&gt;", html)
+        self.assertIn("遠方交通費 &lt;見本&gt;", html)
         for token in ("ガソリン代", "ETC", "PRIVATE", "originalLines", "adjustments", "21,500"):
             self.assertNotIn(token, html)
         self.assertEqual(self.record()["entries"], prior)

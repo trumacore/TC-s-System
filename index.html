@@ -2270,71 +2270,41 @@ exports.IndexedDbAdapter = IndexedDbAdapter;
 },
 "dist/invoice-adjustments.js":function(require,module,exports){
 "use strict";
-// A projection of verified Worklog lines. The editor controls only public fields.
-// A null row means omission. One line may represent several travel sources.
-const engine=require("../../labs/billing/_source/invoice");
+// One optional edit per verified source. Only public fields are editable.
+// A null row omits that line from the invoice without changing the Worklog.
 const limits={date:10,name:160,qty:10,unit:12,price:12};
 const keys=Object.keys(limits);
-const travel=line=>/:travel:(fuel|toll|return)$/.test(line.id);
-function check(ok,message="日報から取り込んだ明細の変更を確認してください。"){
-    if(!ok)throw Error(message);
+function check(ok){
+    if(!ok)throw Error("日報から取り込んだ明細の変更を確認してください。");
 }
 function shape(o,fields){
     check(o && typeof o==="object" && !Array.isArray(o) &&
         Object.keys(o).length===fields.length && fields.every(k=>Object.hasOwn(o,k)));
 }
-// The draft only needs field shape and identity checks. Final amounts and dates
-// are always checked again by the invoice engine when composing and replaying.
+// Incomplete drafts are allowed. The invoice engine validates dates, amounts
+// and tax when composing, issuing and replaying the resulting document.
 function project(source,changes=[]){
-    const order=new Map(source.map((l,i)=>[l.id,i]));
-    check(order.size===source.length && Array.isArray(changes));
-    const taken=new Map();
+    const ids=new Set(source.map(l=>l.id));
+    check(ids.size===source.length && Array.isArray(changes));
+    const byId=new Map();
     for(const change of changes){
-        shape(change,["ids","row"]);
-        const {ids,row}=change;
-        check(Array.isArray(ids) && ids.length>0);
-        let prev=-1;
-        for(const id of ids){
-            const i=order.get(id);
-            check(i>prev && !taken.has(id) && (ids.length===1 || travel(source[i])));
-            taken.set(id,change);
-            prev=i;
-        }
+        shape(change,["id","row"]);
+        const {id,row}=change;
+        check(ids.has(id) && !byId.has(id));
         if(row!==null){
             shape(row,keys);
             for(const k of keys)check(typeof row[k]==="string" && row[k].length<=limits[k] &&
                 !/[\x00-\x1f]/.test(row[k]));
             check(!row.date || /^\d{4}-\d\d-\d\d$/.test(row.date));
         }
+        byId.set(id,row);
     }
-    const groups=[];
-    for(const original of source){
-        const change=taken.get(original.id);
-        if(change && change.ids[0]!==original.id)continue;
-        const line=change ? (change.row===null?null:{...original,...change.row}) : original;
-        groups.push({original,ids:change?.ids??[original.id],line,changed:!!change});
-    }
-    return groups;
+    return source.map(l=>{
+        const row=byId.get(l.id);
+        return row===undefined?l:row===null?null:{...l,...row};
+    });
 }
-const lines=groups=>groups.filter(g=>g.line).map(g=>g.line);
-function retained(source,changes){
-    const included=new Set(project(source,changes).filter(g=>g.line).flatMap(g=>g.ids));
-    return new Set(source.filter(l=>included.has(l.id)).map(l=>l.sourceId));
-}
-function combine(source,changes=[]){
-    const groups=project(source,changes).filter(g=>g.line && travel(g.original));
-    check(groups.length>=2,"まとめる交通費を2行以上残してください。");
-    const parts=lines(groups);
-    const totals=engine.calculate({schema:engine.schema,basis:"out",rounding:"floor",
-        lines:parts.map(l=>({...l,unit:l.unit||"—"}))});
-    check(totals.subtotal.length<=12,"合算額が単価の上限を超えます。個別の明細で請求してください。");
-    const ids=new Set(groups.flatMap(g=>g.ids));
-    const ordered=source.filter(l=>ids.has(l.id)).map(l=>l.id);
-    const date=parts.reduce((latest,l)=>l.date>latest?l.date:latest,"");
-    return [...changes.filter(c=>!ids.has(c.ids[0])),
-        {ids:ordered,row:{date,name:"遠方交通費",qty:"1",unit:"式",price:totals.subtotal}}];
-}
-module.exports={keys,travel,project,lines,retained,combine};
+module.exports={keys,project};
 
 },
 "dist/invoice-check.js":function(require,module,exports){
@@ -2498,8 +2468,7 @@ const stale="請求書・取引先・日報が更新されました。発行履�
 const problem="請求原本と台帳・日報の整合性を確認できません。";
 const same=(a,b)=>canonical(a)===canonical(b);
 const key=n=>n.toUpperCase();
-const ids=doc=>doc.version===3 ? edits.retained(doc.originalLines,doc.adjustments) :
-    new Set(doc.lines.filter(l=>l.sourceType==="worklog").map(l=>l.sourceId));
+const ids=doc=>new Set(doc.lines.filter(l=>l.sourceType==="worklog").map(l=>l.sourceId));
 function check(ok,message=problem){if(!ok)throw Error(message);}
 function fields(x,names){
     check(x && typeof x==="object" && !Array.isArray(x) && Object.keys(x).length===names.length &&
@@ -2558,7 +2527,7 @@ function origin(ref,header,extra,filter){
 function adjusted(h,filter,extra,originalLines,adjustments){
     check(filter && h.basis==="out" && Array.isArray(adjustments) && adjustments.length>0);
     const range=scope(filter);
-    const linked=edits.lines(edits.project(originalLines,adjustments));
+    const linked=edits.project(originalLines,adjustments).filter(Boolean);
     check(linked.length,"日報の明細を1行以上残してください。手入力だけの場合は新規請求書から作成できます。");
     check(linked.every(l=>l.date>=range.start && l.date<=range.end),"日報の取引日は締め期間内で入力してください。");
     return {version:3,header:h,filter,originalLines,adjustments,...amounts(h,extra,linked)};
@@ -2611,7 +2580,7 @@ function verifyLinks(doc,record){
     if(!selected.size)return;
     const entries=record?.entries.filter(e=>selected.has(e.id));
     // Fully omitted days remain unbilled. Even a single retained component
-    // (including a grouped toll) locks its day and verifies all original lines.
+    // locks its day and verifies all original lines.
     const original=doc.version===3 ? doc.originalLines.filter(l=>selected.has(l.sourceId)) :
         doc.lines.filter(l=>l.sourceType==="worklog");
     check(entries?.length===selected.size && !days.unverified(record,original).length);
@@ -5062,7 +5031,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                     $("#inv-dates-state").textContent=!pendingDate && first && extra.every(row=>row.date===first)
                         ?first.replaceAll("-","/")+" を全"+extra.length+"件に反映済み":"";
                 }
-                const lines=linked?edits.lines(edits.project(linked.lines,adjustments)):[];
+                const lines=linked?edits.project(linked.lines,adjustments).filter(Boolean):[];
                 const totals=ledger.amounts(header,extra,lines);
                 sum.textContent="税込 "+money(totals.total);
             }catch{sum.textContent="入力中";}
@@ -5134,17 +5103,15 @@ function invoices({store,makeId,escape:h,download,notify}){
         }
         function adjustmentNote(doc,confirmChanges=true){
             const source=doc.originalLines;
-            const kept=edits.retained(source,doc.adjustments);
+            const final=doc.lines.filter(l=>l.sourceType==="worklog");
+            const kept=new Set(final.map(l=>l.sourceId));
             const unbilled=new Set(source.map(l=>l.sourceId)).size-kept.size;
             const total=rows=>money(rows.reduce((sum,l)=>sum+BigInt(l.amount),0n));
             const byId=new Map(source.map(l=>[l.id,l]));
-            const final=doc.lines.filter(l=>l.sourceType==="worklog");
             const printed=new Map(final.map(l=>[l.id,l]));
             const describe=l=>h(l.date+" "+l.name+" "+l.qty+l.unit+" × "+l.price+"円")+"　"+money(l.amount);
-            const list=doc.adjustments.map(c=>{
-                const originals=c.ids.map(id=>describe(byId.get(id))).join("<br>");
-                return `<li>${originals}<br>→ ${c.row?describe(printed.get(c.ids[0])):"請求から削除"}</li>`;
-            });
+            const list=doc.adjustments.map(({id,row})=>
+                `<li>${describe(byId.get(id))}<br>→ ${row?describe(printed.get(id)):"請求から削除"}</li>`);
             return `<details id="inv-changes"><summary>日報分の変更（税別）　${total(source)} → ${total(final)}</summary>
                 <ul>${list.join("")}</ul></details>
                 ${confirmChanges?`<small>日報${kept.size}件が請求済みになります。${unbilled?"全行を外した"+unbilled+"件は未請求のままです。":""}一部だけ削除した明細は次回に繰り越されません。</small>
@@ -5251,7 +5218,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 el.remove();
                 dirty=true;
                 update();
-            }else if(["combine","omit-row","restore-row"].includes(key)){
+            }else if(["omit-row","restore-row"].includes(key)){
                 if(daily.act(key,b)){
                     dirty=true;
                     $("[role=alert]").hidden=true;
@@ -5452,20 +5419,16 @@ module.exports={render};
 const edits=require("../dist/invoice-adjustments.js");
 const ledger=require("../dist/invoices.js");
 
-// Only the invoice copy is editable. Rebuild the compact list when its
-// structure changes, never on a keystroke or while composing Japanese text.
+// Edit the invoice copy in place. Never rebuild a sibling row while typing.
 function dailyLines({win,source,adjustments,escape:h,button,field,date,pair,money}){
     const original=source.lines;
-    let groups=edits.project(original,adjustments);
-    const container=()=>win.querySelector("#inv-linked");
-    const rows=()=>[...container().querySelectorAll("[data-daily]")];
     const readRow=el=>Object.fromEntries(edits.keys.map(k=>[k,el.querySelector(`[name="${k}"]`).value]));
     function read(){
         const changes=[];
-        for(const el of rows()){
-            const {ids,line,original}=groups[Number(el.dataset.daily)];
-            const row=line?readRow(el):null;
-            if(!row || ids.length>1 || edits.keys.some(k=>row[k]!==original[k]))changes.push({ids,row});
+        for(const el of win.querySelectorAll("#inv-linked [data-daily]")){
+            const source=original[Number(el.dataset.daily)];
+            const row=el.matches("details")?readRow(el):null;
+            if(!row || edits.keys.some(k=>row[k]!==source[k]))changes.push({id:source.id,row});
         }
         return changes;
     }
@@ -5480,49 +5443,31 @@ function dailyLines({win,source,adjustments,escape:h,button,field,date,pair,mone
     function refresh(el){
         const detail=el.closest("details[data-daily]");
         if(!detail)return;
-        const group=groups[Number(detail.dataset.daily)];
-        detail.querySelector("summary").innerHTML=label({...group.original,...readRow(detail)});
+        const source=original[Number(detail.dataset.daily)];
+        detail.querySelector("summary").innerHTML=label({...source,...readRow(detail)});
     }
-    function markup(){
-        const count=groups.filter(g=>g.line && edits.travel(g.original)).length;
-        return (count>=2?button("combine","交通費をまとめる（"+count+"行）")+
-            "<small>残したガソリン代とETC代を合計し、遠方交通費1式にします。取引日は最後の交通費の日付から変更できます。</small>":"")+
-            groups.map(({line:r,original:o,ids},i)=>{
-                if(!r)return `<div data-daily="${i}" class="inv-omitted"><small>削除済み　${h(ids.length>1?"交通費 "+ids.length+"行":o.name)}　${h(o.date)}</small>
-                    ${button("restore-row","日報の明細に戻す")}</div>`;
-                return `<details class="inv-linked" data-daily="${i}">
-                    <summary>${label(r)}</summary>
-                    <small>${ids.length>1?"交通費 "+ids.length+"行を合算":"日報　"+h(o.name)+"　"+money(o.amount)} ／ 税別・標準10%</small>
-                    ${field("name","品目",r.name,160)}
-                    ${date("date","取引日",r.date)}
-                    ${pair(field("qty","数量",r.qty,10,'inputmode="decimal"'),field("unit","単位",r.unit,12))}
-                    ${field("price","単価（円）",r.price,12,'inputmode="numeric"')}
-                    ${pair(button("restore-row",ids.length>1?"合算を解除":"日報の値に戻す"),button("omit-row","請求から削除"))}
-                </details>`;
-            }).join("");
+    function item(r,i){
+        const o=original[i];
+        if(!r)return `<div data-daily="${i}" class="inv-omitted"><small>削除済み　${h(o.name)}　${h(o.date)}</small>
+            ${button("restore-row","日報の明細に戻す")}</div>`;
+        return `<details class="inv-linked" data-daily="${i}">
+            <summary>${label(r)}</summary>
+            <small>日報　${h(o.name)}　${money(o.amount)} ／ 税別・標準10%</small>
+            ${field("name","品目",r.name,160)}
+            ${date("date","取引日",r.date)}
+            ${pair(field("qty","数量",r.qty,10,'inputmode="decimal"'),field("unit","単位",r.unit,12))}
+            ${field("price","単価（円）",r.price,12,'inputmode="numeric"')}
+            ${pair(button("restore-row","日報の値に戻す"),button("omit-row","請求から削除"))}
+        </details>`;
     }
+    const markup=()=>edits.project(original,adjustments).map(item).join("");
     function act(key,b){
-        let changes=read(),index=0;
-        if(key==="combine"){
-            changes=edits.combine(original,changes);
-            const combined=changes.at(-1);
-            if(!confirm(`交通費${combined.ids.length}行を「遠方交通費」1式（税別 ${money(combined.row.price)}）にまとめますか？\n取引日　${combined.row.date}\n合算を解除すると日報の値に戻ります。`))return false;
-            groups=edits.project(original,changes);
-            index=groups.findIndex(g=>g.ids[0]===combined.ids[0]);
-        }else{
-            const group=groups[Number(b.closest("[data-daily]").dataset.daily)];
-            const id=group.ids[0];
-            const remove=key==="omit-row";
-            if(!confirm(remove?"この明細を請求書から削除しますか？ 日報には残ります。":"この明細を日報の値に戻しますか？ この行の編集内容は破棄されます。"))return false;
-            changes=changes.filter(c=>c.ids[0]!==id);
-            if(remove)changes.push({ids:group.ids,row:null});
-            groups=edits.project(original,changes);
-            index=groups.findIndex(g=>g.ids[0]===id);
-        }
-        container().innerHTML=markup();
-        const target=rows()[index];
-        if(key==="combine")target.open=true;
-        target.scrollIntoView({block:"center"});
+        const el=b.closest("[data-daily]"),i=Number(el.dataset.daily);
+        const remove=key==="omit-row";
+        if(el.matches("details") && !confirm(remove?"この明細を請求書から削除しますか？ 日報には残ります。":
+            "この明細を日報の値に戻しますか？ この行の編集内容は破棄されます。"))return false;
+        el.outerHTML=item(remove?null:original[i],i);
+        win.querySelector(`#inv-linked [data-daily="${i}"]`).scrollIntoView({block:"center"});
         return true;
     }
     return {read,markup,act,refresh};
