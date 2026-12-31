@@ -117,7 +117,8 @@ function session(notify){
         const ready=phase==="ready" && verified?.rev===head;
         el.textContent=(message[phase]||"控えの状態を取得できません。")+
             (!ready && verified?" 前回の照合　"+last:"")+
-            (pending?" この端末の未送信分は含まれません。":"");
+            (pending?" この端末の未送信分は含まれません。":
+                Number.isSafeInteger(head) && head!==rev?" 共有版を開き直して更新を確認してください。":"");
         el.classList.toggle("warning",phase==="failed" || !phase);
         document.getElementById("company-backup-download").hidden=!ready || pending || stale || uncertain || rev!==head;
         document.getElementById("company-backup-check").hidden=phase==="off" || phase==="empty";

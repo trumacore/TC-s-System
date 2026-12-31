@@ -43,11 +43,11 @@ async function lab(t){
 }
 async function waitFor(archive,phase,rev){
     for(let i=0;i<500;i++){
-        const s=archive.status();
+        const s=await archive.status();
         if(s.phase===phase && s.rev===rev)return s;
         await pause(20);
     }
-    assert.fail("unexpected status "+JSON.stringify(archive.status()));
+    assert.fail("unexpected status "+JSON.stringify(await archive.status()));
 }
 
 test("explicit configuration only, separate credentials and a private destination outside the repository",async t=>{
@@ -58,8 +58,38 @@ test("explicit configuration only, separate credentials and a private destinatio
     assert.deepEqual(paths(),[]);
     assert.equal(await disabled.download(db.info()),null);
     for(const options of [{password:login},{password:"too short"},{directory:dir},
-        {directory:__dirname},{directory:join(dir,"missing")}])assert.throws(()=>start(options));
+        {directory:__dirname},{directory:"relative"}])assert.throws(()=>start(options));
     assert.equal(db.info().rev,1);
+});
+test("restart with an absent backup drive preserves shared access, stays pending and rechecks on reconnect",async t=>{
+    const {db,file,dir,directory}=await lab(t);
+    const {start}=await import("../company/server.mjs");
+    db.commit(edit(db));
+    const offline=join(dir,"offline");
+    fs.renameSync(directory,offline);
+    const server=await start({file,archive:{directory,password}});
+    let cookie="";
+    async function post(path,body={}){
+        const r=await fetch(server.url+"/"+path,{method:"POST",headers:{
+            "X-TCS":"1","Content-Type":"application/json",origin:server.url,cookie},body:JSON.stringify(body)});
+        assert.equal(r.status,200);
+        if(path==="login")cookie=r.headers.get("set-cookie").split(";")[0];
+        return r.json();
+    }
+    try{
+        await post("login",{password:login});
+        const remote={status:async()=>(await post("check")).backup};
+        assert.equal((await waitFor(remote,"failed",1)).error,"storage");
+        assert.equal((await post("state")).rev,1);
+        assert.equal((await post("commit",edit(db))).rev,2);
+        assert.ok(!fs.existsSync(directory));
+        fs.renameSync(offline,directory);
+        await post("backup-check");
+        const last=await waitFor(remote,"ready",2);
+        assert.equal(last.verified.rev,2);
+        assert.equal(fs.readdirSync(directory).length,1);
+        assert.equal(db.info().rev,2);
+    }finally{await server.close();}
 });
 test("document-only commits produce encrypted, reopenable .tcs files without any session credentials",async t=>{
     const {db,start,paths}=await lab(t);

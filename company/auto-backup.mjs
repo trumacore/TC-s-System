@@ -30,7 +30,7 @@ function folder(directory,file){
     const initial=statSync(path);
     function check(){
         const now=statSync(path);
-        requireValid(realpathSync(path)===path && now.isDirectory() && (now.mode&0o077)===0 &&
+        requireValid(realpathSync(directory)===path && now.isDirectory() && (now.mode&0o077)===0 &&
             now.ino===initial.ino && now.dev===initial.dev,"storage");
     }
     check();
@@ -96,7 +96,13 @@ export function automatic(db,file,config){
     const {directory,password}=config;
     backup.password(password);
     requireValid(!db.authenticate(password),"password");
-    const files=folder(directory,file);
+    let files;
+    try{files=folder(directory,file);}
+    catch(e){
+        // An unavailable disk must not lock the owner out of the shared data.
+        // Retry only the original path, with the same checks, never mkdir.
+        if(!["ENOENT","ENODEV","ESTALE","EIO"].includes(e.code))throw e;
+    }
     let verified=null,error=null,active=null,timer=null,waiting=false,stopped=false,delay=5000;
     function status(rev=db.info().rev){
         const phase=error?"failed":active?"checking":!rev?"empty":verified?.rev===rev?"ready":"waiting";
@@ -113,6 +119,7 @@ export function automatic(db,file,config){
         return {rev:ref.rev,name:nameOf(ref),digest:checksum(bytes),createdAt:payload.createdAt};
     }
     async function run(){
+        files??=folder(directory,file);
         const head=db.capture();
         const {space,rev,data}=head;
         const old=await files.latest(space);
