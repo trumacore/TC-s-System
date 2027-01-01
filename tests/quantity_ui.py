@@ -28,6 +28,7 @@ def workspace(**geometry):
 
 class BrowserCase(unittest.TestCase):
     browser_name = "chromium"
+    initial_html = HTML
 
     @classmethod
     def setUpClass(cls):
@@ -42,7 +43,7 @@ class BrowserCase(unittest.TestCase):
         ctx = self.browser.new_context(viewport={"width": 390, "height": 844},
                                        is_mobile=True, has_touch=True, locale="ja-JP")
         self.addCleanup(ctx.close)
-        ctx.route("**/*", lambda r: r.fulfill(body=HTML, content_type="text/html; charset=utf-8")
+        ctx.route("**/*", lambda r: r.fulfill(body=self.initial_html, content_type="text/html; charset=utf-8")
                   if r.request.url == URL else r.abort())
         self.page = ctx.new_page()
         self.page.set_default_timeout(5000)
