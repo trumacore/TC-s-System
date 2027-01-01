@@ -141,27 +141,44 @@ class CompanySync(CompanyCase):
         # Serve login + reads after a restart, but keep the write path down.
         # A foreground event alone must not report a successful upload.
         ctx = p.context
-        ctx.route("**/commit", lambda route: route.abort())
+        endpoint = self.url + "/commit"
+        blocked, replies = [], []
+
+        def interrupt(route):
+            blocked.append(route.request.method)
+            route.abort("internetdisconnected")
+
+        ctx.on("response", lambda r: replies.append(r.status) if r.url == endpoint else None)
+        ctx.route(endpoint, interrupt)
         p.context.set_offline(True)
         self.create(p, "未送信の架空現場")
         expect(p.locator("#status")).to_contain_text("未送信")
         other = self.device(820)
         expect(other.locator("#main")).not_to_contain_text("未送信の架空現場")
         p.close()
+        ctx.set_offline(False)
         p = self.page = ctx.new_page()
         p.on("pageerror", lambda e: self.errors.append(str(e)))
         p.on("dialog", self.confirm)
-        p.context.set_offline(False)
-        p.goto(self.url)
+        # Enforce the write outage on the new page itself after the network
+        # transition and observe an actual failed POST before checking the UI.
+        p.route(endpoint, interrupt)
+        blocked.clear()
+        with p.expect_event("requestfailed", lambda r: r.url == endpoint and r.method == "POST", timeout=10000):
+            p.goto(self.url)
+        self.assertIn("POST", blocked)
         expect(p.locator("#status")).to_contain_text("未送信")
         expect(p.locator(".project-name")).to_have_text("未送信の架空現場")
         other.reload()
         expect(other.locator("#status")).to_contain_text("共有版 第0版")
         expect(other.locator("#main")).not_to_contain_text("未送信の架空現場")
-        ctx.unroute("**/commit")
+        self.assertEqual(replies, [])
+        p.unroute(endpoint, interrupt)
+        ctx.unroute(endpoint, interrupt)
         p.tap("#settings")
         p.tap("#company-sync")
         expect(p.locator("#status")).to_contain_text("第1版", timeout=10000)
+        self.assertIn(200, replies)
         other.reload()
         expect(other.locator(".project-name")).to_have_text("未送信の架空現場")
 
