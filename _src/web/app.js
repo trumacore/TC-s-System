@@ -3,7 +3,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const index_js_1 = require("../dist/index.js");
 const $ = id => document.getElementById(id), main = $('main'), status = $('status'), error = $('error');
 const trial = location.protocol === 'file:' || new URLSearchParams(location.search).has('demo') || document.documentElement.dataset.preview === 'true';
-const session=trial?null:require("../dist/recovery.js").session();
+const company=!trial && document.documentElement.dataset.company==="test";
+const session=trial?null:company?require("../company/client.js").session(setStatus):require("../dist/recovery.js").session();
+if(company){
+    document.querySelector(".eyebrow").textContent="自社用検証版 / 架空データ専用";
+    document.querySelector(".app-update").hidden=true;
+}
 const fullBackup=require("./backup.js");
 const makeId = () => { if (globalThis.crypto?.randomUUID)
     return crypto.randomUUID(); const a = crypto.getRandomValues(new Uint8Array(16)); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128; const s = Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`; };
@@ -16,6 +21,7 @@ const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[k]}</svg>
 const modules = [['takeoff', '数量拾い', 'TAKEOFF', '長さ・個数を数える'], ['calc', '材料・費用', 'CALC', '材料と費用を計算'], ['output', '出力', 'OUTPUT', '見積作成・数量出力']];
 function current() { return workspace?.projects.find(r => r.current.project.id === activeId); }
 function counterStatus(){
+ if(company)return session.label();
  return trial?'試用モード｜再読み込みでリセット（端末保存なし）':'端末内保存 · '+(navigator.onLine?'オンライン':'オフライン');
 }
 function setStatus() {
@@ -41,16 +47,17 @@ function setStatus() {
   status.textContent=counterStatus();
   return;
  }
- const state=failed?'error':trial?'demo':busy?'busy':workspace?'saved':'busy';
+ const state=failed?'error':trial?'demo':busy?'busy':company && session.pending?'pending':workspace?'saved':'busy';
  const message=failed?'保存・読込エラー｜操作を確認してください':trial?(busy?'試用モード｜処理中…':'試用モード｜再読み込みでリセット（端末保存なし）'):busy?'端末内に保存中…':workspace?`${workspace.projects.length?'端末内保存済み':'保存領域接続済み'} · ${navigator.onLine?'オンライン':'オフライン'}`:'起動中…';
  if(status.dataset.state!==state)status.dataset.state=state;
- if(status.textContent!==message)status.textContent=message;
+ const text=company && !failed?(busy?'処理中…':session.label()):message;
+ if(status.textContent!==text)status.textContent=text;
 }
 function showError(e) { failed = true; error.hidden = false; error.textContent = e?.name === 'ConflictError' ? '別の画面でデータが更新されました。再読み込み後に操作してください。' : e?.name==='QuotaExceededError'?'保存容量が不足しています。保存先を確認してください。' : `処理できませんでした：${e?.message || e}`; const b = document.createElement('button'); b.textContent = '保存データを再読み込み'; b.dataset.action = 'reload'; error.append(b); setStatus(); }
 function clearError() { failed = false; error.hidden = true; error.textContent = ''; }
 function selection() { if (!workspace.projects.some(r => r.current.project.id === activeId))
     activeId = workspace.projects[0]?.current.project.id ?? null; }
-function remember() { if (!trial)
+function remember() { if (!trial && !company)
     try {
         localStorage.setItem('tc-active-project', activeId ?? '');
     }
@@ -73,6 +80,10 @@ function projectList(w,selected){
 // a confirmation, or an uncommitted operation in the workspace.
 let pendingRestore=null;
 function settingsScreen(record){
+ if(company)return '<div class="section-head"><h2>設定・データ</h2></div>'+session.settings()+
+    estimates.master.settings()+fullBackup.settings(session)+
+    (record?'<section class="panel"><h3>現場の編集履歴</h3><p>'+escape(record.current.project.name)+'</p><button data-action="history">履歴から復元</button></section>':'')+
+    '<div class="actions"><button data-view="home">ホームに戻る</button></div>';
  const backup=(trial?'':fullBackup.settings())+'<section class="panel"><h3>現場のみのバックアップ</h3><p class="note">'+
   (trial?'試用データはメモリ内のみ。再読み込みで消えます。復元は通常の保存環境で行ってください。':'このブラウザの端末内に保存しています。端末故障やデータ消去に備えて別の場所にも保管してください。')+
   '</p><p id="storage-size" class="muted" hidden></p><div class="actions"><button data-action="backup">JSONバックアップを出力</button></div>'+
@@ -272,7 +283,8 @@ function render() {
     }
     else if (view === 'settings') {
         main.innerHTML=settingsScreen(r);
-        if(!trial)storageHint($('storage-size'));
+        if(company)session.bind(copy=>fullBackup.open({restore:false,session:{capture:async()=>copy},workspace:copy.workspace,escape,download}),download);
+        else if(!trial)storageHint($('storage-size'));
     }
     else if (view === 'history' && r) {
         main.innerHTML=historyScreen(r);
@@ -476,12 +488,12 @@ function outLineFields(plan,e){
 const savedEstimateSettings=new WeakMap();
 const documents=require("../dist/document-store.js").documents(require("../dist/estimate.js"),trial,session);
 const billing=require("./invoice-check.js");
-const invoiceDesk=require("./invoices.js").invoices({store:documents.billing,makeId,escape,download:outDownload,notify:billing.notify});
+const invoiceDesk=require("./invoices.js").invoices({store:documents.billing,makeId,escape,download:outDownload,notify:billing.notify,shared:company?session:null});
 const billReview=billing.invoiceCheck({store:documents.worklog,trial,escape,start:invoiceDesk.open});
 const worklog=require("./worklog-ui.js").worklog({store:documents.worklog,trial,makeId,escape,
     showInvoice:billReview.open});
 const estimates=require("./estimates.js").estimates({
- trial,store:documents,makeId,escape,startInvoice:invoiceDesk.open,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
+ trial,store:documents,makeId,escape,startInvoice:invoiceDesk.open,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML,shared:company?session:null
 });
 function outScreen(p,e){
  const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry()+billReview.entry();
@@ -1921,7 +1933,7 @@ main.addEventListener('input', e => { if (e.target.id === 'project-name') {
 window.addEventListener('online', setStatus);
 window.addEventListener('offline', setStatus);
 (async () => { try {
-    if (!trial)
+    if (!trial && !company)
         try {
             activeId = localStorage.getItem('tc-active-project');
         }

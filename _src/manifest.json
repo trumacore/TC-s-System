@@ -1,5 +1,5 @@
 {
-  "app": "0.9.26",
+  "app": "0.9.32",
   "core": "0.7.8",
   "modules": [
     "dist/backup.js",
@@ -13,8 +13,10 @@
     "dist/estimate.js",
     "dist/index.js",
     "dist/indexeddb.js",
+    "dist/invoice-adjustments.js",
     "dist/invoice-check.js",
     "dist/invoice-drafts.js",
+    "dist/invoice-overlap.js",
     "dist/invoices.js",
     "dist/model.js",
     "dist/output.js",
@@ -31,6 +33,8 @@
     "web/invoice-check.js",
     "web/invoices.js",
     "web/invoice-html.js",
+    "web/invoice-lines.js",
+    "web/invoice-overlap.js",
     "web/parties.js",
     "web/worklog-ui.js",
     "web/app.js"
