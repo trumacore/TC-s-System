@@ -8,7 +8,7 @@ const taxes = Object.entries(quoteTaxLabels);
 const basis = [["exclusive","税抜"],["inclusive","税込"]];
 const money = n => "¥"+n.toLocaleString("ja-JP");
 
-function estimates({trial,store,makeId,escape,startInvoice,select,rounding,download,preview}) {
+function estimates({trial,store,makeId,escape,startInvoice,select,rounding,download,preview,shared=null}) {
     const master=require("./parties.js").masterUI({store,trial,makeId,escape});
     const notice = trial ? "試用中のため再読み込みで見積は消えます。" :
         "このブラウザだけに保存します。現場のバックアップには含まれません。設定から一括バックアップを作成できます。";
@@ -128,7 +128,7 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
         if(defaults===undefined)message("見積の初期値を読み込めません。自社情報と有効期限をご確認ください。",true);
     }
     function defaultsPanel(){
-        if(defaults===undefined || defaults?.seal || defaults?.reg)return "";
+        if(defaults===undefined || defaults?.seal || defaults?.reg || defaults?.bank)return "";
         return `<details class="est-wide est-defaults">
           <summary>この見積から自社情報を登録</summary>
           <p class="note">設定の自社情報と有効期限を更新します。会社印は「設定」から登録できます。${trial?"試用中は再読み込みで消えます。":"このブラウザのみに保存します。"}</p>
@@ -136,7 +136,7 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
         </details>`;
     }
     async function updateDefaults(clear){
-        if(defaults===undefined || defaults?.seal || defaults?.reg)return;
+        if(defaults===undefined || defaults?.seal || defaults?.reg || defaults?.bank)return;
         const values=clear?{issuer:"",validity:""}:{issuer:input.issuer.trim(),validity:input.validity.trim()};
         if(!clear && !values.issuer && !values.validity)
             throw Error("自社情報か有効期限を入力してください。");
@@ -323,7 +323,8 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
             if(!trial)$("est-to-invoice").hidden=false;
             refresh();
         }
-        message(trial?"試用中の記録です。再読み込みで消えます。":issue?"発行を確定し、原本を保存しました。":"この端末に下書きを保存しました。");
+        message(trial?"試用中の記録です。再読み込みで消えます。":issue?"発行を確定し、原本を保存しました。":
+            shared?shared.pending?"下書きは端末に保管・未送信です。":"下書きを共有しました。":"この端末に下書きを保存しました。");
     }
     function fileName(ext) {
         return input.number.trim().replace(/[^\p{L}\p{N}_-]/gu,"_")+"."+ext;

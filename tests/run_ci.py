@@ -21,8 +21,8 @@ BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
 
 NODE["estimate.test.cjs"] = 16
 BROWSER["estimate_ui"] = 22
-NODE["backup.test.cjs"] = 9
-BROWSER["backup_ui"] = 13
+NODE["backup.test.cjs"] = 17
+BROWSER["backup_ui"] = 17
 NODE["billing.test.cjs"] = 117
 BROWSER["closing_ui"] = 16
 BROWSER["worklog_ui"] = 5
@@ -30,8 +30,13 @@ NODE["days.test.cjs"] = 10
 BROWSER["days_ui"] = 17
 NODE["invoice-check.test.cjs"] = 4
 BROWSER["invoice_check_ui"] = 4
-NODE["invoices.test.cjs"] = 28
-BROWSER["invoices_ui"] = 21
+NODE["invoices.test.cjs"] = 51
+BROWSER["invoices_ui"] = 31
+NODE["company.test.cjs"] = 12
+NODE["company-https.test.mjs"] = 8
+NODE["company-startup.test.mjs"] = 7
+NODE["auto-backup.test.cjs"] = 12
+BROWSER = {"company_ui": 16, **BROWSER}
 
 # Restore behavior has separate in-memory and browser regression suites.
 NODE["phase2.test.cjs"] = 7

@@ -35,7 +35,7 @@ function masterUI({store,trial,makeId,escape}){
     const settings=()=>`<section class="panel party-links"><h3>マスター</h3>
       <div class="actions">${button("company","自社情報")}${button("clients","取引先")}</div>
       <p id="party-notice" class="note" role="status" hidden></p>
-      <p class="note">見積に使う発行者・印影と宛先を管理します。${storage}</p></section>`;
+      <p class="note">自社情報・印影・請求書の振込先と取引先を管理します。${storage}</p></section>`;
     const picker=()=>button("pick","取引先から選ぶ",'class="party-pick"');
     function open(mode,apply){
         if(document.getElementById("party-dialog"))return;
@@ -84,6 +84,8 @@ function masterUI({store,trial,makeId,escape}){
               <p class="note">1行目に屋号・会社名、2行目から代表者・住所・連絡先を入力します（500文字まで）。</p>
               ${field("reg","請求書の登録番号（任意）",profile?.reg||"",14)}
               <p class="note">T＋数字13桁。新しい適格請求書に反映します。自社情報の本文と重複しないようご確認ください。</p>
+              ${field("bank","請求書の振込先",profile?.bank||"",500,true)}
+              <p class="note">銀行・支店・口座種別・口座番号・名義などを入力します。新しい請求書に自動入力し、見積には表示しません。</p>
               ${field("validity","見積の有効期限（例　発行日から30日間）",profile?.validity||"",120)}
               <label>会社印（PNG・任意）<input type="file" accept="image/png,.png" id="party-png"></label>
               <div id="party-stamp"></div>
@@ -170,7 +172,10 @@ function masterUI({store,trial,makeId,escape}){
                     const reg=value("reg").toUpperCase();
                     if(reg && reg===profile?.reg && issuer.split("\n")[0]!==profile.issuer.split("\n")[0] &&
                         !confirm("屋号・会社名が変わりました。登録番号は同じでよろしいですか？"))return;
-                    await store.saveDefaults(profile,{issuer,validity:value("validity"),seal,reg});
+                    const bank=value("bank");
+                    if(bank && bank===profile?.bank && issuer.split("\n")[0]!==profile.issuer.split("\n")[0] &&
+                        !confirm("屋号・会社名が変わりました。振込先は同じでよろしいですか？"))return;
+                    await store.saveDefaults(profile,{issuer,validity:value("validity"),seal,reg,bank});
                     const status=document.getElementById("party-notice");
                     if(status){
                         status.hidden=false;

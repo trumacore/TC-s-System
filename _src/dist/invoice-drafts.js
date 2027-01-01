@@ -6,6 +6,7 @@ const bridge=require("./estimate-invoice.js");
 const {canonical}=require("./storage-validation.js");
 const {validSeal}=require("./parties.js");
 const review=require("./invoice-check.js");
+const edits=require("./invoice-adjustments.js");
 const days=require("./days.js");
 const prefix="invoice-draft:", kind="invoice-draft";
 const stale="日報の明細または宛先が変わりました。締め確認から作り直してください。下書きは残っています。";
@@ -21,16 +22,16 @@ function strings(obj,limits,other=[]){
         check(typeof obj[key]==="string" && obj[key].length<=max && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(obj[key]));
 }
 function validate(row){
-    const linked=row?.version===2;
+    const linked=row?.version===2,changed=row?.version===3;
     keys(row,["kind","version","id","revision","modifiedAt","input","sources",...(linked?["estimate"]:[])]);
     if(linked){
         check(row.input?.filter===null);
         bridge.convert(row.estimate);
     }
-    check(row.kind===kind && (linked || row.version===1) && typeof row.id==="string" && /^invoice-draft:[\w-]{1,100}$/.test(row.id));
+    check(row.kind===kind && (linked || changed || row.version===1) && typeof row.id==="string" && /^invoice-draft:[\w-]{1,100}$/.test(row.id));
     check(Number.isSafeInteger(row.revision) && row.revision>0 &&
         typeof row.modifiedAt==="string" && new Date(row.modifiedAt).toISOString()===row.modifiedAt);
-    keys(row.input,["filter","header","extra"]);
+    keys(row.input,["filter","header","extra",...(changed?["adjustments"]:[])]);
     const {header:a,extra,filter}=row.input;
     strings(a,{number:40,issued:10,due:10,to:240,issuer:500,reg:14,mode:10,bank:500,notes:2000,
         basis:3,rounding:7},["seal"]);
@@ -52,6 +53,10 @@ function validate(row){
             check(l.id && Number.isSafeInteger(l.revision) && l.revision>0 && days.engine.isDate(l.date));
         }
     }
+    if(changed){
+        check(filter && Array.isArray(row.input.adjustments) && row.input.adjustments.length);
+        edits.project(row.sources,row.input.adjustments);
+    }
     return row;
 }
 const sources=linked=>linked?linked.lines.map(({id,date,name,qty,unit,price,sourceRevision:revision})=>
@@ -60,7 +65,8 @@ function prepare(prior,id,input,snapshot,ref=null){
     if(prior)validate(prior);
     const linked=input.filter?review.prepare(snapshot,snapshot,input.filter):null;
     if(prior && canonical(prior.estimate??null)!==canonical(ref))throw Error(conflict);
-    const row=validate({id:prior?.id??prefix+id,kind,version:ref?2:1,...(ref?{estimate:structuredClone(ref)}:{}),revision:(prior?.revision??0)+1,
+    const row=validate({id:prior?.id??prefix+id,kind,version:ref?2:Object.hasOwn(input,"adjustments")?3:1,
+        ...(ref?{estimate:structuredClone(ref)}:{}),revision:(prior?.revision??0)+1,
         modifiedAt:new Date().toISOString(),input:structuredClone(input),sources:sources(linked)});
     if(prior && canonical([prior.sources,prior.input.filter])!==canonical([row.sources,input.filter]))throw Error(stale);
     verify(row,snapshot);
