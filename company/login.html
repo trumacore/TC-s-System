@@ -12,12 +12,13 @@ form{border-top:1px solid #454c53;padding-top:22px}label{font-size:14px}
 button,input{display:block;width:100%;min-height:48px;border:1px solid #56616a;border-radius:5px;font:inherit;padding:10px}
 input{margin:7px 0 16px;background:#1d2227}button{background:#bbcedb;font-weight:700;color:#142632}
 [role=alert]{color:#ffbf8d;min-height:2em}
+#endpoint{display:block;overflow-wrap:anywhere;color:#abd4c4;margin-bottom:5px}
 </style>
 <main>
 <small>TRUMA CORE / 自社用検証版</small>
 <h1>TC’s System</h1>
 <h2>共有データを開く</h2>
-<p>登録済みの管理者専用です。検証には架空データだけを使ってください。</p>
+<p><span id="endpoint"></span>登録済みの管理者専用です。検証には架空データだけを使ってください。</p>
 <form id="signin" method="post" action="/login">
 <label>パスワード<input type="password" required maxlength="256" autocomplete="current-password"></label>
 <button>ログイン</button>
@@ -26,6 +27,7 @@ input{margin:7px 0 16px;background:#1d2227}button{background:#bbcedb;font-weight
 </main>
 <script>
 const form=document.querySelector("form"),button=form.querySelector("button"),input=form.querySelector("input");
+document.getElementById("endpoint").textContent=location.protocol==="https:"?location.origin:"このパソコン内での検証";
 form.onsubmit=async event=>{
     event.preventDefault();
     if(button.disabled)return;

@@ -1,17 +1,21 @@
 """Loopback only. Two independent cookie jars and IndexedDB profiles, no real company data."""
 import os
 import secrets
+import ssl
 import subprocess
 import tempfile
+from http.client import HTTPSConnection
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import invoices_ui
-from playwright.sync_api import expect
+from playwright.sync_api import expect, sync_playwright
 from quantity_ui import BrowserCase
 
 
 class CompanyCase(BrowserCase):
     automatic = False
+    tls = None
     for method in ("inv", "fill_header", "manual", "issue_invoice", "file"):
         locals()[method] = getattr(invoices_ui.NativeInvoice, method)
     del method
@@ -32,18 +36,39 @@ class CompanyCase(BrowserCase):
             self.copies = Path(folder.name) / "copies"
             self.copies.mkdir(mode=0o700)
             env.update(TCS_BACKUP_DIR=str(self.copies), TCS_BACKUP_PASSWORD=self.recovery)
-        process = subprocess.Popen(["node", "company/server.mjs"], cwd=Path(__file__).resolve().parents[1],
+        cmd = ["node", "company/server.mjs"]
+        if self.tls:
+            cmd.append("--https")
+            env.update(TCS_HTTPS_IP="127.0.0.1", TCS_HTTPS_KEY=str(self.tls / "test.key"),
+                       TCS_HTTPS_CERT=str(self.tls / "test.pem"))
+        process = subprocess.Popen(cmd, cwd=Path(__file__).resolve().parents[1],
                                    stdout=subprocess.PIPE, text=True, env=env)
         self.addCleanup(process.stdout.close)
         self.addCleanup(process.wait, timeout=10)
         self.addCleanup(process.terminate)
         self.url = process.stdout.readline().strip()
-        self.assertTrue(self.url.startswith("http://127.0.0.1:"))
+        if self.tls:
+            self.assertRegex(self.url, r"^https://127\.0\.0\.1:\d+$")
+            # Verify the actual chain and SAN before the disposable browser visits this origin.
+            ctx = ssl.create_default_context(cafile=str(self.tls / "test.pem"))
+            conn = HTTPSConnection("127.0.0.1", urlsplit(self.url).port, context=ctx, timeout=5)
+            try:
+                conn.request("GET", "/")
+                self.assertEqual(conn.getresponse().status, 200)
+            finally:
+                conn.close()
+        else:
+            self.assertTrue(self.url.startswith("http://127.0.0.1:"))
 
     def device(self, width):
-        ctx = self.browser.new_context(viewport={"width": width, "height": 800},
-                                       is_mobile=True, has_touch=True, locale="ja-JP")
+        webkit_fixture = bool(self.tls and self.browser_name == "webkit")
+        ctx = self.browser.new_context(viewport={"width": width, "height": 800}, is_mobile=True,
+                                       has_touch=True, locale="ja-JP", ignore_https_errors=webkit_fixture)
         self.addCleanup(ctx.close)
+        if webkit_fixture:
+            # WebKit has no Chromium SPKI flag. Scope the exception to this verified loopback origin.
+            origin = self.url + "/"
+            ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith(origin) else r.abort())
         p = ctx.new_page()
         p.set_default_timeout(10000)
         p.on("pageerror", lambda e: self.errors.append(str(e)))
@@ -51,6 +76,9 @@ class CompanyCase(BrowserCase):
         p.goto(self.url)
         expect(p.locator("#signin")).to_be_visible()
         expect(p.locator("#main")).to_have_count(0)
+        if self.tls:
+            expect(p.locator("#endpoint")).to_have_text(self.url)
+            self.assertTrue(p.evaluate("isSecureContext && !!crypto.subtle && location.protocol === 'https:'"))
         self.login(p)
         return p
 
@@ -303,3 +331,50 @@ class CompanyBackups(CompanyCase):
         p.tap("#nav [data-view=output]")
         p.tap("[data-action=invoice-list]")
         expect(p.locator("[data-inv=original]")).to_have_count(1)
+
+
+class CompanyHTTPS(CompanyCase):
+    automatic = True
+
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.tls = Path(folder.name)
+        pin = subprocess.check_output(["node", str(Path(__file__).with_name("company-cert.mjs")), folder.name],
+                                      text=True).strip()
+        if cls.browser_name != "chromium":
+            return super().setUpClass()
+        pw = sync_playwright().start()
+        cls.addClassCleanup(pw.stop)
+        cls.browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),
+                                         args=["--ignore-certificate-errors-spki-list=" + pin])
+        cls.addClassCleanup(cls.browser.close)
+
+    def test_pairing_and_logout_on_independent_profiles(self):
+        phone, tablet = self.page, self.device(820)
+        endpoints = []
+        for p in (phone, tablet):
+            cookies = p.context.cookies(self.url)
+            self.assertEqual(len(cookies), 1)
+            cookie = cookies[0]
+            self.assertEqual(cookie["name"], "__Host-tcs_owner")
+            self.assertTrue(cookie["secure"] and cookie["httpOnly"])
+            self.assertEqual(cookie["sameSite"], "Strict")
+            self.assertEqual(p.evaluate("document.cookie"), "")
+            p.tap("#settings")
+            endpoints.append(p.locator("#company-endpoint").inner_text())
+            self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+        self.assertEqual(endpoints[0], endpoints[1])
+        self.assertTrue(endpoints[0].startswith(self.url))
+        self.assertRegex(endpoints[0], r"共有先 [0-9a-f]{8}$")
+        phone.tap("#company-logout")
+        expect(phone.locator("#signin")).to_be_visible()
+        self.assertFalse(phone.context.cookies(self.url))
+        tablet.reload()
+        expect(tablet.locator("#status")).to_contain_text("共有版")
+
+    test_https_duplicate = CompanySync.test_two_devices_see_one_invoice_and_stale_confirmation_is_held
+    test_https_day = CompanySync.test_daily_work_from_phone_shared_with_tablet_then_locked_back_on_phone
+    test_https_offline = CompanyBackups.test_offline_data_is_not_claimed_as_backed_up
+    test_https_recovery = CompanyBackups.test_verified_copy_recovers_invoice_on_a_new_tablet

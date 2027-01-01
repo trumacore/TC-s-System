@@ -287,6 +287,7 @@ function session(notify){
     if(channel)channel.onmessage=event=>{if(event.data==="logout")exit();};
     function settings(){
         return '<section class="panel" id="company-panel"><h3>自社用・同期の検証</h3>'+
+            '<p class="note" id="company-endpoint" style="overflow-wrap:anywhere"></p>'+
             '<p class="note" id="company-state" role="status">'+label()+'</p>'+
             '<p class="note">架空データ専用。端末を替える前に同期を確認してください。発行・取消には通信が必要です。</p>'+
             '<div class="actions"><button class="primary" id="company-sync">同期を確認</button>'+
@@ -301,6 +302,7 @@ function session(notify){
     }
     function bind(exportCopy,download){
         const root=document.getElementById("company-panel");
+        root.querySelector("#company-endpoint").textContent=location.origin+"　共有先 "+space.slice(0,8);
         displayCopy();
         if(copy?.phase!=="off")refreshCopy();
         root.onclick=event=>{

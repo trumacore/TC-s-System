@@ -1,5 +1,5 @@
 {
-  "app": "0.9.31",
+  "app": "0.9.32",
   "core": "0.7.8",
   "modules": [
     "dist/backup.js",
