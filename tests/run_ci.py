@@ -32,6 +32,7 @@ NODE["invoice-check.test.cjs"] = 4
 BROWSER["invoice_check_ui"] = 4
 NODE["invoices.test.cjs"] = 51
 BROWSER["invoices_ui"] = 31
+BROWSER["offline_upgrade_ui"] = 4
 
 # Restore behavior has separate in-memory and browser regression suites.
 NODE["phase2.test.cjs"] = 7
