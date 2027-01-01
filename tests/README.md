@@ -4,6 +4,8 @@ F-001 の合成データと検証手順から、F-002A の受入条件と周辺�
 
 ## 自社用検証サーバー
 
+- `node --test tests/company-startup.test.mjs tests/company.test.cjs` で初回作成と既存台帳の照合、保存先が消えた再起動、別の台帳、古い履歴、同じ版の分岐、処理記録の欠落、発行済み番号の保護を検証する。HTTPS試験でも初期パスワードを通常起動から外す。
+- `company_ui.CompanyHTTPS` で起動後に自動控えの履歴が競合したときの停止表示、別端末からの入力が再読込後も未送信のまま残ること、元の共有台帳と両方の控えが維持されることを確認する。
 - HTTPSの試験はOpenSSL 3を使い、試験ごとの一時領域に検証用の鍵と証明書を作る。信頼ストアは変更しない。`node --test tests/company-https.test.mjs` で架空のLAN範囲、誤設定時の起動停止、証明書と鍵、TLS接続、Host・Origin、Cookieとセッションの分離を検証する。
 - `PYTHONPATH=tests python -B -m unittest company_ui.CompanyHTTPS` は実際のHTTPS待受を127.0.0.1で起動し、Pythonで検証用証明書とIPを照合する。Chromiumの一時プロセスでは試験鍵の公開鍵ハッシュだけに証明書の例外を設定する。任意のWebKit試験では使い捨てのコンテキストで証明書エラーを許可し、接続先を確認済みの試験URLに制限する。操作試験は端末の証明書信頼・実LAN・実機Safariの検証に含めない。
 - `auto-backup.test.cjs` は架空のSQLiteと使い捨てフォルダーで、既定無効、別の鍵、印影、書類だけの変更、連続保存、照合中の更新、起動時・24時間後の再照合、失敗時の再試行、容量不足の模擬、破損・世代衝突と旧控えの保持を検証する。

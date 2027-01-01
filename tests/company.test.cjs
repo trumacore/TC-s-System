@@ -1,7 +1,7 @@
 "use strict";
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
-const {mkdtempSync,readFileSync,rmSync}=require("node:fs");
+const {copyFileSync,existsSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync}=require("node:fs");
 const {tmpdir}=require("node:os");
 const {join}=require("node:path");
 const {openStore}=require("../company/store.cjs");
@@ -74,6 +74,61 @@ test("two authenticated clients starting at the same revision can commit only on
     assert.equal(saved.rev,1);
     assert.deepEqual(saved.data,winner.data);
     assert.equal(saved.data.documents[0].events.length,1);
+});
+test("restarting without the issued ledger cannot provision a second copy or reuse the invoice number",async t=>{
+    const {start}=await import("../company/server.mjs");
+    const dir=mkdtempSync(join(tmpdir(),"tcs-detach-")),file=join(dir,"company.sqlite"),original=join(dir,"original");
+    t.after(()=>rmSync(dir,{recursive:true,force:true}));
+    const db=openStore(file,password),expected=db.checkpoint();
+    db.commit(invoice(db.snapshot(),"DETACH-1"));
+    const issued=db.snapshot().data;
+    db.close();renameSync(file,original);
+    await assert.rejects(start({file,password}));
+    await assert.rejects(start({file,expected}));
+    assert.equal(existsSync(file),false);
+    renameSync(original,file);
+    const server=await start({file,expected});
+    await server.close();
+    const reopened=openStore(file);
+    try{
+        assert.deepEqual(reopened.snapshot().data,issued);
+        assert.throws(()=>invoice(reopened.snapshot(),"DETACH-1","200"));
+        assert.equal(reopened.info().rev,1);
+    }finally{reopened.close();}
+});
+test("a conflict detected while running freezes issuance and cancellation even after retry",async t=>{
+    const directory=mkdtempSync(join(tmpdir(),"tcs-conflict-"));
+    t.after(()=>rmSync(directory,{recursive:true,force:true}));
+    const {post,login}=await service(t,{directory,password:uuid()});
+    const cookie=await login();
+    const get=async path=>(await post(path,{},cookie)).json();
+    const current=async phase=>{
+        for(let i=0;i<250;i++){
+            const s=await get("state");
+            if(s.backup.phase===phase)return s;
+            await new Promise(r=>setTimeout(r,30));
+        }
+        assert.fail("archive state "+phase);
+    };
+    const a=invoice(await get("state"),"FREEZE-1");
+    assert.equal((await post("commit",a,cookie)).status,200);
+    const issued=await current("ready");
+    const [name]=readdirSync(directory),path=join(directory,name),bytes=readFileSync(path);
+    copyFileSync(path,path.replace(issued.last,uuid()));
+    await get("backup-check");
+    assert.equal((await current("failed")).backup.error,"conflict");
+    const cancel=I.cancel(D.snapshot(),issued.data.documents[0],"FREEZE-1","訂正",now);
+    const update=cmd(issued,"invoice",{...issued.data,documents:[cancel.ledger]});
+    const other=invoice(issued,"FREEZE-2","100",D.snapshot(),null,"site");
+    for(const change of [update,other]){
+        assert.equal((await get("backup-check")).error,"conflict");
+        assert.equal((await post("commit",change,cookie)).status,423);
+    }
+    const saved=await get("state");
+    assert.equal(saved.rev,1);
+    assert.deepEqual(saved.data,issued.data);
+    assert.equal(readdirSync(directory).length,2);
+    assert.deepEqual(readFileSync(path),bytes);
 });
 test("lost replies survive restart, old IDs cannot apply new content even after the head moves",t=>{
     const dir=mkdtempSync(join(tmpdir(),"tcs-shared-"));

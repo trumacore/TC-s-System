@@ -1,6 +1,8 @@
 "use strict";
 // The private workspace is one company, one revisioned head. It is not a backup archive.
 const {DatabaseSync}=require("node:sqlite");
+const {closeSync,lstatSync,openSync}=require("node:fs");
+const {pathToFileURL}=require("node:url");
 const {randomBytes,randomUUID,scryptSync,timingSafeEqual,createHash}=require("node:crypto");
 const backup=require("../_src/dist/backup.js");
 const {checkSeals}=require("./seal-check.cjs");
@@ -89,13 +91,24 @@ function verifyTransition(current,next,mode,revision){
         if(id===parties.id && old)guard(old.clients.every(c=>row.clients.some(n=>n.id===c.id)));
     }
 }
-function openStore(path,password){
-    const db=new DatabaseSync(path);
+// Creation is exclusive and offline. An ordinary restart must never initialize
+// a new ledger if a volume is missing, empty, or mounted at the wrong path.
+function openStore(path,password,{readOnly=false,expected}={}){
+    const create=password!==undefined;
+    if(create)guard(!readOnly && expected===undefined && typeof password==="string" &&
+        password.trim().length>=16 && password.length<=256);
+    let source=path;
+    if(path!==":memory:"){
+        if(create)closeSync(openSync(path,"wx",0o600));
+        const meta=lstatSync(path);
+        guard(meta.isFile() && (create || meta.size>0));
+        source=pathToFileURL(path).href+(readOnly?"?mode=ro":"?mode=rw");
+    }
+    const db=new DatabaseSync(source,{readOnly});
     const read=()=>db.prepare("SELECT space,rev,last,payload FROM head WHERE singleton=1").get();
     try{
         db.exec("PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000");
-        if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='head'").get()){
-            guard(typeof password==="string" && password.trim().length>=16 && password.length<=256);
+        if(create){
             const salt=randomBytes(16),hash=passwordHash(password,salt);
             db.exec("BEGIN IMMEDIATE");
             db.exec("CREATE TABLE head(singleton INTEGER PRIMARY KEY CHECK(singleton=1), space TEXT NOT NULL, rev INTEGER NOT NULL, last TEXT, payload TEXT NOT NULL, salt BLOB NOT NULL, hash BLOB NOT NULL, queue_key TEXT NOT NULL) STRICT");
@@ -104,7 +117,22 @@ function openStore(path,password){
                 JSON.stringify({workspace:emptyWorkspace(),documents:[]}),salt,hash,randomBytes(32).toString("hex"));
             db.exec("COMMIT");
         }
-        backup.validate(JSON.parse(read().payload));
+        // Read the head and its receipts from a single snapshot. A checkpoint
+        // may precede the head, but has to belong to this exact history.
+        db.exec("BEGIN");
+        const current=capture();
+        const {n,first,last}=db.prepare("SELECT count(*) n,min(revision) first,max(revision) last FROM receipts").get();
+        guard(n===current.rev && (n===0 ? !current.data.documents.length && same(current.data.workspace,emptyWorkspace())
+            : first===1 && last===n && matchesReceipt(current,current.data)));
+        if(expected!==undefined){
+            guard(typeof expected==="string");
+            const [space,revision,id]=expected.split(":");
+            const rev=Number(revision);
+            guard(space===current.space && Number.isSafeInteger(rev) && rev>=0 && rev<=current.rev &&
+                expected===space+":"+rev+":"+id && (rev===0?id==="-":uuid(id) &&
+                db.prepare("SELECT id FROM receipts WHERE revision=?").get(rev)?.id===id));
+        }
+        db.exec("COMMIT");
     }catch(e){db.close();throw e;}
     function authenticate(password){
         if(typeof password!=="string" || password.length>256)return false;
@@ -113,6 +141,10 @@ function openStore(path,password){
     }
     function info(){
         return db.prepare("SELECT space,rev,last FROM head WHERE singleton=1").get();
+    }
+    function checkpoint(){
+        const {space,rev,last}=info();
+        return space+":"+rev+":"+(last??"-");
     }
     // Read one committed revision, including document-only updates. No login or
     // pending-edit secrets belong in the recoverable business snapshot.
@@ -159,6 +191,6 @@ function openStore(path,password){
             return {space,id,rev:base+1,head:base+1};
         }catch(e){db.exec("ROLLBACK");throw e;}
     }
-    return {snapshot,info,authenticate,commit,capture,matchesReceipt,close:()=>db.close()};
+    return {snapshot,info,checkpoint,authenticate,commit,capture,matchesReceipt,close:()=>db.close()};
 }
 module.exports={openStore};

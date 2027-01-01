@@ -67,7 +67,7 @@ test("restart with an absent backup drive preserves shared access, stays pending
     db.commit(edit(db));
     const offline=join(dir,"offline");
     fs.renameSync(directory,offline);
-    const server=await start({file,archive:{directory,password}});
+    const server=await start({file,expected:db.checkpoint(),archive:{directory,password}});
     let cookie="";
     async function post(path,body={}){
         const r=await fetch(server.url+"/"+path,{method:"POST",headers:{

@@ -7,6 +7,7 @@ import tempfile
 from http.client import HTTPSConnection
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import invoices_ui
 from playwright.sync_api import expect, sync_playwright
@@ -32,16 +33,21 @@ class CompanyCase(BrowserCase):
         self.addCleanup(folder.cleanup)
         env = {k: v for k, v in os.environ.items() if not k.startswith("TCS_")}
         env.update(TCS_LAB_HOME=folder.name, TCS_PORT="0", TCS_OWNER_PASSWORD=self.password)
-        if automatic:
-            self.copies = Path(folder.name) / "copies"
-            self.copies.mkdir(mode=0o700)
-            env.update(TCS_BACKUP_DIR=str(self.copies), TCS_BACKUP_PASSWORD=self.recovery)
         cmd = ["node", "company/server.mjs"]
         if self.tls:
             cmd.append("--https")
             env.update(TCS_HTTPS_IP="127.0.0.1", TCS_HTTPS_KEY=str(self.tls / "test.key"),
                        TCS_HTTPS_CERT=str(self.tls / "test.pem"))
-        process = subprocess.Popen(cmd, cwd=Path(__file__).resolve().parents[1],
+        root = Path(__file__).resolve().parents[1]
+        checkpoint = subprocess.check_output([*cmd, "--init"], cwd=root, text=True, env=env).strip()
+        self.assertRegex(checkpoint, r"^[0-9a-f-]{36}:0:-$")
+        del env["TCS_OWNER_PASSWORD"]
+        env["TCS_EXPECTED_LEDGER"] = checkpoint
+        if automatic:
+            self.copies = Path(folder.name) / "copies"
+            self.copies.mkdir(mode=0o700)
+            env.update(TCS_BACKUP_DIR=str(self.copies), TCS_BACKUP_PASSWORD=self.recovery)
+        process = subprocess.Popen(cmd, cwd=root,
                                    stdout=subprocess.PIPE, text=True, env=env)
         self.addCleanup(process.stdout.close)
         self.addCleanup(process.wait, timeout=10)
@@ -373,6 +379,33 @@ class CompanyHTTPS(CompanyCase):
         self.assertFalse(phone.context.cookies(self.url))
         tablet.reload()
         expect(tablet.locator("#status")).to_contain_text("共有版")
+
+    def test_archive_fork_warns_and_keeps_edits_local_after_reload(self):
+        phone = self.page
+        self.manual(number="CONFLICT-1")
+        self.issue_invoice()
+        self.inv("close")
+        phone.tap("#settings")
+        state = phone.locator("#company-backup-state")
+        expect(state).to_contain_text("照合済み　第1版", timeout=15000)
+        original, = self.copies.glob("*.tcs")
+        before = original.read_bytes()
+        fork = original.with_name(original.name.split("-r1-")[0] + "-r1-" + str(uuid4()) + ".tcs")
+        fork.write_bytes(before)
+        phone.tap("#company-backup-check")
+        expect(state).to_contain_text("保存・発行・取消を停止中", timeout=10000)
+        expect(phone.locator("#company-backup-check")).to_be_hidden()
+        expect(phone.locator("#company-backup-download")).to_be_hidden()
+        tablet = self.device(820)
+        self.create(tablet, "停止中の架空現場")
+        expect(tablet.locator("#status")).to_contain_text("未送信")
+        tablet.reload()
+        expect(tablet.locator("#status")).to_contain_text("未送信")
+        expect(tablet.locator(".project-name")).to_have_text("停止中の架空現場")
+        phone.reload()
+        expect(phone.locator("#status")).to_contain_text("共有版 第1版")
+        expect(phone.locator("#main")).not_to_contain_text("停止中の架空現場")
+        self.assertEqual([original.read_bytes(), fork.read_bytes()], [before, before])
 
     test_https_duplicate = CompanySync.test_two_devices_see_one_invoice_and_stale_confirmation_is_held
     test_https_day = CompanySync.test_daily_work_from_phone_shared_with_tablet_then_locked_back_on_phone

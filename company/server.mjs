@@ -2,7 +2,7 @@
 import {createServer as http} from "node:http";
 import {createServer as https} from "node:https";
 import {createHash,randomBytes} from "node:crypto";
-import {readFileSync,mkdirSync,realpathSync} from "node:fs";
+import {readFileSync,mkdirSync,readdirSync,realpathSync} from "node:fs";
 import {homedir} from "node:os";
 import {join,resolve,sep} from "node:path";
 import {openStore} from "./store.cjs";
@@ -35,7 +35,9 @@ async function parse(req,limit){
 export async function start(options){
     return listen(options,transport(options.https));
 }
-async function listen({file,password,port=0,clock=Date.now,archive},link){
+async function listen({file,password,expected,port=0,clock=Date.now,archive},link){
+    if(file!==":memory:" && (password!==undefined || !expected))
+        throw Error("通常起動には初期パスワードを外し、保存済みの台帳照合値を指定してください。");
     const login=page(readFileSync(new URL("./login.html",import.meta.url)));
     const app=page(assemble({company:true}).bytes);
     if(!app.html.includes('data-company="test"'))throw Error("共有版を生成できません。");
@@ -106,6 +108,8 @@ async function listen({file,password,port=0,clock=Date.now,archive},link){
                     "Content-Disposition":'attachment; filename="tcs-r'+data.rev+'.tcs"'});
                 return res.end(bytes);
             }
+            // The archive may have reconnected with a newer or divergent history.
+            if(copies.status().error==="conflict")return send(423);
             const result=db.commit(data);
             // A failed copy must never turn a successful issue into a failed
             // issue. Do the archive work outside the SQLite transaction.
@@ -113,10 +117,18 @@ async function listen({file,password,port=0,clock=Date.now,archive},link){
             return send(200,{...result,backup:copies.status(result.head)});
         }catch(e){if(!res.headersSent)send(e.status||500);}
     });
-    const db=openStore(file,password);
+    const db=openStore(file,password,{expected});
     let copies;
-    try{copies=automatic(db,file,archive);}catch(error){db.close();throw error;}
-    async function release(){await copies.stop();db.close();}
+    async function release(){await copies?.stop();db.close();}
+    try{
+        copies=automatic(db,file,archive);
+        // Complete the initial comparison before accepting the first write.
+        // Unavailable media still retry, as distinct from a known history conflict.
+        if(archive){
+            await copies.retry();
+            if(copies.status().error==="conflict")throw Error("自動控えと台帳の履歴が一致しません。");
+        }
+    }catch(error){await release();throw error;}
     await new Promise((resolve,reject)=>{
         server.once("error",reject);
         server.listen(port,link.ip,()=>{
@@ -134,25 +146,44 @@ async function main(){
     process.umask(0o077);
     const port=Number(process.env.TCS_PORT??8787);
     if(!Number.isInteger(port) || port<0 || port>65535)throw Error("ポート番号を確認してください。");
-    const link=transport(labConfig(process.argv.slice(2),process.env));
-    if(process.argv[2]==="--check-https"){
+    const args=process.argv.slice(2);
+    const offline=["--init","--identify"].includes(args.at(-1))?args.pop():null;
+    if(offline && args.includes("--check-https"))throw Error("起動引数を確認してください。");
+    const link=transport(labConfig(args,process.env));
+    if(args[0]==="--check-https"){
         console.log("HTTPSの設定を確認しました。待受とデータ作成は行っていません。");
         return;
     }
     const dir=resolve(process.env.TCS_LAB_HOME||join(homedir(),link.tls?".tcs-company-https-lab":".tcs-company-lab"));
+    const file=join(dir,"company.sqlite");
     const repo=realpathSync(join(import.meta.dirname,".."))+sep;
     if((dir+sep).startsWith(repo))throw Error("保存先はリポジトリの外にしてください。");
+    const {TCS_OWNER_PASSWORD:password,TCS_EXPECTED_LEDGER:expected,TCS_BACKUP_DIR:directory,TCS_BACKUP_PASSWORD:pass}=process.env;
+    delete process.env.TCS_OWNER_PASSWORD;
+    delete process.env.TCS_BACKUP_PASSWORD;
+    if(offline==="--init"){
+        if(expected!==undefined || typeof password!=="string" || password.trim().length<16 || password.length>256)
+            throw Error("初回作成には新しい空の保存先と16〜256文字の初期パスワードが必要です。既存の台帳設定は使えません。");
+    }else if(password!==undefined || (!offline && !expected)){
+        throw Error("初期パスワードを外してください。通常起動には事前に保管した TCS_EXPECTED_LEDGER が必要です。");
+    }
     try{
-        mkdirSync(dir,{recursive:true,mode:0o700});
+        if(offline==="--init"){
+            mkdirSync(dir,{recursive:true,mode:0o700});
+            if(readdirSync(dir).length)throw Error();
+        }
         if((realpathSync(dir)+sep).startsWith(repo))throw Error();
-        const {TCS_OWNER_PASSWORD:password,TCS_BACKUP_DIR:directory,TCS_BACKUP_PASSWORD:pass}=process.env;
-        delete process.env.TCS_OWNER_PASSWORD;
-        delete process.env.TCS_BACKUP_PASSWORD;
+        if(offline){
+            const db=openStore(file,password,{readOnly:offline==="--identify",expected});
+            try{console.log(db.checkpoint());}finally{db.close();}
+            return;
+        }
         const archive=directory!==undefined || pass!==undefined?{directory,password:pass}:undefined;
-        const result=await listen({file:join(dir,"company.sqlite"),password,archive,port},link);
+        const result=await listen({file,expected,archive,port},link);
         console.log(result.url);
     }catch{
-        throw Error("検証用の共有領域を開けません。初回のパスワード（16文字以上）、保存先、自動控え、接続先を確認してください。");
+        if(offline==="--init")throw Error("台帳を新規作成できません。保存先が空で書き込めるか確認してください。");
+        throw Error("共有領域を開けません。保存先・台帳照合値・自動控え・接続先を確認してください。新規作成や上書きはしないでください。");
     }
 }
 if(import.meta.main)main().catch(error=>{console.error(error.message);process.exitCode=1;});

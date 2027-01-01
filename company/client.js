@@ -6,6 +6,7 @@ const invoice=require("../dist/invoices.js");
 const estimate=require("../dist/estimate.js");
 const same=(a,b)=>canonical(a)===canonical(b);
 const changed="共有版に更新があります。発行履歴を確認するため、設定から共有版を開き直してください。";
+const conflict="自動控えと共有版の履歴が一致しません。共有先への保存・発行・取消を停止中です。";
 const offline="通信を確認できません。発行・取消にはオンラインでの同期が必要です。";
 const unknown="処理結果が未確認です。再発行せず、接続後に共有版を開き直して履歴を確認してください。";
 const localChange="ほかの画面で未送信データが変わりました。再読み込みしてください。";
@@ -15,7 +16,7 @@ async function post(path,value={},binary=false){
         const res=await fetch("/"+path,{method:"POST",credentials:"same-origin",redirect:"error",cache:"no-store",
             headers:{"Content-Type":"application/json","X-TCS":"1"},body:JSON.stringify(value),signal:abort.signal});
         if(!res.ok)throw Object.assign(Error(({401:"ログインの有効期限が切れました。再ログインしてください。",
-            409:changed,412:"控えの版と保存状態をもう一度確認してください。",413:"共有できる容量を超えています。",422:"共有データの検証に失敗しました。"})[res.status]||unknown),
+            409:changed,412:"控えの版と保存状態をもう一度確認してください。",413:"共有できる容量を超えています。",422:"共有データの検証に失敗しました。",423:conflict})[res.status]||unknown),
             {status:res.status});
         if(binary){
             const bytes=new Uint8Array(await res.arrayBuffer());
@@ -100,6 +101,7 @@ function session(notify){
         if(sending)return "共有版に保存中…";
         if(!data)return "自社用検証版 · 接続中";
         const state=pending?"未送信 · 端末に保管済み":"共有版 第"+rev+"版";
+        if(copy?.error==="conflict")return state+" · 共有停止中（設定で確認）";
         return state+(stale?" · 更新あり（設定で確認）":warning?" · "+warning:!navigator.onLine?" · オフライン":
             copy?.phase==="failed"?" · 自動控えを確認":"");
     }
@@ -109,10 +111,11 @@ function session(notify){
         const {phase,error,verified,rev:head}=copy||{};
         const last=verified?"第"+verified.rev+"版（"+new Date(verified.createdAt).toLocaleString("ja-JP")+" 作成）":"なし";
         const failure={capacity:"空き容量が不足しています。",storage:"保存先を確認してください。",image:"印影を確認してください。",
-            conflict:"保存先の履歴が共有版と一致しません。",verify:"パスワードまたはファイルを確認してください。"};
+            verify:"パスワードまたはファイルを確認してください。"};
         const message={off:"自動控えは未設定です。",empty:"最初の共有保存を待っています。",
             checking:"共有データと照合中です。",waiting:"第"+head+"版の控えを作成予定です。",
-            ready:"照合済み　"+last,failed:"自動控えを作成・確認できません。"+(failure[error]||failure.verify)+
+            ready:"照合済み　"+last,failed:error==="conflict"?conflict+" 両方を保管して履歴を照合してください。":
+                "自動控えを作成・確認できません。"+(failure[error]||failure.verify)+
                 " 自動で再試行します。手動の控えも保管してください。"};
         const ready=phase==="ready" && verified?.rev===head;
         el.textContent=(message[phase]||"控えの状態を取得できません。")+
@@ -121,13 +124,13 @@ function session(notify){
                 Number.isSafeInteger(head) && head!==rev?" 共有版を開き直して更新を確認してください。":"");
         el.classList.toggle("warning",phase==="failed" || !phase);
         document.getElementById("company-backup-download").hidden=!ready || pending || stale || uncertain || rev!==head;
-        document.getElementById("company-backup-check").hidden=phase==="off" || phase==="empty";
+        document.getElementById("company-backup-check").hidden=phase==="off" || phase==="empty" || error==="conflict";
     }
     function rememberCopy(info){
         copy=info;
         copyRequest++;
         clearTimeout(copyTimer);
-        if(info?.phase==="waiting" || info?.phase==="checking" || info?.phase==="failed")
+        if(info?.phase==="waiting" || info?.phase==="checking" || (info?.phase==="failed" && info.error!=="conflict"))
             copyTimer=setTimeout(refreshCopy,info.phase==="failed"?10000:1500);
     }
     // A status read does not send the pending branch or delay the next edit.
@@ -181,7 +184,7 @@ function session(notify){
     }
     function rejected(error){
         if(error.status===409)stale=true;
-        warning=error.status===401?"再ログインが必要":error.status===413 || error.status===422?
+        warning=error.status===401?"再ログインが必要":error.status===413 || error.status===422 || error.status===423?
             error.message:"通信を確認してください";
     }
     async function flush(){

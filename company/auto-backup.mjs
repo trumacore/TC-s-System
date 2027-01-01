@@ -123,7 +123,7 @@ export function automatic(db,file,config){
         const head=db.capture();
         const {space,rev,data}=head;
         const old=await files.latest(space);
-        requireValid(!old || old.rev<=rev,"conflict");
+        requireValid(!old || old.rev<rev || (old.rev===rev && old.last===head.last),"conflict");
         if(old){
             const bytes=await files.read(nameOf(old));
             // Reopen on restart, on explicit checks and on the daily check.
@@ -145,13 +145,15 @@ export function automatic(db,file,config){
         timer.unref();
     }
     function start(){
-        if(stopped || active)return active;
+        // A known fork must stay frozen while the two histories are reviewed.
+        // An ordinary retry must never clear this condition, even briefly.
+        if(stopped || active || error==="conflict")return active;
         clearTimeout(timer);
         waiting=false;
         error=null;
         active=run().then(()=>{delay=5000;},e=>{error=failure(e);}).finally(()=>{
             active=null;
-            if(stopped)return;
+            if(stopped || error==="conflict")return;
             if(error){
                 schedule(delay);
                 delay=Math.min(5*60*1000,delay*2);
