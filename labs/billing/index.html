@@ -649,12 +649,15 @@ body main > [data-screen].away{display:none!important}
      const prefix=(i+1)+"行目・";
      check(string(l.id,240)&&!ids.has(l.id),prefix+"明細IDが不正または重複しています。");ids.add(l.id);
      check(date(l.date),prefix+"取引日を確認してください。",i,"date");
-     check(string(l.name,160)&&string(l.unit,12),prefix+"品目・単位を確認してください。");
+     check(string(l.name,160),prefix+"品目を入力してください。",i,"name");
+     check(string(l.unit,12),prefix+"単位を確認してください。",i,"unit");
      check(!l.basis||l.basis===d.basis,prefix+"内税と外税が混在しています。");
-     check(typeof l.qty==="string"&&/^\d{1,6}(\.\d{1,3})?$/.test(l.qty)&&
-       typeof l.price==="string"&&/^\d{1,12}$/.test(l.price),prefix+"数量と単価を確認してください。");
+     check(typeof l.qty==="string"&&/^\d{1,6}(\.\d{1,3})?$/.test(l.qty),
+       prefix+"数量は整数6桁、小数3桁以内で入力してください。",i,"qty");
+     check(typeof l.price==="string"&&/^\d{1,12}$/.test(l.price),
+       prefix+"単価は12桁以内の整数円で入力してください。",i,"price");
      const [w,f=""]=l.qty.split("."),q=BigInt(w+f.padEnd(3,"0")),a=q*BigInt(l.price);
-     check(q>0n,prefix+"数量は正数にしてください。");
+     check(q>0n,prefix+"数量は正数にしてください。",i,"qty");
      let amount=a/1000n;
      if(estimateMode){
        check(l.sourceType==="estimate",prefix+"見積明細を確認してください。");
@@ -663,7 +666,7 @@ body main > [data-screen].away{display:none!important}
          amount=round(a,1000n,estimateMode.lineRounding);
        }
        check(String(amount)===l.amount,prefix+"数量と単価から計算した金額が見積と一致しません。明細の端数処理を確認してください。");
-     }else check(a%1000n===0n,prefix+"数量は正数、金額は整数円にしてください。");
+     }else check(a%1000n===0n,prefix+"数量は正数、金額は整数円にしてください。",i,"qty");
      check(typeof l.rate==="string"&&/^(0|[1-9]\d?)$/.test(l.rate)&&["normal","reduced"].includes(l.category),prefix+"税率と区分を明示してください。",i,"category");
      // This trial's reduced marker means 8%. Do not infer a category from the number.
      check(l.category!=="reduced"||l.rate==="8",prefix+"軽減の区分は8%に対応しています。税率と区分を確認してください。",i,"category");

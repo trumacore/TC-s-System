@@ -24,6 +24,9 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     const field=k=>find('[name="'+k+'"]');
     const value=k=>field(k).value.trim();
     let saved,screen,busy=false,dirty=false,month,selected,batch,edit,back,clientId,closingMonth,cutoff;
+    // Only a single calendar day supplies a target. A manually chosen month
+    // stays fixed across client/cutoff changes, including a historical review.
+    let reviewDate,manualMonth;
     const entries=()=>forReview(saved.record);
     const clients=()=>saved.book?.clients||[];
     const client=id=>clients().find(c=>c.id===id);
@@ -324,6 +327,29 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         const [year,number]=m.split("-").map(Number);
         return stamp(new Date(year,number,1)).slice(0,7);
     }
+    function fromCalendar(){
+        reviewDate=!batch && selected.size===1?[...selected][0]:null;
+        manualMonth=false;
+        if(!reviewDate)return;
+        const onDate=entries().filter(e=>e.workDate===reviewDate);
+        const ids=new Set(onDate.filter(e=>types.billable(e) && !e.planned && !e.omit && !e.closed).map(e=>e.clientId));
+        // Keep the selected client even when their only entry is internal.
+        if(ids.size===1 && !onDate.some(e=>e.clientId===clientId)){
+            const [id]=ids;
+            if(client(id) && !client(id).archived){
+                clientId=id;
+                cutoff=terms(id)?.cutoff;
+            }
+        }
+    }
+    function followSelectedDate(){
+        if(reviewDate && !manualMonth)closingMonth=closingFor(reviewDate,cutoff);
+    }
+    function updateMonth(){
+        followSelectedDate();
+        field("month").value=closingMonth;
+        summary();
+    }
     function review(note=""){
         screen="review";
         if(!clients().length){
@@ -335,9 +361,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             cutoff=terms(clientId)?.cutoff;
             closingMonth=closingFor([...selected].sort().at(-1)||month+"-01",cutoff);
         }
+        followSelectedDate();
         layout("締め確認",`<section>
             ${choice("client","取引先",clients().map(c=>[c.id,label(c)]),clientId)}
             ${pair(dateField("month","締め月",closingMonth,'type="month"'),choice("cutoff","今回の締め日",cutoffOptions,cutoff))}
+            <div id="wl-period-note" hidden></div>
             <div id="wl-summary"></div></section><div id="wl-lines"></div>
             <p>応援と追加工事の人工が請求対象です。請求済みの記録は除外します。訂正は「出力 → 発行履歴」で取り消してから行ってください。</p>`,note);
         summary();
@@ -350,6 +378,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     function summary(){
         const el=find("#wl-summary"),lines=find("#wl-lines");
         const range=period.suggest(cutoff,closingMonth);
+        const note=find("#wl-period-note");
+        const outside=range && reviewDate && (reviewDate<range.start || reviewDate>range.end);
+        note.hidden=!outside;
+        note.innerHTML=outside?'<p class="wl-warn">選択した日が締め期間に含まれていません。</p>'+
+            button("selected-period",h(reviewDate)+" を含む締めに戻す"):"";
         if(!range){
             el.textContent="集計する締め月と締め日を選んでください。";
             lines.replaceChildren();
@@ -466,8 +499,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             const updated=saved.record?.revision!==latest.record?.revision || saved.book?.revision!==latest.book?.revision;
             saved=latest;
             if(updated)cutoff=terms(clientId)?.cutoff;
-            if(screen==="cal" && clientId && selected.size===1)
-                closingMonth=closingFor([...selected][0],cutoff);
+            if(screen==="cal")fromCalendar();
             review(updated?"他の画面の更新を反映しました。":"");
         }catch(err){showError(err);}
         finally{find(".wl-body").inert=false;busy=false;}
@@ -484,6 +516,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             return;
         }
         if(act==="review"){loadReview();return;}
+        if(act==="selected-period" && screen==="review"){
+            manualMonth=false;
+            updateMonth();
+            return;
+        }
         if(act==="invoice" && screen==="review"){
             showInvoice(saved,{clientId,month:closingMonth,cutoff},loadReview);
             return;
@@ -615,10 +652,13 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             refresh();
         }else if(screen==="review"){
             clientId=value("client");
-            closingMonth=value("month");
+            if(name==="month"){
+                closingMonth=value("month");
+                manualMonth=true;
+            }
             if(name==="client")field("cutoff").value=terms(clientId)?.cutoff||"";
             cutoff=value("cutoff");
-            summary();
+            updateMonth();
         }
     });
     window.addEventListener("beforeunload",e=>{
@@ -630,6 +670,8 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         month=closingMonth=today.slice(0,7);
         batch=dirty=false;
         selected=new Set([today]);
+        reviewDate=null;
+        manualMonth=false;
         clientId=cutoff=undefined;
         busy=true;
         screen="load";

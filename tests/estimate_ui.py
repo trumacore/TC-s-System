@@ -43,6 +43,25 @@ class Estimates(BrowserCase):
         self.fill(0, name="打ち手間", specification="変成 10×10mm", quantity="120.5",
                   unit="m", unitPrice="250", discount="125")
 
+    def test_saved_project_never_labels_a_changed_estimate_as_saved(self):
+        p = self.page
+        self.output(fixture())
+        self.create()
+        status = p.locator("#status")
+        expect(status).not_to_contain_text("保存済み")
+        expect(p.locator("#est-state")).to_have_text("未保存")
+        self.act("save")
+        expect(p.locator("#est-state")).to_have_text("保存済み")
+        self.fill(0, unitPrice="300")
+        expect(status).not_to_contain_text("保存済み")
+        expect(p.locator("#est-state")).to_have_text("未保存")
+        self.accept = False
+        self.act("back")
+        expect(self.field_in("unitPrice", 0)).to_have_value("300")
+        self.accept = True
+        p.tap("#nav [data-view=home]")
+        expect(status).to_contain_text("端末内保存済み")
+
     def preview(self, page=None):
         p = page or self.page
         # Capture the raw input to the draft viewer and compare its text

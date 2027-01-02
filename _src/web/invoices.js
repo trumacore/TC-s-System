@@ -60,17 +60,44 @@ function invoices({store,makeId,escape:h,download,notify}){
             win.remove();
             onClose?.();
         }
+        const alert=document.createElement("p");
+        alert.id="inv-error";
+        alert.setAttribute("role","alert");
+        function clearWarning(){
+            alert.hidden=true;
+            const invalid=$('[aria-describedby="inv-error"]');
+            invalid?.removeAttribute("aria-invalid");
+            invalid?.removeAttribute("aria-describedby");
+            // A row may have been removed or restored since the last preview.
+            $(".wl-body").prepend(alert);
+        }
         function layout(title,body,actions=""){
             win.innerHTML=`<div class="wl-head"><h2 id="inv-title">${title}</h2>${button("close","閉じる")}</div>
-                <div class="wl-body"><p role="alert" hidden></p>${body}</div>${actions?`<div class="inv-foot">${actions}</div>`:""}`;
+                <div class="wl-body">${body}</div>${actions?`<div class="inv-foot">${actions}</div>`:""}`;
+            clearWarning();
             $(".wl-body").scrollTop=0;
         }
+        function editorField(key,index){
+            // This is the printed order. Omitted daily lines are placeholders.
+            const item=index==null?win:win.querySelectorAll("details[data-daily], .inv-line")[index];
+            if(!item)return null;
+            if(item.tagName==="DETAILS")item.open=true;
+            return name(key,item);
+        }
         function warn(err){
-            const alert=$("[role=alert]");
-            alert.toggleAttribute("data-date-error",err.field==="commonDate");
-            alert.hidden=false;
+            clearWarning();
+            const field=err.field && $("#inv-lines") && editorField(err.field,err.lineIndex);
+            if(field){
+                (field.closest(".wl-pair") || field.closest("label")).before(alert);
+                field.setAttribute("aria-invalid","true");
+                field.setAttribute("aria-describedby",alert.id);
+            }
             alert.textContent=err.message||"保存状態を確認できません。履歴から開き直してください。";
-            $(".wl-body").scrollTop=0;
+            alert.hidden=false;
+            if(field){
+                field.focus({preventScroll:true});
+                field.scrollIntoView({block:"center"});
+            }else $(".wl-body").scrollTop=0;
         }
         function install(s){
             state=s;
@@ -127,7 +154,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 draft=await store.save(state,draft,makeId(),values,ref);
                 input=values;
                 dirty=false;
-                $("[role=alert]").hidden=true;
+                clearWarning();
                 $("#inv-save-state").textContent="下書き保存済み";
             }finally{body.inert=false;}
         }
@@ -251,10 +278,7 @@ function invoices({store,makeId,escape:h,download,notify}){
             editor();
             $(".wl-body").scrollTop=scroll;
             if(!key)return;
-            const items=win.querySelectorAll("details[data-daily], .inv-line");
-            const item=index==null?null:items[index];
-            if(item?.tagName==="DETAILS")item.open=true;
-            const el=name(key,item||win);
+            const el=editorField(key,index);
             el?.focus({preventScroll:true});
             el?.scrollIntoView({block:"center"});
         }
@@ -308,7 +332,7 @@ function invoices({store,makeId,escape:h,download,notify}){
             preview=ledger.compose(state.snapshot,input,ref);
             const a=preview.header;
             if(rows.some(i=>i.doc.header.number.toUpperCase()===a.number.toUpperCase()))
-                throw Error("この請求番号は使用済みです。別の番号を入力してください。");
+                throw Object.assign(Error("この請求番号は使用済みです。別の番号を入力してください。"),{field:"number"});
             paper(preview,"発行前の確認",`<section><small>${h(a.number)} ／ ${preview.lines.length}明細</small>
                 <strong>税込 ${money(preview.total)}</strong>
                 ${ref?`<small>元見積 ${h(ref.inputs.number)} 第${ref.revision}版 ／ 税込 ${money(transfer.summary.gross)}</small>`:""}
@@ -377,7 +401,7 @@ function invoices({store,makeId,escape:h,download,notify}){
                 if(controls.some(el=>el.value && el.value!==common) && !confirm("入力済みの取引日も置き換えますか？"))return;
                 for(const el of controls)el.value=common;
                 name("commonDate").value="";
-                $("[role=alert]").hidden=true;
+                clearWarning();
                 dirty=true;
                 update();
             }else if(key==="keep")await saveDraft();
@@ -396,13 +420,14 @@ function invoices({store,makeId,escape:h,download,notify}){
             }else if(key==="remove"){
                 const el=b.closest(".inv-line");
                 if(value("name",el) && !confirm("この行を削除しますか？"))return;
+                clearWarning();
                 el.remove();
                 dirty=true;
                 update();
             }else if(["omit-row","restore-row"].includes(key)){
                 if(daily.act(key,b)){
                     dirty=true;
-                    $("[role=alert]").hidden=true;
+                    clearWarning();
                     update();
                 }
             }else if(key==="preview")reviewInput();
@@ -450,7 +475,9 @@ function invoices({store,makeId,escape:h,download,notify}){
             if(!$("#inv-lines"))return;
             dirty=true;
             daily?.refresh(e.target);
-            if(e.target.name==="commonDate" && $("[data-date-error]"))$("[data-date-error]").hidden=true;
+            if(e.target.hasAttribute("aria-invalid") ||
+               e.target.name==="client" && name("to")?.hasAttribute("aria-invalid") ||
+               e.target.name==="mode" && name("reg")?.hasAttribute("aria-invalid"))clearWarning();
             if(e.target.name==="issuer" && name("seal")?.checked){
                 name("seal").checked=false;
                 warn(Error("自社情報を変更したため印影を外しました。"));

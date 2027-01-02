@@ -30,6 +30,18 @@ const form=(patch={},extra=[hand()],source=null)=>({header:{number:"A-1",issued:
     basis:"out",rounding:"floor",...patch},filter:source,extra});
 const linked=(patch={},extra=[])=>form(patch,extra,filter);
 const compose=(v=form(),s=blank())=>invoices.compose(s,v);
+test("invoice errors identify a field in printed order without changing the input",()=>{
+    for(const [field,value] of [["price",""],["qty","0"],["date",""],["name",""]]){
+        const v=linked({},[hand(),hand("500",{[field]:value})]);
+        const before=structuredClone(v);
+        // 2 labor rows, one toll, then two manual lines.
+        assert.throws(()=>compose(v,ready()),{field,lineIndex:4});
+        assert.deepEqual(v,before);
+    }
+    assert.throws(()=>compose(form({due:"2026-01-01"})),{field:"due"});
+    assert.throws(()=>compose(form({issuer:""})),{field:"issuer"});
+    assert.throws(()=>compose(form({basis:""})),{field:"basis"});
+});
 function issue(s=ready(),v=linked(),ledger=invoices.validate(undefined,s),reason=null){
     const shown=compose(v,s);
     const result=invoices.issue(s,ledger,v,shown,at,null,reason);

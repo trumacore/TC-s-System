@@ -16,22 +16,22 @@ BACKUP = "c3607295ab7b554e518f4b02eacdf18c19f07e1b:qa/f004/backup.json"
 BACKUP_SHA256 = "bf399478a1aea64ffd3f3fd9c1bf768bb33b0cb9068a52312f0babcbfcac3611"
 BUILD = {"build.test.mjs": 6}
 NODE = {"core.test.cjs": 24, "recovery.test.cjs": 6}
-BROWSER = {"quantity_ui": 16, "count_ui": 16, "quote_ui": 17, "cost_ui": 17,
+BROWSER = {"quantity_ui": 16, "count_ui": 17, "quote_ui": 17, "cost_ui": 17,
            "field_e2e": 1, "recovery_ui": 24, "output_update_ui": 32}
 
 NODE["estimate.test.cjs"] = 16
-BROWSER["estimate_ui"] = 22
+BROWSER["estimate_ui"] = 23
 NODE["backup.test.cjs"] = 17
 BROWSER["backup_ui"] = 17
 NODE["billing.test.cjs"] = 117
 BROWSER["closing_ui"] = 16
 BROWSER["worklog_ui"] = 5
 NODE["days.test.cjs"] = 10
-BROWSER["days_ui"] = 17
+BROWSER["days_ui"] = 20
 NODE["invoice-check.test.cjs"] = 4
 BROWSER["invoice_check_ui"] = 4
-NODE["invoices.test.cjs"] = 51
-BROWSER["invoices_ui"] = 31
+NODE["invoices.test.cjs"] = 52
+BROWSER["invoices_ui"] = 34
 BROWSER["offline_upgrade_ui"] = 4
 
 # Restore behavior has separate in-memory and browser regression suites.
