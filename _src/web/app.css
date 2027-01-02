@@ -42,6 +42,11 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 .ca-results .note,#ca-summary .note{font-size:var(--ui-caption-size)}
 /* FC-006C.4: sales editor follows the shared matte design. */
 .ca-sales-line{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.ca-sales-batch{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:8px;align-items:end}.ca-sales-batch button{min-height:48px;text-align:center;font-weight:600}.ca-sales-preview{background:#1d2125;border:1px solid var(--line);border-radius:5px;padding:12px}.ca-sales-line .tk-head strong{overflow-wrap:anywhere;min-width:0}.ca-sales-line input{font-size:16px}.ca-sales-line .muted{font-size:13px}
+.ca-sales-batch{grid-template-columns:minmax(0,1fr) auto}
+.ca-sales-batch label{min-width:0}
+.ca-sales-batch button{padding-inline:9px;font-size:14px}
+.ca-sales-batch :is(#ca-batch-note,[data-ca=sales-clear]){grid-column:1/-1}
+#ca-batch-note{margin:0;overflow-wrap:anywhere;font-size:14px;color:var(--warn)}
 /* Output uses the shared UI rules. */
 .out-line{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
 #out-preview .detail-row>*{min-width:0;overflow-wrap:anywhere}
@@ -74,6 +79,16 @@ button[data-ca="manual-new"]{margin-top:12px;width:100%}
 .output-view .shell{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 .output-view #nav{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:0;max-width:744px;margin:0 auto}
 #out-form{grid-template-columns:minmax(0,1fr)}
+#out-start{grid-template-columns:minmax(0,1fr);gap:8px}
+#out-start strong{font-size:15px;overflow-wrap:anywhere}
+#out-start button,#out-form [data-out=edit]{text-align:center}
+#out-start select{min-width:0;font-size:16px}
+#out-help .ca-check{margin:0;width:100%}
+#out-repriced{margin:0}
+#out-start .muted{flex:none;font-size:13px}
+@media(max-width:365px){.est-entry .actions button{font-size:14px}.est-entry .actions [data-doc=new]{flex:1.2}}
+.out-export{border-top:1px solid var(--line)}
+.out-export .note{font-size:14px}
 #out-file .actions button{flex:1 1 7rem}
 #out-file .note:empty{display:none}
 html:has(#out-document[open],#est-document[open]){overflow:hidden;overscroll-behavior:none}

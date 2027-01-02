@@ -388,14 +388,14 @@ const outTax=Object.entries(index_js_1.quoteTaxLabels);
 const outRound=[['floor','切り捨て'],['halfUp','四捨五入'],['ceil','切り上げ']];
 // Local to this tab and this exact project snapshot. Never part of the backup.
 let lastQuote=null;
-// The read-only CSV preview is in the form but never an editable setting.
-const outFields=form=>form.querySelectorAll('input,select,textarea[name]');
+// Include the tax selector at the top of Output, but not the read-only CSV preview.
+const outFields=form=>Array.from(form.elements).filter(el=>el.matches('input,select,textarea[name]'));
 const outValues=form=>new Map(Array.from(outFields(form),field=>[outFieldKey(field),field.value]));
 function outFieldKey(field){
  const row=field.closest('[data-out-id]');
  return row ? field.tagName+':'+row.dataset.outId : field.name;
 }
-function outSelect(name,opts,value){return '<select name="'+name+'">'+opts.map(([v,n])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+n+'</option>').join('')+'</select>';}
+function outSelect(name,opts,value,form=''){return '<select name="'+name+'"'+(form?' form="'+form+'"':'')+'>'+opts.map(([v,n])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+n+'</option>').join('')+'</select>';}
 function outMake(p,f,meta){
  const q=structuredClone(p),plan=q.sales;
  if(!plan||plan.mode!==q.calc.mode)return index_js_1.missing('salesPlan');
@@ -421,9 +421,13 @@ function outMake(p,f,meta){
 function outMessage(r){
  if(r.fields?.includes('taxCategory'))return '税区分を設定してください。';
  if(r.fields?.includes('salesCoverage'))return '数量が変更されています。施工単価を確認してください。';
- if(r.fields?.includes('commonPriceBasis'))return '施工単価の税込・税抜を揃えてください。';
+ if(r.fields?.some(k=>['commonPriceBasis','priceBasis'].includes(k)))return '施工単価の税込・税抜を確認してください。';
  if(r.status==='invalid')return '金額・数量または端数処理を確認してください。';
  return '施工単価・数量を設定すると見積書を作成できます。';
+}
+function outQuantityEntry(p){
+ return p.calc.mode==='manual'?'<button type="button" data-view="calc">単独計算の明細を入力</button>':
+  '<button type="button" data-view="takeoff">数量を拾ってから見積</button>';
 }
 function outPreview(r,p){
  if(r.status!=='ok'){
@@ -433,9 +437,11 @@ function outPreview(r,p){
   if(e){
    const quantity=caQuantityChecks(p,e)[0];
    if(quantity)return caCheckButton(quantity);
+   if(r.fields?.includes('salesCoverage')&&!index_js_1.prepareSalesPlan(p).plan.lines.length)return outQuantityEntry(p);
    const i=e.sales.lines.findIndex(l=>l.unitPrice==null);
-   const field=r.fields?.includes('commonPriceBasis')?'ca-sales-basis':i>=0?'ca-sale-'+i:null;
-   if(field||r.fields?.includes('salesCoverage'))return caCheckButton({text,target:'sales',field});
+   const field=r.fields?.some(k=>['commonPriceBasis','priceBasis'].includes(k))?'ca-sales-basis':i>=0?'ca-sale-'+i:null;
+   if(field||r.fields?.includes('salesCoverage'))return caCheckButton({text,target:'sales',field},
+    i>=0&&field==='ca-sale-'+i?e.sales.lines[i].name+'の施工単価を設定':text);
   }
   return '<p class="note warning">'+escape(text)+'</p>';
  }
@@ -488,24 +494,33 @@ const estimates=require("./estimates.js").estimates({
  trial,store:documents,makeId,escape,startInvoice:invoiceDesk.open,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
 });
 function outScreen(p,e){
- const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>'+estimates.entry()+billReview.entry();
- if(!p)return top+'<section class="panel empty"><p>数量や材料・費用から作る場合は、先に現場を作成してください。</p><button class="primary" data-action="create">＋ 新規現場</button></section>';
- const active=index_js_1.quantityCSV(p),takeoff=index_js_1.takeoffCSV(p);
- let html=top+'<section id="out-check" class="panel" hidden><p class="note warning" role="alert"></p><button data-action="out-reload">保存済みの内容を読み直す</button></section>'+
-  '<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</p><div class="actions"><button data-view="calc">材料・費用へ</button></div></section><section class="panel"><h2>数量明細</h2><div class="actions"><button data-out="quantity" '+(active.status==='ok'?'':'disabled')+'>数量明細 CSV</button></div>'+(p.calc.mode==='manual'?'<div class="actions"><button data-out="takeoff" '+(takeoff.status==='ok'?'':'disabled')+'>数量拾い CSV</button></div>':'')+(active.status==='ok'?'':'<p class="note">確定した数量が必要です。</p>')+'</section>';
+ const top='<div class="section-head"><h2>出力</h2><span class="mono">OUTPUT</span></div>';
+ if(!p)return top+estimates.entry()+billReview.entry()+'<section class="panel empty"><p>数量や材料・費用から作る場合は、先に現場を作成してください。</p><button class="primary" data-action="create">＋ 新規現場</button></section>';
  const plan=p.sales?.mode===p.calc.mode?p.sales:null;
- if(!plan||!plan.lines.length)return html+'<section class="panel"><h2>見積書</h2><p class="note">材料・費用で施工単価を設定してください。</p><div class="actions"><button class="primary" data-out="sales">施工単価を設定</button></div></section>';
  const scopes=[['original','元の税区分を使用'],['keep','明細ごとに指定'],...outTax.map(([v,n])=>[v,'全明細を'+n+'にする'])];
+ const start='<div id="out-start" class="form"><div class="tk-head"><strong>'+escape(p.project.name)+'</strong><span class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</span></div>'+
+  (plan?.lines.length?'<label>消費税区分'+outSelect('out-tax',scopes,'original','out-form')+'</label>'+
+   '<p id="out-repriced" class="note warning" role="status" hidden>明細を更新しました。税区分と合計を確認してください。</p>'+
+   '<div id="out-help" hidden></div><button type="button" form="out-form" class="primary" data-out="start" disabled>この現場から見積</button>':
+   e?.source.lines.length?'<button type="button" class="primary" data-out="sales">この現場から見積 · 施工単価を設定</button>':outQuantityEntry(p))+'</div>';
+ const active=index_js_1.quantityCSV(p),takeoff=index_js_1.takeoffCSV(p);
+ const html=top+'<section id="out-check" class="panel" hidden><p class="note warning" role="alert"></p><button data-action="out-reload">保存済みの内容を読み直す</button></section>'+
+  estimates.entry(start)+billReview.entry()+
+  '<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted">'+(p.calc.mode==='linked'?'数量連携':'単独計算')+'</p><div class="actions"><button data-view="calc">材料・費用へ</button></div></section><section class="panel"><h2>数量明細</h2><div class="actions"><button data-out="quantity" '+(active.status==='ok'?'':'disabled')+'>数量明細 CSV</button></div>'+(p.calc.mode==='manual'?'<div class="actions"><button data-out="takeoff" '+(takeoff.status==='ok'?'':'disabled')+'>数量拾い CSV</button></div>':'')+(active.status==='ok'?'':'<p class="note">確定した数量が必要です。</p>')+'</section>';
+ if(!plan?.lines.length)return html;
  const settings='<details class="out-options"><summary>見積設定</summary>'+estimates.master.picker()+
    '<label>宛先（任意）<textarea name="out-recipient" rows="2" maxlength="240"></textarea></label>'+
    '<label>発行者（任意）<textarea name="out-issuer" rows="3" maxlength="500"></textarea></label>'+
-   '<p class="note">会社印は「この内容を見積書にコピーして編集」から個別に押印できます。</p>'+
+   '<p class="note">会社印は見積の編集画面で押印できます。</p>'+
    tkInput('有効期限（任意）','out-validity','','maxlength="120"')+'<label>明細金額の端数処理'+outSelect('out-line-round',outRound,'floor')+'</label><label>消費税の端数処理'+outSelect('out-tax-round',outRound,'floor')+'</label></details>';
- const fields='<label>消費税区分'+outSelect('out-tax',scopes,'original')+'</label>'+outLineFields(plan,e);
- const previous=lastQuote?.confirmed?'<p id="out-previous" class="note">前回の'+lastQuote.confirmed+' は保存を確認済みです。</p>':'';
+ const previous=lastQuote?.confirmed?'<p id="out-previous" class="note">前回の'+lastQuote.confirmed+' は保存を確認済みです。ファイルのみで、発行履歴には残りません。</p>':'';
  const reuse=lastQuote?.values?'<button type="button" data-out="reuse">前回の見積設定を使う</button>':'';
- return html+'<section class="panel"><h2>現場から見積</h2><form class="form" id="out-form">'+previous+reuse+fields+settings+'<p class="note warning party-warning" hidden>自社情報を読み込めません。見積設定を確認してください。</p>'+'<div id="out-preview"></div><button type="button" data-out="edit" disabled>この内容を見積書にコピーして編集</button><div class="actions"><button type="button" class="primary" data-out="html" disabled>見積書 HTML</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div><p id="out-status" class="note" role="status" hidden></p><div id="out-file" hidden></div>'+
-  '<p class="note">見積書 HTML はこの画面で確認してから共有・保存できます。保存した HTML を開くと印刷・PDF保存ができます。見積設定は元の施工単価や原価を変更しません。</p></form></section>';
+ return html+'<section class="panel"><h2>見積の明細・設定</h2><form class="form" id="out-form">'+previous+reuse+outLineFields(plan,e)+settings+
+  '<p class="note warning party-warning" hidden>自社情報を読み込めません。見積設定を確認してください。</p>'+
+  '<div id="out-preview"></div><button type="button" class="primary" data-out="edit" disabled>この内容を見積書にコピーして編集</button>'+
+  '<div class="out-export"><p class="note">ファイルのみの保存です。発行履歴には残りません。</p>'+
+  '<div class="actions"><button type="button" data-out="html" disabled>HTMLのみ保存</button><button type="button" data-out="quote" disabled>見積明細 CSV</button></div></div>'+
+  '<p id="out-status" class="note" role="status" hidden></p><div id="out-file" hidden></div></form></section>';
 }
 function outDownload(data,extension,mime){
  const url=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a');
@@ -549,7 +564,7 @@ function outOfferFile(f,file){
   '<button type="button" data-file="confirm" hidden>端末に保存できた</button>'+
   '<p class="note"></p>'+
   (html?'<dialog id="out-document" aria-label="見積書のプレビュー"></dialog>':'<div id="out-document" hidden></div>');
- box.querySelector('strong').textContent=file.label+' を作成しました';
+ box.querySelector('strong').textContent=file.label+' を作成しました（発行履歴には残りません）';
  const show=box.querySelector('[data-file=show]');
  if(html)show.setAttribute('aria-haspopup','dialog');
  else show.setAttribute('aria-expanded','false');
@@ -570,7 +585,7 @@ function outViewHTML(file,doc,show,customize){
  const y=window.scrollY;
  const bar=document.createElement('div');
  bar.className='out-view-bar';
- bar.innerHTML='<button type="button" autofocus>閉じる</button><span>見積書</span><button type="button"></button>';
+ bar.innerHTML='<button type="button" autofocus>閉じる</button><span>ファイルのみ</span><button type="button"></button>';
  const close=bar.firstElementChild,send=bar.lastElementChild;
  close.onclick=()=>doc.close();
  const share=!!file.item&&!file.shareFailed;
@@ -646,7 +661,7 @@ function outFileAction(f,p,action){
   status.hidden=true;
   box.querySelector('strong').textContent=file.label+' の保存を確認済み';
   box.querySelector('[data-file=confirm]').hidden=true;
-  box.querySelector('.note').textContent='このまま画面を移動できます。再編集した内容は保護されます。';
+  box.querySelector('.note').textContent='ファイルのみの保存です。発行履歴には残りません。このまま画面を移動できます。';
  }else if(action==='show'){
   const doc=$('out-document'),show=box.querySelector('[data-file=show]');
   if(file.extension==='quote.html')return outViewHTML(file,doc,show);
@@ -684,7 +699,7 @@ async function outChecked(d,p){
   box.querySelector('button').hidden=!stale;
   if(stale){
    box.dataset.stale='true';
-   if(form)$('out-preview').hidden=true;
+   if(form){$('out-preview').hidden=true;$('out-start').hidden=true;}
    for(const b of main.querySelectorAll('[data-out]'))b.disabled=true;
   }
   box.scrollIntoView({block:'center'});
@@ -712,6 +727,7 @@ async function outChecked(d,p){
    return;
   }
   box.hidden=true;
+  if(d.out==='sales')busy=false; // The editor renders its own active controls.
   outPerform(d);
  }catch{
   stop('保存データを確認できないため出力を止めました。入力は残っています。もう一度お試しください。',!!box.dataset.stale);
@@ -721,20 +737,73 @@ async function outChecked(d,p){
  }
 }
 function outClick(d){
+ if(d.out==='start')d={out:'edit'};
  const reload=d.action==='out-reload';
  if(!d.out&&!d.file&&!reload)return false;
  const p=current()?.current;
  if(view!=='output'||!p)return true;
- if(!trial&&(reload||d.file||['quantity','takeoff','html','quote','edit'].includes(d.out))){
+ if(!trial&&(reload||d.file||['quantity','takeoff','html','quote','edit','sales'].includes(d.out))){
   outChecked(d,p);
   return true;
  }
  return outPerform(d);
 }
+// Keep a single return path on the modal editor. Never persist a recipient
+// or reuse a file, confirmation or document number when returning from pricing.
+function outPrices(p,field){
+ const form=$('out-form'),changed=!!form&&index_js_1.prepareSalesPlan(p).changed;
+ const quote={id:p.project.id,mode:p.calc.mode,changed};
+ if(form){
+  if(changed&&outFields(form).some(el=>(el.name==='out-tax'||el.closest('[data-out-id]'))&&outFieldChanged(el))&&
+     !window.confirm('数量の変更に合わせて明細を更新します。単価を保存すると今回の品目名と税区分の指定を破棄します。宛先と有効期限は残ります。続けますか？'))return;
+  // Capture while connected. The external tax selector loses its form on removal.
+  quote.values=outValues(form);
+  quote.defaults=['out-issuer','out-validity'].map(key=>{
+   const el=form.elements.namedItem(key);
+   return {key,value:el.defaultValue,touched:el.dataset.touched||form.dataset.quoteApplied};
+  });
+  quote.linesOpen=form.querySelector('[data-out-lines]').open;
+  quote.settingsOpen=form.querySelector('details:not([data-out-lines])').open;
+ }
+ caEditor={kind:'sales',quote};
+ view='calc';render();
+ const fields=$('ca-sales-form').elements;
+ const el=field?fields.namedItem(field):fields.namedItem('ca-sales-batch')||fields.namedItem('ca-sale-0');
+ if(el)caPointTo(el);else caScrollEditor();
+}
+function outResumePrices(quote,saved){
+ const p=current().current;
+ if(p.project.id!==quote.id||p.calc.mode!==quote.mode)return false;
+ view='output';render();
+ const form=$('out-form');
+ if(form&&quote.values){
+  const reset=saved&&quote.changed;
+  for(const el of outFields(form)){
+   if(reset&&(el.name==='out-tax'||el.closest('[data-out-id]')))continue;
+   const value=quote.values.get(outFieldKey(el));
+   if(value!==undefined)el.value=value;
+  }
+  // Preserve deliberately blank fields even if master defaults load later.
+  for(const {key,value,touched} of quote.defaults){
+   const el=form.elements.namedItem(key);
+   el.defaultValue=value;
+   if(touched)el.dataset.touched='true';
+  }
+  outTaxFields(form);
+  form.querySelector('[data-out-lines]').open=quote.linesOpen;
+  form.querySelector('details:not([data-out-lines])').open=quote.settingsOpen;
+  outRefresh(p,form);
+  if(reset)$('out-repriced').hidden=false;
+ }
+ const target=$('out-start').querySelector('button:not(:disabled):not([hidden] *)');
+ (target||form?.elements.namedItem('out-tax'))?.focus({preventScroll:true});
+ window.scrollTo(0,0);
+ return true;
+}
 function outPerform(d){
  if(!d.out&&!d.file)return false;
  const p=current()?.current;if(view!=='output'||!p)return true;
- if(d.out==='sales'){view='calc';caEditor={kind:'sales',id:null};render();caScrollEditor();return true;}
+ if(d.out==='sales'){outPrices(p,d.field);return true;}
  try{
   if(d.out==='quantity'||d.out==='takeoff'){const r=d.out==='quantity'?index_js_1.quantityCSV(p):index_js_1.takeoffCSV(p);if(r.status==='ok')outDownload(r.value,'quantity.csv','text/csv;charset=utf-8');return true;}
   const f=$('out-form');if(!f)return true;
@@ -792,18 +861,22 @@ function outRefresh(p,f,documentId='preview'){
  // Keep an unchanged warning button mounted so the first tap reaches it.
  const preview=$('out-preview'),html=outPreview(r,p);
  if(preview.innerHTML!==html)preview.innerHTML=html;
- for(const b of f.querySelectorAll('[data-out]'))b.disabled=!!$('out-check').dataset.stale||(b.dataset.out==='reuse'?outChanged(f):r.status!=='ok');
+ const help=$('out-help'),start=main.querySelector('[data-out=start]');
+ help.hidden=r.status==='ok';
+ if(!help.hidden&&help.innerHTML!==html)help.innerHTML=html;
+ start.textContent='この現場から見積'+(r.status==='ok'?'　税込 ¥'+fmt(r.value.gross,0):'');
+ for(const b of f.elements)if(b.dataset.out)b.disabled=!!$('out-check').dataset.stale||(b.dataset.out==='reuse'?outChanged(f):r.status!=='ok');
  $('out-status').hidden=true;
  return r;
 }
+function outFieldChanged(field,previous){
+ const initial=previous ? previous.get(outFieldKey(field)) : field.tagName==='SELECT'
+  ? (field.querySelector('option[selected]')??field.options[0]).value
+  : field.defaultValue;
+ return field.value!==initial;
+}
 function outChanged(form,previous){
- for(const field of outFields(form)){
-  const initial=previous ? previous.get(outFieldKey(field)) : field.tagName==='SELECT'
-   ? (field.querySelector('option[selected]')??field.options[0]).value
-   : field.defaultValue;
-  if(field.value!==initial)return true;
- }
- return false;
+ return outFields(form).some(field=>outFieldChanged(field,previous));
 }
 function outCanLeave(action,{unload=false}={}){
  if(!estimates.leave())return false;
@@ -825,7 +898,10 @@ function outInput(e){
  const f=e.target.form,p=current()?.current;
  if(f?.id!=='out-form'||!p)return;
  if(['out-issuer','out-validity'].includes(e.target.name))e.target.dataset.touched='true';
- if(e.target.name==='out-tax')outTaxFields(f);
+ if(e.target.name==='out-tax'){
+  outTaxFields(f);
+  if(e.type==='change'&&e.target.value==='keep')f.querySelector('[data-out-lines]').scrollIntoView({block:'start'});
+ }
  outRefresh(p,f);
 }
 main.addEventListener('input',outInput);main.addEventListener('change',outInput);
@@ -1267,7 +1343,7 @@ function caExpense(p,category,id,f,newId){
  p.calc[key]=id?list.map(x=>x.id===id?cost:x):[...list,cost];return p;
 }
 function caYen(r){return r?.status==='ok'?'¥'+fmt(r.value,2):result(r);}
-function caPriceLabel(n,b){return n==null?'単価未設定':'¥'+fmt(n,2)+'（'+caBasisName(b)+'）';}
+function caPriceLabel(n,b,precision=2){return n==null?'単価未設定':'¥'+fmt(n,precision)+'（'+caBasisName(b)+'）';}
 function caExpenseSection(p,e,k,label){
  const enabled=e.features[k],costs=index_js_1.calcCostLines(p).filter(x=>x.category===k);
  let h='<section class="panel ca-expenses"><label class="ca-switch">'+label+'<input type="checkbox" role="switch" data-ca-feature="'+k+'" '+(enabled?'checked':'')+'></label>';
@@ -1446,17 +1522,47 @@ function caSalesEditor(p,err,save,cancel){
  const same=plan.lines.length&&plan.lines.every(x=>x.priceBasis===plan.lines[0].priceBasis),basis=same?plan.lines[0].priceBasis:'keep';
  const opts=[['keep','変更しない'],['exclusive','税抜'],['inclusive','税込'],['unspecified','未指定']];
  let fields='<label>金額<select name="ca-sales-basis">'+opts.map(([v,n])=>'<option value="'+v+'" '+(v===basis?'selected':'')+'>'+n+'</option>').join('')+'</select>'+caBasisHelp+'</label>';
- if(calc.lines.some(x=>x.unit==='m'))fields+='<div class="ca-sales-batch">'+tkInput('m単価を一括設定（円/m）','ca-sales-batch','',caNum)+'<button type="button" data-ca="sales-batch">適用</button></div>';
+ const meters=calc.lines.filter(l=>l.unit==='m').length;
+ if(meters>1)fields+='<div class="ca-sales-batch">'+tkInput('一括単価（円/m）','ca-sales-batch','',caNum+' aria-describedby="ca-batch-note" autocomplete="off"')+
+  '<button type="button" data-ca="sales-batch" aria-describedby="ca-batch-note">m明細'+meters+'件に適用</button>'+
+  '<p id="ca-batch-note" class="note" role="status" hidden></p><button type="button" data-ca="sales-clear" hidden>一括入力を取り消す</button></div>';
  if(draft.changed)fields+='<p class="note warning">数量の変更を反映します。追加・参照先が変わった明細の単価は再設定してください。</p>';
  if(!draft.source.complete)fields+='<p class="note warning">未確定の数量があります。</p>';
  for(const [i,l] of calc.lines.entries()){
   const raw=plan.lines[i],unit=l.unit??'式';
   const spec=raw.sourceKeys.length===1?draft.source.lines.find(x=>x.key===raw.sourceKeys[0]):null;
   const joint=spec?.unit==='m'&&spec.widthMm!=null?fmt(spec.widthMm,6)+(spec.depthMm!=null?' × '+fmt(spec.depthMm,6):'')+' mm / ':'';
-  fields+='<div class="ca-sales-line"><div class="tk-head"><strong>'+escape(l.name)+'</strong><strong>'+escape(caResult(l.quantity,' '+unit))+'</strong></div><p class="muted">'+escape(joint+caPriceLabel(raw.unitPrice,raw.priceBasis))+'</p>'+tkInput('施工単価（円/'+escape(unit)+'）','ca-sale-'+i,raw.unitPrice,caNum+(unit==='m'?' data-sales-meter="true"':''))+'</div>';
+  const saved=raw.unitPrice==null?'単価未設定':'保存済み：'+caPriceLabel(raw.unitPrice,raw.priceBasis,20);
+  fields+='<div class="ca-sales-line"><div class="tk-head"><strong>'+escape(l.name)+'</strong><strong>'+escape(caResult(l.quantity,' '+unit))+'</strong></div><p class="muted">'+escape(joint+saved)+'</p>'+tkInput('施工単価（円/'+escape(unit)+'）','ca-sale-'+i,raw.unitPrice,caNum+(unit==='m'?' data-sales-meter="true"':''))+'</div>';
  }
  const preview=index_js_1.setSalesPlan(p,plan),e=index_js_1.evaluateProject(preview).value;
  return '<section class="panel"><h3>施工単価を設定</h3><form class="form ca-form" id="ca-sales-form">'+fields+'<div data-sales-preview class="ca-sales-preview">'+caProfitRows(e,caReview(preview,e))+'</div>'+err+'<div class="actions">'+cancel+save+'</div></form></section>';
+}
+// The batch field is a pending instruction, never a fallback for individual prices.
+function caBatchPending(f){
+ const input=f.elements.namedItem('ca-sales-batch');
+ if(!input)return false;
+ const note=f.querySelector('#ca-batch-note'),pending=input.value!==''||input.validity.badInput;
+ note.hidden=f.querySelector('[data-ca=sales-clear]').hidden=!pending;
+ if(!pending)return false;
+ const prices=[...f.querySelectorAll('[data-sales-meter]')].filter(el=>el.value!==''&&el.valueAsNumber!==input.valueAsNumber);
+ const examples=prices.slice(0,3).map(el=>el.closest('.ca-sales-line').querySelector('strong').textContent+' '+el.value+'円');
+ note.textContent=input.validity.valid?'未適用です。'+(prices.length?'入力済みの'+prices.length+'件（'+examples.join('、')+(prices.length>3?' ほか':'')+'）も'+input.value+'円に変わります。':'')+
+  '適用するか、一括入力を取り消してください。':'0以上の単価を入力してください。';
+ return true;
+}
+function caBatch(f,apply){
+ const input=f.elements.namedItem('ca-sales-batch');
+ if(!input)return;
+ if(apply){
+  if(!input.reportValidity())return;
+  if(input.value===''){caPointTo(input);return;}
+  for(const el of f.querySelectorAll('[data-sales-meter]'))el.value=input.value;
+  caDirty=true;
+ }
+ input.value='';
+ caBatchPending(f);
+ caPreview(f);
 }
 function caSalesSave(p,f){
  const draft=index_js_1.prepareSalesPlan(p),basis=caV(f,'ca-sales-basis');
@@ -1640,15 +1746,24 @@ function caPreview(f){
  catch(e){const primer=f.querySelector('[data-pr-preview]');if(primer)primer.innerHTML='<p class="warning">入力を確認してください。</p>';const live=f.querySelector('[data-sales-preview]');if(live)live.innerHTML='<p class="warning">入力を確認してください。</p>';caError(f,e);$('ca-summary').innerHTML='<section class="panel"><p class="muted">総施工延長</p><div class="value">'+uiResultText('確認が必要')+'</div></section>';$('ca-results').innerHTML='<section class="panel"><p class="warning">入力を確認してください。</p></section>';}
 }
 async function caSave(f){
- if(busy||!current())return;let p;try{p=caDraft(f,false);index_js_1.validateProjectData(p);}catch(e){caError(f,e);return;}
+ if(busy||!current())return;
+ if(f.id==='ca-sales-form'&&caBatchPending(f)){
+  caPointTo(f.querySelector('[data-ca=sales-batch]'));
+  return;
+ }
+ let p;try{p=caDraft(f,false);index_js_1.validateProjectData(p);}catch(e){caError(f,e);return;}
  if(f.id==='ca-sales-form'&&index_js_1.prepareSalesPlan(current().current).changed&&!window.confirm('変更された数量に合わせて売上明細を更新しますか？ 元の設定は保存履歴に残ります。'))return;
  if(f.id==='ca-manual'&&caEditor?.id){
  const old=current().current,before=old.calc.manualLines.find(x=>x.id===caEditor.id),after=p.calc.manualLines.find(x=>x.id===caEditor.id),key=index_js_1.manualKey(caEditor.id);
  if(before&&after&&before.unit.trim()!==after.unit.trim()&&(old.sales?.mode==='manual'&&old.sales.lines.some(x=>x.pricing==='unit'&&x.sourceKeys.includes(key)&&x.unitPrice!=null)||old.calc.overrides.some(x=>x.aggregateKey===key&&x.settings.mlPerUnit!=null))&&!window.confirm('単位を変更すると、関連する施工単価・単位あたり材料使用量が未設定になります。変更しますか？'))return;
  }
  busy=true;clearError();setStatus();const controls=[...f.querySelectorAll('button,input,select')].filter(x=>!x.disabled);controls.forEach(x=>x.disabled=true);
- try{const editor=caEditor;workspace=await store.save(p,workspace.generation);caDirty=false;caEditor=null;busy=false;render();caReturnCard(editor);}
+ try{const editor=caEditor;workspace=await store.save(p,workspace.generation);caDirty=false;caEditor=null;busy=false;caFinishEditor(editor,true);}
  catch(e){busy=false;controls.forEach(x=>x.disabled=false);showError(e);caError(f,e);}
+}
+function caFinishEditor(editor,saved){
+ if(editor?.quote&&outResumePrices(editor.quote,saved))return;
+ render();caReturnCard(editor);
 }
 function caOpenCheck(d){
  if(!current()||!['calc','home','takeoff','output'].includes(view)||caEditor)return;
@@ -1659,6 +1774,10 @@ function caOpenCheck(d){
   const line=individual&&[...f.querySelectorAll('[data-out-id] select')].find(x=>x.value==='unspecified');
   if(line)line.closest('details').open=true;
   caPointTo(line||f.elements.namedItem('out-tax'));
+  return;
+ }
+ if(view==='output'&&d.check==='sales'){
+  outClick({out:'sales',field:d.field});
   return;
  }
  if(view==='output'&&!outCanLeave('入力欄に移動'))return;
@@ -1709,10 +1828,10 @@ function caPointTo(el){
 }
 function caClick(d){
  if(!d.ca)return false;if(view!=='calc'||!current())return true;const p=current().current;
- if(d.ca==='cancel'){if(caDirty&&!window.confirm('編集中の入力を破棄しますか？'))return true;const editor=caEditor;caDirty=false;caEditor=null;render();caReturnCard(editor);return true;}
- if(d.ca==='sales-batch'){
+ if(d.ca==='cancel'){if(caDirty&&!window.confirm('編集中の入力を破棄しますか？'))return true;const editor=caEditor;caDirty=false;caEditor=null;caFinishEditor(editor,false);return true;}
+ if(d.ca==='sales-batch'||d.ca==='sales-clear'){
   const f=$('ca-sales-form');if(!f||caEditor?.kind!=='sales')return true;
-  try{const n=caN(caV(f,'ca-sales-batch'),'m単価');if(n===null)throw Error('m単価を入力してください。');for(const el of f.querySelectorAll('[data-sales-meter]'))el.value=String(n);caDirty=true;caPreview(f);}catch(e){caError(f,e);}return true;
+  caBatch(f,d.ca==='sales-batch');return true;
  }
  if(d.ca==='mode'&&d.mode===p.calc.mode)return true;
  const returnEditor=caEditor;
@@ -1757,7 +1876,11 @@ function caChange(e){
   caBillingChange(f,t.value,current().current);
  }
  if(t.name==='ca-pr-mode')f.querySelector('[data-pr-manual]').hidden=t.value!=='manual';
- if(t.name==='ca-sales-batch')return;
+ if(f.id==='ca-sales-form'&&caBatchPending(f)){
+  caDirty=true;
+  f.querySelector('[data-sales-preview]').textContent='一括単価が未適用です。適用または取り消し後に金額を表示します。';
+  return;
+ }
  if(t.name==='ca-detail'){f.querySelector('[data-ca-details]').hidden=!t.checked;return;}
  if(t.name==='ca-cap')f.querySelector('[data-ca-custom]').hidden=t.value!=='custom';
  if(t.name==='ca-range')f.elements.namedItem('ca-loss').value=t.value;

@@ -100,10 +100,15 @@ class QuoteUI(BrowserCase):
         self.blocked()
         self.assertEqual(self.state(), seed)
 
-    def test_price_warning_requires_consent_to_leave_quote(self):
+    def test_changed_coverage_requires_consent_to_discard_line_settings(self):
         seed = fixture()
         seed["projects"][0]["current"]["sales"]["lines"][1]["unitPrice"] = None
+        counters = seed["projects"][0]["current"]["counters"]
+        counters.append(dict(counters[0], id="c", itemId="extra", itemName="追加目地"))
         self.load(seed)
+        self.click("#out-form details:not([data-out-lines]) summary")
+        self.field("out-recipient").fill("試験宛先")
+        self.field("out-tax").select_option("exempt")
         self.click("[data-out-lines] summary")
         self.field("out-name-1").fill("編集中の名前")
         self.accept = False
@@ -114,6 +119,17 @@ class QuoteUI(BrowserCase):
         self.click("#out-preview [data-check=sales]")
         self.assertEqual(self.page.evaluate("document.activeElement.name"), "ca-sale-1")
         self.assertEqual(self.state(), seed)
+        self.field("ca-sale-1").fill("200")
+        self.field("ca-sale-2").fill("700")
+        self.click("#ca-sales-form button[type=submit]")
+        self.assertEqual(self.field("out-recipient").input_value(), "試験宛先")
+        self.assertEqual(self.field("out-name-1").input_value(), "")
+        self.assertEqual(self.field("out-tax").input_value(), "original")
+        self.assertTrue(self.page.is_visible("#out-repriced"))
+        self.blocked()
+        self.assertTrue(self.page.is_disabled("[data-out=start]"))
+        self.field("out-tax").select_option("standard10")
+        self.assertIn("¥119,900", self.preview())
 
     def test_manual_rename(self):
         self.load(fixture("manual"), "calc")

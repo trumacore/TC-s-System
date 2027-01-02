@@ -21,10 +21,11 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
     const number = () => "Q-"+today().replaceAll("-","")+"-"+makeId().slice(0,8).toUpperCase();
     const action = (key,label,attrs="")=>`<button type="button" data-doc="${key}" ${attrs}>${label}</button>`;
 
-    function entry() {
+    function entry(project="") {
         return `<section class="panel est-entry"><h2>見積書</h2>
-          <div class="actions">${action("new","＋ 新規見積",'class="primary"')}${action("list","保存した見積")}</div>
-          <p class="note">現場やマスターの登録なしで作成できます。</p>
+          ${project}
+          <div class="actions">${action("new","手入力で新規見積",project?'':'class="primary"')}${action("list","保存した見積")}</div>
+          <p class="note">${trial?"試用中の見積は再読み込みで消えます。":"プレビューの「発行確定」で原本を保存。"}</p>
           <p id="est-error" class="note warning" role="alert" hidden></p></section>`;
     }
     function openHost() {
@@ -73,7 +74,7 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
         records=found;
         prior=input=id=null;
         $("estimates").innerHTML=`<div class="section-head"><h2>保存した見積</h2>${action("back","出力へ")}</div>
-          <div class="actions">${action("new","＋ 新規見積",'class="primary"')}${action("list","一覧を更新")}</div>
+          <div class="actions">${action("new","手入力で新規見積",'class="primary"')}${action("list","一覧を更新")}</div>
           <p class="note">${notice}</p>${statusBox()}
           <div class="est-list">${found.map(item).join("") || '<p class="muted">開ける見積はありません。</p>'}</div>`;
         if(invalid)message(invalid+"件の保存内容を検証できないため、編集と出力を停止しました。",true);
@@ -398,7 +399,8 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
             controls.innerHTML=action("html","HTML保存")+(item?action("share","共有"):"")+
                 (issued()?"":action("issue",trial?"試用で確定":"発行確定",'class="primary"'));
             bar.lastElementChild.remove();
-            bar.querySelector("span").textContent=issued()?(input.seal?"発行済み・印影あり":"発行済み"):"発行前";
+            const title=result.header.recipient.trim()&&result.header.issuer.trim()?"御見積書":"見積明細";
+            bar.querySelector("span").textContent=issued()?(input.seal?"発行済み・印影あり":"発行済み"):"発行前・"+title;
             bar.append(controls);
             // Keep the displayed amount and the operation bound to the same
             // inputs, including edits made while a preview is open.
@@ -408,7 +410,7 @@ function estimates({trial,store,makeId,escape,startInvoice,select,rounding,downl
                 if(!b || pending)return;
                 e.stopPropagation();
                 const key=b.dataset.doc;
-                if(key==="issue" && !window.confirm("見積番号 "+result.snapshot.documentId+"、税込 "+money(result.summary.gross)+
+                if(key==="issue" && !window.confirm(title+"\n見積番号 "+result.snapshot.documentId+"、税込 "+money(result.summary.gross)+
                     " で発行を確定しますか？\n確定後の変更には複製が必要です。"))return;
                 doc.close();
                 run(async()=>{

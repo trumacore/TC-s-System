@@ -20,7 +20,7 @@ BROWSER = {"quantity_ui": 16, "count_ui": 17, "quote_ui": 17, "cost_ui": 17,
            "field_e2e": 1, "recovery_ui": 24, "output_update_ui": 32}
 
 NODE["estimate.test.cjs"] = 16
-BROWSER["estimate_ui"] = 23
+BROWSER["estimate_ui"] = 25
 NODE["backup.test.cjs"] = 17
 BROWSER["backup_ui"] = 17
 NODE["billing.test.cjs"] = 117
@@ -40,6 +40,7 @@ BROWSER["phase2_browser"] = 17
 NODE["phase2c.test.cjs"] = 7
 BROWSER["phase2c_browser"] = 9
 BROWSER["quote_preview_ui"] = 7
+BROWSER["quote_flow_ui"] = 10
 
 
 def report(line):
