@@ -68,6 +68,36 @@ class Counts(BrowserCase):
     def unsaved(self, count):
         expect(self.page.locator("#error")).to_contain_text(f"未保存 {count} 件", timeout=2500)
 
+    def test_return_to_same_face_after_count_and_calc(self):
+        seed = workspace(mode="linear", lengthMm=1500, count=2)
+        data = seed["projects"][0]["current"]
+        template = data["counters"][0]
+        data.update(groups=[], counters=[])
+        for i, face in enumerate(["北面", "東面", "南面", "西面"]):
+            group = "g" + str(i)
+            data["groups"].append(dict(id=group, projectId="p", name=face))
+            for j in range(6):
+                data["counters"].append(dict(template, id=f"c{i}-{j}", groupId=group,
+                                             itemId=f"joint{j}", itemName=f"目地{j+1}", widthMm=5+j))
+        self.load(seed)
+        p = self.page
+        p.select_option("#tk-jump", label="西面")
+        expect(p.locator("[data-tk-group]").last).to_be_in_viewport()
+        last = p.locator('[data-tk-card="c3-5"] [data-tk=plus]')
+        last.evaluate("el=>el.scrollIntoView({block:'center'})")
+        before = last.bounding_box()["y"]
+        last.evaluate("""el => { el.click(); document.querySelector('#nav [data-view=calc]').click(); }""")
+        p.wait_for_selector("#ca-results")
+        self.assertEqual(p.evaluate("scrollY"), 0)
+        p.tap("#nav [data-view=takeoff]")
+        self.assertAlmostEqual(last.bounding_box()["y"], before, delta=3)
+        expect(p.locator('[data-tk-card="c3-5"] .tk-face')).to_have_text("西面")
+        expect(p.locator("[data-tk-total-length]")).to_have_text("73.5")
+        self.persisted([2]*23 + [3])
+        p.tap("#nav [data-view=home]")
+        p.tap("#nav [data-view=takeoff]")
+        self.assertAlmostEqual(last.bounding_box()["y"], before, delta=3)
+
     def test_quiet_plus_minus_and_delayed_pending(self):
         self.load()
         status = self.page.locator("#status")

@@ -931,6 +931,84 @@ class NativeInvoice(BrowserCase):
         expect(p.locator("#inv-sum")).to_contain_text("23,650")
         expect(p.locator("details[data-daily]")).to_have_count(4)
 
+    def error_target(self, control, message):
+        self.inv("preview")
+        expect(control).to_be_focused()
+        expect(control).to_have_attribute("aria-invalid", "true")
+        expect(control).to_be_in_viewport(ratio=0.9)
+        alert = self.page.locator("#invoice-desk [role=alert]")
+        expect(alert).to_contain_text(message)
+        expect(alert).to_be_in_viewport()
+        self.assertEqual(control.get_attribute("aria-describedby"), alert.get_attribute("id"))
+
+    def test_preview_targets_header_and_clears_errors_on_row_removal(self):
+        p = self.page
+        self.manual()
+        self.inv("edit")
+        due = p.locator("#invoice-desk [name=due]")
+        due.fill("2023-10-01")
+        self.error_target(due, "支払期限")
+        due.fill("")
+        self.inv("add")
+        self.error_target(p.locator(".inv-line [name=name]").last, "2行目")
+        p.locator("[data-inv=remove]").last.tap()
+        expect(p.locator("#invoice-desk [role=alert]")).to_be_hidden()
+        self.inv("preview")
+        expect(p.locator(".inv-paper .items tbody tr")).to_have_count(1)
+
+    def test_preview_targets_exact_field_in_long_invoice(self):
+        p = self.page
+        p.set_viewport_size({"width": 320, "height": 690})
+        self.manual()
+        self.inv("edit")
+        lines = p.locator(".inv-line")
+        for i in range(2, 11):
+            self.inv("add")
+            lines.last.locator("[name=date]").fill("2026-12-19")
+            lines.last.locator("[name=name]").fill(f"追加施工{i}")
+            lines.last.locator("[name=price]").fill("100")
+        for field, value, valid in [("price", "", "100"), ("qty", "0", "1"),
+                                    ("date", "", "2026-12-19"), ("name", "", "追加施工7")]:
+            control = lines.nth(6).locator(f"[name={field}]")
+            control.fill(value)
+            self.error_target(control, "7行目")
+            control.fill(valid)
+            expect(p.locator("#invoice-desk [aria-invalid=true]")).to_have_count(0)
+            expect(p.locator("#invoice-desk [role=alert]")).to_be_hidden()
+        lines.nth(1).locator("[data-inv=remove]").tap()
+        price = lines.nth(5).locator("[name=price]")
+        price.fill("1.5")
+        self.error_target(price, "6行目")
+        price.fill("100")
+        self.inv("preview")
+        expect(p.locator(".inv-paper .items tbody tr")).to_have_count(9)
+
+    def test_mixed_rows_reveal_closed_daily_error_and_skip_deleted(self):
+        p = self.page
+        self.travel_bill()
+        rows = p.locator("details[data-daily]")
+        rows.first.locator("summary").tap()
+        rows.first.locator("[data-inv=omit-row]").tap()
+        row = rows.nth(1)
+        row.locator("summary").tap()
+        date = row.locator("[name=date]")
+        date.fill("2026-12-21")
+        row.locator("summary").tap()
+        self.inv("add")
+        manual = p.locator(".inv-line").last
+        manual.locator("[name=name]").fill("別工事")
+        manual.locator("[name=date]").fill("2026-12-19")
+        self.error_target(date, "締め期間")
+        date.fill("2026-12-20")
+        row.locator("[name=qty]").fill("0")
+        row.locator("summary").tap()
+        self.error_target(row.locator("[name=qty]"), "2行目")
+        row.locator("[name=qty]").fill("1")
+        self.error_target(manual.locator("[name=price]"), "4行目")
+        manual.locator("[name=price]").fill("500")
+        self.inv("preview")
+        expect(p.locator(".inv-paper .items tbody tr")).to_have_count(4)
+
     def test_individual_travel_edits_resume_reconcile_issue_and_reprint(self):
         p = self.page
         p.set_viewport_size({"width": 320, "height": 690})

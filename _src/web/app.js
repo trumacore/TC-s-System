@@ -42,7 +42,9 @@ function setStatus() {
   return;
  }
  const state=failed?'error':trial?'demo':busy?'busy':workspace?'saved':'busy';
- const message=failed?'保存・読込エラー｜操作を確認してください':trial?(busy?'試用モード｜処理中…':'試用モード｜再読み込みでリセット（端末保存なし）'):busy?'端末内に保存中…':workspace?`${workspace.projects.length?'端末内保存済み':'保存領域接続済み'} · ${navigator.onLine?'オンライン':'オフライン'}`:'起動中…';
+ // Output documents have their own save state, independent of the project.
+ const local=view==='output'?'保存先はこの端末':workspace?.projects.length?'端末内保存済み':'保存領域接続済み';
+ const message=failed?'保存・読込エラー｜操作を確認してください':trial?(busy?'試用モード｜処理中…':'試用モード｜再読み込みでリセット（端末保存なし）'):busy?'端末内に保存中…':workspace?`${local} · ${navigator.onLine?'オンライン':'オフライン'}`:'起動中…';
  if(status.dataset.state!==state)status.dataset.state=state;
  if(status.textContent!==message)status.textContent=message;
 }
@@ -200,6 +202,7 @@ function revisionPreview(record,rev){
  main.querySelector('[data-action=revision]').disabled=busy||same||!e;
 }
 function restored(next){
+ tabPositions.clear();
  workspace=next;
  selection();remember();
  tkDraft=tkGroup=tkJoint=caEditor=null;
@@ -363,6 +366,7 @@ finally {
 } }
 async function read() { if (busy)
     return; busy = true; clearError(); setStatus(); try {
+    tabPositions.clear();
     if (!store)
         store = new index_js_1.FortressStore(trial ? new index_js_1.MemoryAdapter() : index_js_1.IndexedDbAdapter.routed(session));
     workspace = await store.read();
@@ -951,9 +955,10 @@ function tkJointForm(c,d){
 }
 function tkReplaceCard(c){
  const card=Array.from(main.querySelectorAll('[data-tk-card]')).find(x=>x.dataset.tkCard===c.id);
- if(card)card.outerHTML=tkCard(c);else render();
+ if(card)card.outerHTML=tkCard(c,card.querySelector(".tk-face")?.textContent);else render();
 }
-function tkCard(c){
+function tkCard(c,groupName){
+ const face=groupName?'<small class="tk-face muted">'+escape(groupName)+'</small>':'';
  const m=index_js_1.measure(c), id=escape(c.id), geometry=tkGeometry(c);
  const joint=c.mode==='quantity'?(c.widthMm==null?'':'W '+c.widthMm+'mm'):(c.widthMm==null?'—':c.widthMm)+' × '+(c.depthMm==null?'—':c.depthMm)+' mm';
  const btn=(k,label,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-tk="'+k+'" data-id="'+id+'" '+attrs+'>'+label+'</button>';
@@ -963,7 +968,7 @@ function tkCard(c){
  const nameControl=btn('name',escape(c.itemName)+pencil,'tk-inline-trigger tk-name-trigger','aria-label="品目名を変更" aria-expanded="'+expanded('name')+'"');
  const geometryControl=btn('geometry',escape(geometry)+pencil,'tk-inline-trigger tk-geometry-trigger','aria-label="'+(c.mode==='quantity'?'計測方式・単位を変更':'計測方式・寸法を変更')+'" aria-expanded="'+expanded('geometry')+'"');
  const jointControl=btn('joint',escape(joint||'目地幅 未設定')+pencil,'tk-joint','aria-label="'+(c.mode==='quantity'?'目地幅を変更':'目地幅・深さを変更')+'" aria-expanded="'+expanded('joint')+'"');
- return '<article class="panel tk-removable" data-tk-card="'+id+'">'+btn('delete','×','tk-close','aria-label="'+escape(c.itemName)+'を削除" title="項目を削除"')+'<div class="tk-card-title">' +nameControl+geometryControl+(c.mode==='quantity'?'':jointControl)+'</div>'+(opened?tkJointForm(c,tkJoint):'')+'<div class="tk-counter">'+btn('minus','−','tk-step','aria-label="'+escape(c.itemName)+'を1減らす" '+(c.count===0?'disabled':''))+'<div class="tk-count"><span class="muted">個数</span><strong data-tk-count>'+fmt(c.count,0)+'</strong></div>'+btn('plus','＋','tk-step primary','aria-label="'+escape(c.itemName)+'を1増やす"')+'</div><div class="tk-card-result"><span class="muted">'+(c.mode==='quantity'?'数量':'施工延長')+'</span><strong class="tk-amount" data-tk-amount>'+(m.status==='ok'?escape(fmt(m.value.quantity)+' '+m.value.unit):'未算出')+'</strong></div><div class="actions tk-small">' +btn('edit','編集')+btn('copy','複製')+'</div></article>';
+ return '<article class="panel tk-removable" data-tk-card="'+id+'">'+btn('delete','×','tk-close','aria-label="'+escape(c.itemName)+'を削除" title="項目を削除"')+'<div class="tk-card-title">'+face+nameControl+geometryControl+(c.mode==='quantity'?'':jointControl)+'</div>'+(opened?tkJointForm(c,tkJoint):'')+'<div class="tk-counter">'+btn('minus','−','tk-step','aria-label="'+escape(c.itemName)+'を1減らす" '+(c.count===0?'disabled':''))+'<div class="tk-count"><span class="muted">個数</span><strong data-tk-count>'+fmt(c.count,0)+'</strong></div>'+btn('plus','＋','tk-step primary','aria-label="'+escape(c.itemName)+'を1増やす"')+'</div><div class="tk-card-result"><span class="muted">'+(c.mode==='quantity'?'数量':'施工延長')+'</span><strong class="tk-amount" data-tk-amount>'+(m.status==='ok'?escape(fmt(m.value.quantity)+' '+m.value.unit):'未算出')+'</strong></div><div class="actions tk-small">' +btn('edit','編集')+btn('copy','複製')+'</div></article>';
 }
 function tkScreen(p,a){
  const top='<div class="section-head"><h2>数量拾い</h2><span class="mono">TAKEOFF</span></div>';
@@ -971,9 +976,12 @@ function tkScreen(p,a){
  const totals='<div class="value result"><span data-tk-total-length>'+ (a?escape(fmt(a.totalLengthM)):'未算出')+'</span> <span class="unit" data-tk-total-unit '+(a?'':'hidden')+'>m</span></div><div data-tk-other-totals>'+tkOtherTotals(a)+'</div>';
  const head='<section class="panel"><h3>'+escape(p.project.name)+'</h3><p class="muted" data-tk-total-label>総施工延長'+(a&&!a.complete?'（暫定）':'')+'</p>'+totals+'<div data-tk-incomplete '+(a&&!a.complete?'':'hidden')+'>'+caCheckList(tkQuantityChecks(p,a))+'</div>'+'<p class="muted">'+p.counters.length+' 項目</p><div class="actions"><button class="primary" data-tk="new">＋ 項目追加</button><button data-tk="group">＋ グループ追加</button></div></section>';
  const gf=tkGroup!==null?'<section class="panel tk-editor"><h3>施工グループ追加</h3><form class="form" id="tk-group">'+tkInput('グループ名','groupName',tkGroup,'required maxlength="120" placeholder="例：2階 北面"')+'<div class="actions"><button type="button" data-tk="cancel">キャンセル</button><button class="primary" type="submit">作成</button></div></form></section>':'';
- return top+head+(tkDraft&&tkDraft.bottomGroup===undefined?tkForm(p,tkDraft):'')+gf+[{id:null,name:'未分類'},...p.groups].map(g=>{
- const cs=p.counters.filter(c=>c.groupId===g.id);if(g.id===null&&!cs.length&&p.groups.length)return '';
- return '<div class="section-head"><span class="section-label">'+escape(g.name)+' · '+cs.length+' 項目</span><button data-tk="new" data-group="'+escape(g.id??'')+'">＋ 項目追加</button></div>'+(cs.length?cs.map(tkCard).join(''):'<p class="note">項目を追加してください。</p>')+(tkDraft&&tkDraft.bottomGroup===(g.id??'')?tkForm(p,tkDraft):cs.length?'<div class="actions tk-group-add"><button class="primary" data-tk="new" data-bottom="true" data-group="'+escape(g.id??'')+'">＋ 項目追加</button></div>':'');
+ const groups=p.groups.length && !p.counters.some(c=>c.groupId===null)?p.groups:[{id:null,name:'未分類'},...p.groups];
+ const jump=groups.length>1?'<select id="tk-jump" aria-label="グループへ移動"><option value="">グループへ移動</option>'+
+  groups.map((g,i)=>'<option value="'+i+'">'+escape(g.name)+'</option>').join('')+'</select>':'';
+ return top+head+jump+(tkDraft&&tkDraft.bottomGroup===undefined?tkForm(p,tkDraft):'')+gf+groups.map(g=>{
+ const cs=p.counters.filter(c=>c.groupId===g.id);
+ return '<div class="section-head" data-tk-group tabindex="-1"><span class="section-label">'+escape(g.name)+' · '+cs.length+' 項目</span><button data-tk="new" data-group="'+escape(g.id??'')+'">＋ 項目追加</button></div>'+(cs.length?cs.map(c=>tkCard(c,jump && g.name)).join(''):'<p class="note">項目を追加してください。</p>')+(tkDraft&&tkDraft.bottomGroup===(g.id??'')?tkForm(p,tkDraft):cs.length?'<div class="actions tk-group-add"><button class="primary" data-tk="new" data-bottom="true" data-group="'+escape(g.id??'')+'">＋ 項目追加</button></div>':'');
  }).join('')+'<div class="actions"><button data-view="home">ホームに戻る</button></div>';
 }
 async function tkSave(fn){const p=structuredClone(current().current);fn(p);workspace=await store.save(p,workspace.generation);}
@@ -1145,6 +1153,13 @@ function caTakeoff(m={}){
  return caSwitch('tk-detail','材料・色・個別条件（任意）',has)+'<div class="ca-fields" data-tk-material '+(has?'':'hidden')+'>'+tkInput('材料種別','tk-type',m.type,'list="tk-types" maxlength="120" placeholder="MS2・MS1など"')+caList('tk-types')+tkInput('色','tk-color',m.color,'maxlength="120" placeholder="自由入力"')+caSwitch('tk-extra','個別容量・ロス率を表示')+'<div class="tk-fields" data-tk-extra hidden>'+tkInput('個別容量（ml）','tk-cap',m.capacityMl,caNum)+tkInput('個別ロス率（%）','tk-loss',m.lossPercent,caNum)+'</div>'+(summary?'<p class="muted">'+escape(summary)+'</p>':'')+'</div>';
 }
 main.addEventListener('change',e=>{
+ if(e.target.id==='tk-jump' && e.target.value!==''){
+  const group=main.querySelectorAll('[data-tk-group]')[Number(e.target.value)];
+  e.target.value='';
+  group?.focus({preventScroll:true});
+  group?.scrollIntoView({block:'start'});
+  return;
+ }
  const t=e.target,f=t.form;if(f?.id!=='tk-form')return;
  if(t.name==='tk-detail')f.querySelector('[data-tk-material]').hidden=!t.checked;
  if(t.name==='tk-extra')f.querySelector('[data-tk-extra]').hidden=!t.checked;
@@ -1808,6 +1823,25 @@ main.addEventListener('submit',e=>{
  else if(e.target.id==='tk-group'){e.preventDefault();if(busy||!current())return;tkGroup=e.target.elements.namedItem('groupName').value;const name=tkGroup.trim();operation(async()=>{if(!name||name.length>120)throw Error('グループ名を入力してください。');await tkSave(p=>{if(p.groups.some(g=>g.name===name))throw Error('同名のグループがあります。');p.groups.push({id:makeId(),projectId:p.project.id,name});});tkGroup=null;});}
 });
 
+// Keep positions in this tab only. Use a visible counter as the anchor so a
+// different layout (e.g. after rotation) can still return to the same item.
+const tabPositions=new Map();
+function switchTab(next){
+ if(view===next)return render();
+ if(view==='takeoff' || view==='calc'){
+  const y=window.scrollY;
+  const card=view==='takeoff' && y>0?document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('[data-tk-card]'):null;
+  tabPositions.set(view,{project:activeId,y,card:card?.dataset.tkCard,top:card?.getBoundingClientRect().top});
+ }
+ view=next;
+ render();
+ const position=tabPositions.get(next);
+ if(!position || position.project!==activeId)return window.scrollTo(0,0);
+ if(position.card){
+  const card=[...main.querySelectorAll('[data-tk-card]')].find(el=>el.dataset.tkCard===position.card);
+  window.scrollTo(0,card?window.scrollY+card.getBoundingClientRect().top-position.top:0);
+ }else window.scrollTo(0,position.y);
+}
 document.addEventListener('click', e => {
  const b=e.target.closest('button');
  if(!b||b.disabled)return;
@@ -1875,11 +1909,13 @@ if(d.action==='delete-project'||d.action==='restore-project'){
  if(!tkDiscard())return;
  operation(async()=>{
    workspace=deleting?await store.deleteProject(d.id,workspace.generation):await store.restoreProject(d.id,workspace.generation);
+   if(deleting && activeId===d.id)tabPositions.clear();
    selection();remember();view='projects';
  });
  return;
 } if(d.check){caOpenCheck(d);return;}
  if(outClick(d))return; if(caClick(d))return; if(tkClick(d))return; if (d.project) { if(!tkDiscard())return;
+    if(activeId!==d.project)tabPositions.clear();
     activeId = d.project;
     caCommonOpen=false;caGroupsOpen=false;
     remember();
@@ -1887,8 +1923,7 @@ if(d.action==='delete-project'||d.action==='restore-project'){
     render();
     return;
 } if (d.view) { if(!tkDiscard())return;
-    view = d.view;
-    render();
+    switchTab(d.view);
     return;
 } if (d.action === 'create' || d.action === 'rename') {
     formName = d.action === 'rename' ? (current()?.current.project.name ?? '') : '';

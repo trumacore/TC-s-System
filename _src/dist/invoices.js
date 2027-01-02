@@ -17,7 +17,12 @@ const problem="請求原本と台帳・日報の整合性を確認できませ�
 const same=(a,b)=>canonical(a)===canonical(b);
 const key=n=>n.toUpperCase();
 const ids=doc=>new Set(doc.lines.filter(l=>l.sourceType==="worklog").map(l=>l.sourceId));
-function check(ok,message=problem){if(!ok)throw Error(message);}
+function check(ok,message=problem,field,lineIndex){
+    if(ok)return;
+    const error=Error(message);
+    if(field)Object.assign(error,{field,lineIndex});
+    throw error;
+}
 function fields(x,names){
     check(x && typeof x==="object" && !Array.isArray(x) && Object.keys(x).length===names.length &&
         names.every(n=>Object.hasOwn(x,n)));
@@ -29,37 +34,41 @@ function text(x,max,required=false){
 function header(h){
     fields(h,["number","issued","due","to","issuer","reg","mode","bank","notes","seal","basis","rounding"]);
     check(text(h.number,40,true) && /^[A-Za-z0-9_-]+$/.test(h.number),
-        "請求番号は半角英数字・ハイフン・下線で40文字以内にしてください。");
-    check(days.engine.isDate(h.issued) && (h.due==="" || days.engine.isDate(h.due) && h.due>=h.issued),
-        "発行日と支払期限を確認してください。");
-    check(text(h.to,240,true) && text(h.issuer,500,true),"宛先と自社名を入力してください。");
+        "請求番号は半角英数字・ハイフン・下線で40文字以内にしてください。","number");
+    check(days.engine.isDate(h.issued),"発行日を確認してください。","issued");
+    check(h.due==="" || days.engine.isDate(h.due) && h.due>=h.issued,
+        "支払期限は発行日以降の日付を入力してください。","due");
+    check(text(h.to,240,true),"宛先を入力してください。","to");
+    check(text(h.issuer,500,true),"自社名を入力してください。","issuer");
     check(h.mode==="ordinary" && h.reg==="" || h.mode==="qualified" && typeof h.reg==="string" &&
-        /^T[0-9]{13}$/.test(h.reg) && h.reg!==engine.sampleReg,"登録番号を T と数字13桁で入力してください。");
+        /^T[0-9]{13}$/.test(h.reg) && h.reg!==engine.sampleReg,"登録番号を T と数字13桁で入力してください。","reg");
     check(text(h.bank,500) && text(h.notes,2000),"振込先と備考の文字数を確認してください。");
     if(h.seal!=="")validSeal(h.seal);
-    check(["in","out"].includes(h.basis) && ["floor","nearest","ceil"].includes(h.rounding),
-        "単価の税区分と消費税の端数処理を選んでください。");
+    check(["in","out"].includes(h.basis),"単価の税区分を選んでください。","basis");
+    check(["floor","nearest","ceil"].includes(h.rounding),"消費税の端数処理を選んでください。","rounding");
 }
-function manual(rows){
+function manual(rows,offset=0){
     check(Array.isArray(rows));
     return rows.map((l,i)=>{
         fields(l,["date","name","qty","unit","price","category"]);
-        check(text(l.unit,12) && text(l.name,160,true) && text(l.category,10,true),
-            "手入力の"+(i+1)+"行目の品目・単位を確認してください。");
+        const index=offset+i,prefix=(index+1)+"行目・";
+        check(text(l.name,160,true),prefix+"品目を入力してください。","name",index);
+        check(text(l.unit,12),prefix+"単位を確認してください。","unit",index);
+        check(text(l.category,10,true),prefix+"税率を選んでください。","category",index);
         return {...l,id:"manual-"+(i+1),rate:engine.rates[l.category],sourceType:"manual"};
     });
 }
 function calculate(h,lines){
     // Blank manual units stay blank in the original and in every export.
     const input=lines.map(l=>l.unit===""?{...l,unit:"—"}:l);
-    check(input.every(l=>typeof l.date==="string" && l.date>="2023-10-01"),
-        "取引日は2023年10月1日以降を入力してください。");
+    input.forEach((l,i)=>check(typeof l.date==="string" && l.date>="2023-10-01",
+        (i+1)+"行目・取引日は2023年10月1日以降を入力してください。","date",i));
     const result=engine.calculate({schema:engine.schema,rounding:h.rounding,basis:h.basis,lines:input});
     for(const [i,l] of lines.entries())if(l.unit==="")result.lines[i].unit="";
     return result;
 }
 function amounts(h,extra,linked=[]){
-    return calculate(h,[...linked,...manual(extra)]);
+    return calculate(h,[...linked,...manual(extra,linked.length)]);
 }
 function scope(f){
     fields(f,["clientId","cutoff","month"]);
@@ -77,7 +86,8 @@ function adjusted(h,filter,extra,originalLines,adjustments){
     const range=scope(filter);
     const linked=edits.project(originalLines,adjustments).filter(Boolean);
     check(linked.length,"日報の明細を1行以上残してください。手入力だけの場合は新規請求書から作成できます。");
-    check(linked.every(l=>l.date>=range.start && l.date<=range.end),"日報の取引日は締め期間内で入力してください。");
+    linked.forEach((l,i)=>check(l.date>=range.start && l.date<=range.end,
+        (i+1)+"行目・日報の取引日は締め期間内で入力してください。","date",i));
     return {version:3,header:h,filter,originalLines,adjustments,...amounts(h,extra,linked)};
 }
 function compose(snapshot,input,ref=null){
