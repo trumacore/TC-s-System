@@ -483,7 +483,7 @@ const billing=require("./invoice-check.js");
 const invoiceDesk=require("./invoices.js").invoices({store:documents.billing,makeId,escape,download:outDownload,notify:billing.notify});
 const billReview=billing.invoiceCheck({store:documents.worklog,trial,escape,start:invoiceDesk.open});
 const worklog=require("./worklog-ui.js").worklog({store:documents.worklog,trial,makeId,escape,
-    showInvoice:billReview.open});
+    showInvoice:billReview.open,startInvoice:invoiceDesk.open});
 const estimates=require("./estimates.js").estimates({
  trial,store:documents,makeId,escape,startInvoice:invoiceDesk.open,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
 });

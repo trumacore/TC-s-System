@@ -453,6 +453,156 @@ class MainWorklog(BrowserCase):
             "x=>x.getBoundingClientRect().right<=x.closest('label').getBoundingClientRect().right"))
         self.assertEqual(self.record(), snapshot)
 
+    def test_save_stays_visible_without_covering_the_form(self):
+        p = self.page
+        self.log()
+        self.do("add")
+        submit = p.locator("#wl-form [type=submit]")
+        for width, height in [(390, 844), (320, 690), (820, 1180), (390, 510)]:
+            p.set_viewport_size(dict(width=width, height=height))
+            self.width(p)
+            for pos in (0, 0.5, 1):
+                self.assertTrue(submit.evaluate("""(save, part) => {
+                    const scroll = document.querySelector('#wl-form .wl-scroll');
+                    if (!scroll) return false;
+                    scroll.scrollTop = (scroll.scrollHeight - scroll.clientHeight) * part;
+                    const r = save.getBoundingClientRect();
+                    return r.bottom <= innerHeight && r.top >= scroll.getBoundingClientRect().bottom
+                        && r.height >= 44 && save.contains(document.elementFromPoint(
+                            (r.left + r.right) / 2, (r.top + r.bottom) / 2));
+                }""", pos))
+            self.save(error="取引先名")
+            expect(p.locator("#wl-form [name=formal]")).to_be_focused()
+            expect(p.locator("#wl-error")).to_be_in_viewport()
+        self.assertEqual(self.raw("tcs-output")["documents"], [])
+        p.fill("#wl-form [name=formal]", "架空の取引先")
+        p.fill("#wl-form [name=rate]", "18000")
+        submit.evaluate("b => { b.click(); b.click(); }")
+        expect(p.locator("#worklog [role=status]")).to_contain_text("保存しました")
+        self.assertEqual(len(self.record()["entries"]), 1)
+
+    def prior_trip(self, date="2026-12-15", origin="試験 <b>倉庫</b>", status="confirmed"):
+        p = self.page
+        self.do("add")
+        f = p.locator("#wl-form")
+        f.locator("[name=workDate]").fill(date)
+        if f.locator("[name=client]").input_value() == "+":
+            f.locator("[name=formal]").fill("架空A社")
+        f.locator("[name=rate]").fill("18000")
+        f.locator("[name=status]").select_option(status)
+        f.locator("#wl-travel summary").tap()
+        f.locator("[name=fuel]").select_option("yes")
+        f.locator("[name=toll]").select_option("one")
+        for key, value in [("origin", origin), ("km", "100"), ("kmPerL", "10"),
+                           ("yenPerL", "170"), ("tollYen", "880"), ("rule", "片道分")]:
+            f.locator(f"[name={key}]").fill(value)
+        f.locator("[name=verified]").check()
+        self.save()
+
+    def test_fuel_hint_is_opt_in_and_preserves_manual_values(self):
+        p = self.page
+        p.set_viewport_size(dict(width=320, height=690))
+        self.log()
+        self.prior_trip()
+        before = self.record()
+        self.do("add")
+        f = p.locator("#wl-form")
+        f.locator("[name=rate]").fill("18000")
+        f.locator("[name=workDate]").fill("2026-12-16")
+        f.locator("#wl-travel summary").tap()
+        f.locator("[name=fuel]").select_option("yes")
+        hint = f.locator("#wl-fuel-hint")
+        expect(hint).to_contain_text("2026-12-15")
+        expect(hint).to_contain_text("試験 <b>倉庫</b>")
+        expect(hint).to_contain_text("170")
+        expect(hint.locator("b")).to_have_count(0)
+        expect(f.locator("[name=origin]")).to_have_value("")
+        f.locator("[name=yenPerL]").fill("180")
+        f.locator("[name=verified]").check()
+        self.do("fuel-hint")
+        for k, v in [("origin", "試験 <b>倉庫</b>"), ("kmPerL", "10"), ("yenPerL", "180"),
+                     ("km", ""), ("rule", ""), ("toll", "none"), ("tollYen", ""), ("returnYen", "")]:
+            expect(f.locator(f"[name={k}]")).to_have_value(v)
+        expect(f.locator("[name=verified]")).not_to_be_checked()
+        self.assertEqual(self.record(), before)
+        f.locator("[name=km]").fill("100")
+        f.locator("[name=rule]").fill("今回の往復")
+        self.save(error="チェック")
+        f.locator("[name=verified]").check()
+        expect(f.locator("#wl-total")).to_contain_text("19,800")
+        self.width(p)
+        self.save()
+        self.assertEqual(self.record()["entries"][0], before["entries"][0])
+
+    def test_fuel_hint_scopes_client_date_and_confirmed_trip(self):
+        self.log()
+        self.prior_trip("2026-12-15", "対象")
+        self.prior_trip("2026-12-18", "未来")
+        self.prior_trip("2026-12-16", "下書き", "draft")
+        self.prior_trip("2026-12-12", "古い")
+        self.do("add")
+        f = self.page.locator("#wl-form")
+        date = f.locator("[name=workDate]")
+        date.fill("2026-12-17")
+        f.locator("#wl-travel summary").tap()
+        f.locator("[name=fuel]").select_option("yes")
+        hint = f.locator("#wl-fuel-hint")
+        expect(hint).to_contain_text("対象")
+        date.fill("2026-12-12")
+        expect(hint).to_be_hidden()
+        date.fill("2026-12-19")
+        expect(hint).to_contain_text("未来")
+        f.locator("[name=client]").select_option("+")
+        expect(hint).to_be_hidden()
+        expect(f.locator("[name=origin]")).to_have_value("")
+
+    def test_fuel_hint_skips_conflicting_origins_on_latest_date(self):
+        self.log()
+        self.prior_trip("2026-12-13", "旧倉庫")
+        self.prior_trip("2026-12-15", "倉庫A")
+        self.prior_trip("2026-12-15", "倉庫B")
+        self.do("add")
+        f = self.page.locator("#wl-form")
+        f.locator("[name=workDate]").fill("2026-12-17")
+        f.locator("#wl-travel summary").tap()
+        f.locator("[name=fuel]").select_option("yes")
+        expect(f.locator("#wl-fuel-hint")).to_be_hidden()
+        expect(f.locator("[name=origin]")).to_have_value("")
+        f.locator("[name=workDate]").fill("2026-12-15")
+        expect(f.locator("#wl-fuel-hint")).to_contain_text("旧倉庫")
+
+    def test_missing_travel_opens_exact_entry_from_review(self):
+        p = self.page
+        self.log()
+        self.form(date="2026-12-18")
+        self.save()
+        p.tap('[data-date="2026-12-19"]')
+        self.do("add")
+        p.fill("#wl-form [name=siteLabel]", "遠方の試験現場")
+        self.save()
+        self.do("review")
+        expect(p.locator("[data-wl=travel]")).to_have_count(2)
+        expect(p.locator("[data-wl=create-invoice]")).to_have_count(0)
+        expect(p.locator("[data-wl=invoice].primary")).to_have_count(0)
+        p.locator("[data-wl=travel]").filter(has_text="遠方の試験現場").tap()
+        f = p.locator("#wl-form")
+        expect(f.locator("[name=workDate]")).to_have_value("2026-12-19")
+        expect(f.locator("[name=toll]")).to_be_in_viewport()
+        f.locator("[name=toll]").select_option("one")
+        f.locator("[name=tollYen]").fill("880")
+        f.locator("[name=rule]").fill("往路")
+        f.locator("[name=verified]").check()
+        self.save()
+        expect(p.locator("[data-wl=travel]")).to_have_count(1)
+        expect(p.locator("[data-wl=travel]")).to_contain_text("2026-12-18")
+        self.accept = False
+        self.do("none")
+        expect(p.locator("[data-wl=create-invoice]")).to_have_count(0)
+        self.accept = True
+        self.do("none")
+        expect(p.locator("[data-wl=create-invoice]")).to_be_visible()
+        expect(p.locator("#wl-summary")).to_contain_text("36,880")
+
     def test_travel_error_targets_rule_clears_and_preserves_only_unchanged_verification(self):
         p = self.page
         self.log()

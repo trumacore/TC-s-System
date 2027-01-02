@@ -15,7 +15,7 @@ function dayTag(days){
 const monthLabel=m=>m.slice(0,4)+"年"+Number(m.slice(5))+"月";
 const cutoffOptions=[["","未設定"],...Array.from({length:30},(_,i)=>[String(i+1),(i+1)+"日"]),["31","月末"]];
 
-function worklog({store,trial,makeId,escape:h,showInvoice}){
+function worklog({store,trial,makeId,escape:h,showInvoice,startInvoice}){
     const win=document.createElement("dialog");
     win.id="worklog";
     win.setAttribute("aria-label","日報");
@@ -55,14 +55,18 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         `<span><span class="wl-kind" data-kind="${e.kind}">${types.labels[e.kind]}</span>${h(label(client(e.clientId)))}${e.siteLabel?" · "+h(e.siteLabel):""}
         <small>${e.workDate} ／ ${h(detail(e))}</small></span><b>${state(e)} ›</b>`,
         `class="wl-row" data-id="${e.id}"`)).join("");
-    function layout(title,content,note=""){
-        win.innerHTML=`<div class="wl-head"><h2>${title}</h2>${button("close","閉じる")}</div>
-            <div class="wl-body">
-            ${screen==="form"?button("back",back==="review"?"‹ 締め確認へ":"‹ カレンダーへ"):
+    function layout(title,content,note="",saveLabel=""){
+        const top=screen==="form"?button("back",back==="review"?"‹ 締め確認へ":"‹ カレンダーへ"):
                 screen==="load"?"":pair(...[["cal","日報"],["review","締め確認"]].map(([k,l])=>
-                    button(k,l,'aria-pressed="'+(k===screen)+'"')))}
+                    button(k,l,'aria-pressed="'+(k===screen)+'"')));
+        const body=`${top}
             ${trial?'<p class="wl-warn">試用中です。再読み込みで入力は消えます。</p>':""}
-            <p role="status">${h(note)}</p><p id="wl-error" role="alert" hidden></p>${content}</div>`;
+            <p role="status">${h(note)}</p><p id="wl-error" role="alert" hidden></p>${content}`;
+        win.innerHTML=`<div class="wl-head"><h2>${title}</h2>${button("close","閉じる")}</div>`+
+            (saveLabel?`<form id="wl-form" class="wl-body" novalidate>
+                <div class="wl-scroll">${body}</div>
+                <div class="wl-save"><button class="primary" type="submit">${h(saveLabel)}</button></div>
+            </form>`:`<div class="wl-body">${body}</div>`);
         win.scrollTop=0;
     }
     function showError(err){
@@ -71,6 +75,8 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         el.hidden=false;
         el.textContent=err.message || "保存内容を確認できません。";
         win.scrollTop=0;
+        const scroll=find(".wl-scroll");
+        if(scroll)scroll.scrollTop=0;
     }
     function calendar(note=""){
         screen="cal";
@@ -113,9 +119,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     function travelFields(t){
         return `<details ${t?"open":""}><summary>ガソリン代・ETC</summary>
             ${choice("fuel","ガソリン代",[["no","なし"],["yes","距離から計算"]],t?.fuel)}
-            <div id="wl-fuel">${input("origin","出発地点（必須）",t?.origin,'maxlength="120"')}
+            <div id="wl-fuel"><div id="wl-fuel-hint" hidden></div>
+            ${input("origin","出発地点（必須）",t?.origin,'maxlength="120"')}
             ${pair(choice("route","距離区分",["片道","往復","その他"].map(s=>[s,s]),t?.route),
-                input("km","請求距離（km・必須）",t?.km,decimal))}
+                input("km","請求する合計距離（km・必須）",t?.km,decimal))}
+            <small>往復は往路と復路の合計を入力してください。片道50 kmなら100 kmです。</small>
             ${pair(input("kmPerL","燃費（km/L・必須）",t?.kmPerL,decimal),input("yenPerL","単価（円/L・必須）",t?.yenPerL,decimal))}
             ${choice("fuelRound","1円未満の端数",[["","端数があれば保留"],["floor","切り捨て"],["nearest","四捨五入"],["ceil","切り上げ"]],t?.fuelRound)}</div>
             ${choice("toll","ETC",[["none","なし"],["one","片道"],["both","往路・復路"],["total","往復合計"]],t?.toll)}
@@ -124,6 +132,41 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             <div id="wl-rule">${input("rule","その日の交通費条件（必須）",t?.rule,'maxlength="200" placeholder="例：ETCは片道分"')}
             ${check("verified","交通費の条件・実績を確認した（必須）",t?.verified)}
             <p id="wl-verified-note">${t?.verified?"保存時に確認済みです。":""}</p></div></details>`;
+    }
+    // The route, actual distance, tolls, daily terms and confirmation must
+    // always come from the current day, never from the saved trip.
+    const fuelKeys=["origin","kmPerL","yenPerL"];
+    function priorFuel(id,date){
+        if(!id || id==="+" || !engine.isDate(date))return;
+        let last,ambiguous=false;
+        for(const day of saved.record?.entries||[]){
+            if(day.id===edit?.id || day.clientId!==id || day.workDate>=date || day.planned || day.omit ||
+               day.status!=="confirmed" || day.travel?.fuel!=="yes" || !day.travel.verified)continue;
+            if(!last || day.workDate>last.workDate){
+                last=day;
+                ambiguous=false;
+            }else if(day.workDate===last.workDate && fuelKeys.some(k=>day.travel[k]!==last.travel[k])){
+                ambiguous=true;
+            }
+        }
+        return ambiguous?undefined:last;
+    }
+    function fuelHint(){
+        const box=find("#wl-fuel-hint"),id=value("client"),date=value("workDate");
+        // The saved snapshot stays fixed for the lifetime of this form.
+        if(box.dataset.client!==id || box.dataset.date!==date){
+            box.dataset.client=id;
+            box.dataset.date=date;
+            const last=priorFuel(id,date);
+            box.replaceChildren();
+            if(last){
+                const t=last.travel;
+                box.innerHTML=`<small>${h(last.workDate)} の記録　${h(t.origin)}<br>${h(t.kmPerL)} km/L　${h(t.yenPerL)} 円/L</small>`+
+                    button("fuel-hint","出発地・燃費・単価の空欄に反映",`data-id="${h(last.id)}"`);
+            }
+        }
+        box.hidden=!box.childElementCount;
+        if(!box.hidden)box.querySelector("button").disabled=fuelKeys.every(k=>value(k));
     }
     function amounts(kind,e){
         if(kind==="contractWork")return "<p>施工日だけを記録します。人工や売上は計上しません。</p>";
@@ -137,7 +180,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         return (kind==="additionalLabor"?"<p>追加工事の人工を請求します。元の見積との重複にご注意ください。</p>":"")+
             pair(input("qty","人工",e?.quantity??"1",decimal),input("rate","単価（円・税別）",e?.unitRateYen??rate,yen));
     }
-    function form(e){
+    function form(e,openTravel=false){
         back=screen;
         edit=e;
         screen="form";
@@ -153,8 +196,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         const opts=available.map(c=>[c.id,label(c)]);
         if(opts.length)opts.unshift(["","選択してください"]);
         opts.push(["+","＋ 新しい取引先"]);
-        layout(e?"日報を編集":"日報を記入",`<form id="wl-form" novalidate>
-            <section>${choice("kind","日報の種類",kinds,e?.kind)}
+        layout(e?"日報を編集":"日報を記入",`<section>${choice("kind","日報の種類",kinds,e?.kind)}
             <small id="wl-compat" hidden>この種類の初回保存後、日報の利用と一括復元には APP 0.9.26 以降が必要です。</small>
             ${dates.length===1?dateField("workDate","作業日",dates[0],'type="date" min="1900-01-01" max="9999-12-31"'):
             `<h3>${dates.length}日分</h3><p>${dates.join("、")}</p>`}
@@ -172,8 +214,8 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             <details ${info.slice(1).some(k=>e?.[k])?"open":""}><summary>住所・作業内容・メモ</summary>
               ${info.slice(1).map((k,i)=>input(k,labels[i+1],e?.[k],i?"maxlength=500":"maxlength=200")).join("")}</details>
             <div id="wl-travel"></div>
-            ${e?check("omit","この日報を締めの対象から外す",e.omit):""}</section>
-            <button class="primary" type="submit">${dates.length>1?dates.length+"日分を保存":"日報を保存"}</button></form>`);
+            ${e?check("omit","この日報を締めの対象から外す",e.omit):""}</section>`,
+            "",dates.length>1?dates.length+"日分を保存":"日報を保存");
         // Keep temporary inputs separated even when switching back and forth.
         // Only the active kind has fields in the form or in the save command.
         const drafts=new Map(),amount=find("#wl-amounts"),trips=find("#wl-travel");
@@ -203,6 +245,12 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         field("kind").addEventListener("change",switchKind);
         field("client").addEventListener("change",()=>drafts.clear());
         refresh();
+        if(openTravel){
+            const section=find("#wl-travel details");
+            section.open=true;
+            section.querySelector("summary").focus({preventScroll:true});
+            section.scrollIntoView({block:"start"});
+        }
     }
     function travel(){
         if(!field("fuel"))return;
@@ -262,7 +310,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         const alert=find("#wl-error");
         alert.hidden=true;
         alert.textContent="";
-        find("#wl-form").before(alert);
+        find("#wl-form [role=status]").after(alert);
     }
     function focusProblem(issue){
         clearFieldError();
@@ -286,6 +334,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(field("fuel")){
             const fuel=value("fuel")==="yes", toll=value("toll");
             find("#wl-fuel").hidden=!fuel;
+            if(fuel)fuelHint();
             find("#wl-toll").hidden=toll==="none";
             field("returnYen").parentElement.hidden=toll!=="both";
             field("tollYen").parentElement.firstChild.textContent=toll==="both"?"往路（円・必須）":"ETC（円・必須）";
@@ -401,13 +450,20 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             <p>集計 ${draft.count-pending.length-excluded.size}件 ／ 要確認 ${pending.length}件 ／ 除外 ${excluded.size}件</p>
             ${draft.issues.map(i=>`<p class="wl-warn">${h(i.message)}</p>`).join("")}`;
         if(missing.length)el.insertAdjacentHTML("beforeend",
-            `<p class="wl-warn">交通費が未確認です（${missing.length}件）。交通費がある日は下の明細から入力してください。</p>
-            <small>${missing.map(e=>e.workDate+" "+h(e.siteLabel)).join(" ／ ")}</small>`+
-            button("none","上記すべてを「交通費なし」と確認"));
+            `<p class="wl-warn">交通費が未確認です（${missing.length}件）。交通費がある日は下の日報から入力してください。</p>`+
+            button("none",`未確認の${missing.length}件を「交通費なし」と確認`)+
+            missing.map(e=>button("travel",
+                `<span>${e.workDate}　${h(e.siteLabel)}<small>${types.labels[e.kind]}　${h(e.quantity)}人工 × ${money(e.unitRateYen)}</small></span><b>交通費を入力 ›</b>`,
+                `class="wl-row" data-id="${h(e.id)}"`)).join(""));
         if(client(clientId).archived)el.insertAdjacentHTML("beforeend",
             '<p class="wl-warn">請求明細を確認するには設定から取引先を再表示してください。</p>');
-        else if(draft.status==="ready_for_review")el.insertAdjacentHTML("beforeend",
-            button("invoice","請求明細を確認する",'class="primary"'));
+        else if(draft.status==="ready_for_review"){
+            if(!trial && !missing.length)el.insertAdjacentHTML("beforeend",
+                button("create-invoice","請求書を作成",'class="primary"')+
+                "<small>税別・標準10%で編集画面を開きます。消費税の端数は切り捨てで、変更できます。</small>");
+            el.insertAdjacentHTML("beforeend",
+                button("invoice",!trial && missing.length?"明細を見る（交通費確認後に作成）":"明細・税額を確認する"));
+        }
         else if(pending.length)el.insertAdjacentHTML("beforeend",
             '<p class="wl-warn">要確認の日報を直すと請求明細に進めます。</p>');
         const seen=new Set();
@@ -505,6 +561,15 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         finally{find(".wl-body").inert=false;busy=false;}
     }
     function navigate(act,b){
+        if(act==="fuel-hint" && screen==="form" && value("fuel")==="yes"){
+            const last=priorFuel(value("client"),value("workDate"));
+            if(!last || last.id!==b.dataset.id)return;
+            for(const key of fuelKeys)if(!value(key))field(key).value=last.travel[key];
+            dirty=true;
+            refreshVerification("origin");
+            refresh();
+            return;
+        }
         if(act==="fix"){
             const issue=problem(entry(field("workDate")?value("workDate"):[...selected][0],"preview","client"));
             if(issue)focusProblem(issue);
@@ -521,8 +586,17 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             updateMonth();
             return;
         }
-        if(act==="invoice" && screen==="review"){
-            showInvoice(saved,{clientId,month:closingMonth,cutoff},loadReview);
+        if((act==="invoice" || act==="create-invoice") && screen==="review"){
+            const filter={clientId,month:closingMonth,cutoff};
+            if(act==="invoice")showInvoice(saved,filter,loadReview);
+            // The editor reloads the snapshot and checks it against the same
+            // reviewed days, recipient and period as the detail route.
+            else if(!trial)startInvoice({prior:saved,filter,onClose:loadReview});
+            return;
+        }
+        if(act==="travel" && screen==="review"){
+            const target=missingTravel().find(e=>e.id===b.dataset.id);
+            if(target)form(target,true);
             return;
         }
         if(act==="add"){form(null);return;}

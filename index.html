@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.30</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111418"><title>TC's System | APP 0.9.31</title><style>:root{color-scheme:dark;--bg:#101215;--panel:#22262b;--line:#42474e;--muted:#a6aeb8;--ink:#eef1f4;--accent:#b8c8d5;--result:#a5cbbb;--warn:#e9bc7e;--radius:5px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;font-size:16px}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:linear-gradient(150deg,#292d32 0%,#171a1e 34%,#101215 80%);min-height:100vh;min-height:100dvh}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(140deg,#30353a,#22262b);min-height:44px;padding:10px 14px;text-align:left}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){background:#3b454e}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input{width:100%;border:1px solid #59616a;background:#111418;border-radius:4px;padding:13px;min-height:48px;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.15}h1 span{color:var(--accent)}h2{font-size:20px}h3{font-size:16px;overflow-wrap:anywhere}p{line-height:1.55}.shell{max-width:780px;margin:auto;min-height:100vh;min-height:100dvh;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}.header{display:flex;justify-content:space-between;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 0 17px;border-bottom:1px solid var(--line);gap:12px}.eyebrow,.subtitle,.section-label,.mono,footer{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.2px;font-size:10px;color:var(--muted)}.eyebrow{margin-bottom:7px}.subtitle{margin-top:6px;font-size:10px;letter-spacing:.9px}.icon-button{width:46px;height:46px;text-align:center;padding:0;font-size:23px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;padding:12px 0;overflow-wrap:anywhere}.status:before{content:"";display:inline-block;flex:0 0 7px;height:7px;background:var(--muted)}.status[data-state=saved]:before{background:var(--result)}.status[data-state=error]:before,.status[data-state=demo]:before{background:var(--warn)}.error{border:1px solid #966f50;background:#3a2b23;color:#ffe2be;padding:12px;font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}.error button{display:block;margin-top:8px}main{flex:1;padding-bottom:20px;min-width:0;outline:none}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 10px}.section-label{font-weight:600}.section-head button{font-size:13px}.panel{border:1px solid var(--line);border-top-color:#585e65;border-radius:var(--radius);background:linear-gradient(125deg,#2b3035,#202429 80%);padding:15px;box-shadow:0 3px 8px #0002;min-width:0}.panel+.panel{margin-top:8px}.project-name{font-size:19px;margin:9px 0 4px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:1fr 1fr;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);gap:12px}.stats>div{min-width:0}.stats>div+div{border-left:1px solid var(--line);padding-left:12px}.value{font-weight:650;font-variant-numeric:tabular-nums;font-size:clamp(20px,5.8vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere;margin-top:5px}.value.result{color:var(--result)}.unit{font-size:12px;color:var(--muted);font-weight:400}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1;text-align:center}.primary{background:linear-gradient(145deg,#bdccd8,#a6b8c7);color:#12171c;border-color:#cbd7e1;font-weight:650}.primary:active:not(:disabled){background:#d2dde5}.workspace{display:grid;gap:8px}.module{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;min-height:76px;background:linear-gradient(115deg,#2a2e33,#1c1f23);border-top-color:#53585f}.module strong{font-size:16px;display:block;margin:4px 0}.module .muted{line-height:1.4;display:block}.module .arrow{margin-left:auto;font-size:23px;color:var(--accent)}.module-icon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #50565d;border-radius:3px;background:#1b1e22;color:var(--accent)}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.list{display:grid;gap:8px}.project-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}.project-row strong{display:block;overflow-wrap:anywhere}.project-row .muted{display:block;margin-top:4px}.project-row[aria-current=true]{border-color:var(--accent)}.tag{font-size:11px;color:var(--result);white-space:nowrap}.empty{text-align:center;padding:25px 15px}.empty p{margin:10px 0 15px}.form{display:grid;gap:12px;margin-top:10px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}.form .actions{margin-top:0}.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.detail-row:last-child{border-bottom:0}.detail-row span:first-child{overflow-wrap:anywhere}.detail-row strong{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--muted);margin:12px 0;line-height:1.7}.warning{color:var(--warn)}nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(#20242a,#15181c);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);margin:0 -8px}nav button{border:0;border-top:2px solid transparent;border-radius:0;background:none;text-align:center;padding:11px 3px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:62px}nav button[aria-current=page]{border-top-color:var(--accent);color:var(--ink)}footer{display:flex;justify-content:space-between;padding:12px 0 15px;gap:6px;font-size:9px;letter-spacing:.5px}button[hidden],[hidden]{display:none!important}@media(min-width:620px){.shell{padding-left:26px;padding-right:26px}.workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.module{align-items:flex-start;flex-direction:column;min-height:152px}.module .arrow{display:none}.value{font-size:30px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 @media(max-width:619px){.header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:13px}.section-head{margin:8px 0 8px}.panel{padding:13px}.module{min-height:70px;padding:10px 11px}.status{padding:10px 0}main{padding-bottom:5px}footer{padding:8px 0 10px}}
 select{width:100%;font:inherit;color:var(--ink);background:#111418;border:1px solid #59616a;border-radius:4px;padding:12px;min-height:48px;font-size:16px}.tk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tk-head h3{min-width:0;overflow-wrap:anywhere}.tk-head .mono{flex-shrink:0}.tk-counter{display:grid;grid-template-columns:minmax(54px,1fr) minmax(64px,1.25fr) minmax(54px,1fr);gap:9px;margin:13px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}.tk-step{min-height:68px;text-align:center;font-size:30px;font-weight:650;line-height:1;padding:6px;user-select:none;-webkit-user-select:none}.tk-count{display:grid;place-content:center;text-align:center;border:1px solid var(--line);background:#14171a;border-radius:4px;min-width:0;padding:4px}.tk-count strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}.tk-count .muted{font-size:10px;letter-spacing:1px}.tk-amount{font-size:22px;font-variant-numeric:tabular-nums;color:var(--result);overflow-wrap:anywhere}.tk-small button{font-size:12px;min-height:44px;padding:8px 3px}.tk-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tk-editor{scroll-margin-top:12px}.status{line-height:18px;min-height:42px}.tk-step{-webkit-tap-highlight-color:transparent;transition:none}.tk-step:active:not(:disabled){background:linear-gradient(140deg,#30353a,#22262b);box-shadow:inset 0 0 0 2px #79838d}.tk-step.primary:active:not(:disabled){background:linear-gradient(145deg,#bdccd8,#a6b8c7);box-shadow:inset 0 0 0 2px #8195a5}.tk-count strong,.tk-amount,[data-tk-total-length]{font-variant-numeric:tabular-nums;line-height:1.2}.tk-amount{text-align:right;min-width:0}.tk-counter{align-items:stretch}.app-update{display:grid;gap:6px;margin-top:8px}.app-update button{font-size:13px;text-align:center;color:var(--muted)}.app-update p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tk-item{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}.tk-item h3{margin:0}.tk-inline-trigger{border:0;background:none;min-height:44px;padding:4px 0;text-align:left;max-width:100%;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}.tk-inline-trigger:active:not(:disabled){background:#343b42}.tk-name-trigger{font-weight:650;font-size:16px}.tk-geometry-trigger{color:var(--muted);font-size:12px}.tk-inline-trigger span[aria-hidden]{font-size:11px;color:var(--muted)}.tk-item{align-items:center;gap:0 8px}.tk-joint-form select{min-width:0}.tk-geometry{font-size:12px;overflow-wrap:anywhere}.tk-joint{min-height:44px;font-size:13px;padding:6px 9px;flex-shrink:0;max-width:48%;overflow-wrap:anywhere}.tk-joint-form{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.tk-joint-form input{min-width:0;width:100%}.tk-joint-form .note{margin:4px 0}.section-label{overflow-wrap:anywhere;min-width:0}.ca-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ca-seg.two{grid-template-columns:repeat(2,1fr)}.ca-seg button,.ca-seg label{display:grid;place-items:center;position:relative;min-height:44px;border:1px solid var(--line);border-radius:4px;background:#191d21;color:var(--muted);font-size:13px;padding:6px;text-align:center}.ca-seg label:has(input:checked),.ca-seg button[aria-pressed=true]{background:#b8c8d5;color:#12171c;border-color:#cbd7e1;font-weight:650}.ca-seg label:has(input:focus-visible){outline:2px solid var(--accent)}.ca-seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.ca-switch{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)!important}.ca-switch input{appearance:none;-webkit-appearance:none;width:46px;min-width:46px;height:26px;min-height:26px;padding:3px;border:1px solid #616970;border-radius:30px;background:#42474e;position:relative;cursor:pointer}.ca-switch input:before{content:'';position:absolute;width:18px;height:18px;background:#eef1f4;border-radius:50%;top:3px;left:3px}.ca-switch input:checked{background:#709d89;border-color:#96bfaa}.ca-switch input:checked:before{left:23px}.ca-range{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:12px}.ca-range input[type=range]{min-height:44px;padding:0;accent-color:#a5cbbb;background:none;border:0}.ca-range input[type=number]{padding:9px 6px;text-align:center}.ca-fields{display:grid;gap:10px}.ca-results{display:grid;gap:8px;margin-top:10px}.ca-results .panel+.panel{margin-top:0}.ca-results .detail-row{font-size:13px}.ca-results .detail-row strong{overflow-wrap:anywhere}.ca-pool{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca-form input,.ca-form select{min-width:0}.ca-form-error{color:var(--warn);font-size:13px}.ca-detail summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:13px}.ca-detail>div{display:grid;gap:8px}
@@ -198,7 +198,13 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 #worklog [hidden]{display:none}
 .wl-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
 .wl-head h2{font-size:19px}
-.wl-body{padding:12px max(10px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.wl-body,.wl-scroll{padding:12px max(10px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#worklog[open]:has(#wl-form){display:flex;flex-direction:column;overflow:hidden}
+#worklog:has(#wl-form) .wl-head,.wl-save{flex:none}
+#wl-form{min-height:0;flex:1;display:flex;flex-direction:column;padding:0;gap:0}
+.wl-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding-bottom:16px}
+.wl-save{border-top:1px solid var(--line);background:var(--panel);padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.wl-save button{width:100%;min-height:46px}
 .wl-body section,.wl-body form,.wl-body details[open],.wl-body details div,#wl-lines{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
 .wl-body section{padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
 .wl-body section:has(.wl-grid){padding:8px}
@@ -217,7 +223,7 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 .wl-body [role=status],#wl-total{color:var(--result)}
 #wl-total [data-wl=fix]{width:100%;padding-inline:10px;text-align:left;font-size:14px;line-height:1.5}
 #wl-form [aria-invalid=true],#invoice-desk [aria-invalid=true]{outline:2px solid var(--warn);outline-offset:2px}
-#wl-form :is(input,select){scroll-margin-block:calc(74px + env(safe-area-inset-top)) 12px}
+#wl-form :is(input,select){scroll-margin-block:12px}
 #wl-form .wl-pair:has(input){align-items:end}
 #wl-form details[open]::details-content{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .wl-pair,#wl-terms .wl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -247,7 +253,11 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 .wl-row small{margin-top:4px;font-size:13px}
 @media(max-width:360px){.wl-body section{padding:9px}.wl-grid{gap:2px}.wl-grid small{font-size:10px}.wl-body button{font-size:14px}}
 
-.bill-entry button,#wl-summary [data-wl=invoice]{display:block;width:100%;margin-top:12px;text-align:center}
+.bill-entry button{display:block;width:100%;margin-top:12px;text-align:center}
+#wl-summary{display:grid;gap:8px;min-width:0}
+#wl-summary:empty{display:none}
+#wl-fuel-hint{background:var(--bg);border-left:3px solid var(--result);padding:10px;min-width:0}
+#wl-fuel-hint button{white-space:normal}
 #invoice-desk,#bill-review{width:min(100%,680px);max-width:none;height:100vh;height:100dvh;max-height:none;margin:auto;padding:0;border:none;color:var(--ink);background:var(--bg);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 #invoice-desk::backdrop,#bill-review::backdrop{background:var(--bg)}
 #bill-review .wl-head{gap:8px}
@@ -317,13 +327,13 @@ html:has(#worklog[open]){overflow:hidden;overscroll-behavior:none}
 #inv-overlap .inv-match{gap:2px;padding-left:10px;border-left:2px solid var(--line)}
 .inv-decision{overflow-wrap:anywhere}
 #invoice-desk [data-inv=remove],#invoice-desk [data-inv=void]{color:var(--warn)}
-#bill-total [data-bill=create],#wl-summary [data-wl=none]{margin-top:10px}
+#bill-total [data-bill=create]{margin-top:10px}
 /* The invoice prints in its own frame. Never print the underlying project
    if a host redirects the request to the parent document. */
 @media print{#invoice-desk,body:has(#invoice-desk[open])>*{display:none!important}}
 </style></head>
 <body><div class="shell"><header class="header"><div><div class="eyebrow">TRUMA CORE / WORKSPACE</div><h1>TC's System<span>.</span></h1><p class="subtitle">POWERED BY FORTRESS CORE</p></div><button id="settings" disabled class="icon-button" aria-label="設定" data-view="settings">⚙</button></header>
-<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.30</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
+<div id="status" role="status" class="status">起動待機中… HTMLプレビューで止まる場合はHTTPSのSafariで開いてください。</div><div id="error" role="alert" class="error" hidden></div><main id="main" tabindex="-1"></main><section class="app-update"><button id="app-update" type="button" data-action="app-update">↻ 最新版を確認・更新</button><p id="app-update-message" role="status" aria-live="polite" hidden></p></section><footer><span>CORE 0.7.8 · APP 0.9.31</span></footer><nav id="nav" aria-label="メインナビゲーション"></nav></div><noscript><p class="note warning" style="padding:18px">JavaScriptが無効です。ファイルのプレビューではなく、公開URLをSafariで開いてください。</p></noscript><script>
 (function(){var status=document.getElementById('status');function fail(e){if(status.dataset.state==='saved'||status.dataset.state==='demo')return;var box=document.getElementById('error');box.hidden=false;box.textContent='起動エラー：'+String(e.message||e.reason||'詳細不明');}window.addEventListener('error',fail);window.addEventListener('unhandledrejection',fail);setTimeout(function(){if(!status.dataset.state||status.dataset.state==='busy'){var box=document.getElementById('error');box.hidden=false;box.textContent='起動が完了しません。Safariで再読み込みし、改善しなければ画面を共有してください。';}},12000);})();
 </script><script>(()=>{'use strict';const modules={"dist/backup.js":function(require,module,exports){
 "use strict";
@@ -5993,7 +6003,7 @@ function dayTag(days){
 const monthLabel=m=>m.slice(0,4)+"年"+Number(m.slice(5))+"月";
 const cutoffOptions=[["","未設定"],...Array.from({length:30},(_,i)=>[String(i+1),(i+1)+"日"]),["31","月末"]];
 
-function worklog({store,trial,makeId,escape:h,showInvoice}){
+function worklog({store,trial,makeId,escape:h,showInvoice,startInvoice}){
     const win=document.createElement("dialog");
     win.id="worklog";
     win.setAttribute("aria-label","日報");
@@ -6033,14 +6043,18 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         `<span><span class="wl-kind" data-kind="${e.kind}">${types.labels[e.kind]}</span>${h(label(client(e.clientId)))}${e.siteLabel?" · "+h(e.siteLabel):""}
         <small>${e.workDate} ／ ${h(detail(e))}</small></span><b>${state(e)} ›</b>`,
         `class="wl-row" data-id="${e.id}"`)).join("");
-    function layout(title,content,note=""){
-        win.innerHTML=`<div class="wl-head"><h2>${title}</h2>${button("close","閉じる")}</div>
-            <div class="wl-body">
-            ${screen==="form"?button("back",back==="review"?"‹ 締め確認へ":"‹ カレンダーへ"):
+    function layout(title,content,note="",saveLabel=""){
+        const top=screen==="form"?button("back",back==="review"?"‹ 締め確認へ":"‹ カレンダーへ"):
                 screen==="load"?"":pair(...[["cal","日報"],["review","締め確認"]].map(([k,l])=>
-                    button(k,l,'aria-pressed="'+(k===screen)+'"')))}
+                    button(k,l,'aria-pressed="'+(k===screen)+'"')));
+        const body=`${top}
             ${trial?'<p class="wl-warn">試用中です。再読み込みで入力は消えます。</p>':""}
-            <p role="status">${h(note)}</p><p id="wl-error" role="alert" hidden></p>${content}</div>`;
+            <p role="status">${h(note)}</p><p id="wl-error" role="alert" hidden></p>${content}`;
+        win.innerHTML=`<div class="wl-head"><h2>${title}</h2>${button("close","閉じる")}</div>`+
+            (saveLabel?`<form id="wl-form" class="wl-body" novalidate>
+                <div class="wl-scroll">${body}</div>
+                <div class="wl-save"><button class="primary" type="submit">${h(saveLabel)}</button></div>
+            </form>`:`<div class="wl-body">${body}</div>`);
         win.scrollTop=0;
     }
     function showError(err){
@@ -6049,6 +6063,8 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         el.hidden=false;
         el.textContent=err.message || "保存内容を確認できません。";
         win.scrollTop=0;
+        const scroll=find(".wl-scroll");
+        if(scroll)scroll.scrollTop=0;
     }
     function calendar(note=""){
         screen="cal";
@@ -6091,9 +6107,11 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
     function travelFields(t){
         return `<details ${t?"open":""}><summary>ガソリン代・ETC</summary>
             ${choice("fuel","ガソリン代",[["no","なし"],["yes","距離から計算"]],t?.fuel)}
-            <div id="wl-fuel">${input("origin","出発地点（必須）",t?.origin,'maxlength="120"')}
+            <div id="wl-fuel"><div id="wl-fuel-hint" hidden></div>
+            ${input("origin","出発地点（必須）",t?.origin,'maxlength="120"')}
             ${pair(choice("route","距離区分",["片道","往復","その他"].map(s=>[s,s]),t?.route),
-                input("km","請求距離（km・必須）",t?.km,decimal))}
+                input("km","請求する合計距離（km・必須）",t?.km,decimal))}
+            <small>往復は往路と復路の合計を入力してください。片道50 kmなら100 kmです。</small>
             ${pair(input("kmPerL","燃費（km/L・必須）",t?.kmPerL,decimal),input("yenPerL","単価（円/L・必須）",t?.yenPerL,decimal))}
             ${choice("fuelRound","1円未満の端数",[["","端数があれば保留"],["floor","切り捨て"],["nearest","四捨五入"],["ceil","切り上げ"]],t?.fuelRound)}</div>
             ${choice("toll","ETC",[["none","なし"],["one","片道"],["both","往路・復路"],["total","往復合計"]],t?.toll)}
@@ -6102,6 +6120,41 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             <div id="wl-rule">${input("rule","その日の交通費条件（必須）",t?.rule,'maxlength="200" placeholder="例：ETCは片道分"')}
             ${check("verified","交通費の条件・実績を確認した（必須）",t?.verified)}
             <p id="wl-verified-note">${t?.verified?"保存時に確認済みです。":""}</p></div></details>`;
+    }
+    // The route, actual distance, tolls, daily terms and confirmation must
+    // always come from the current day, never from the saved trip.
+    const fuelKeys=["origin","kmPerL","yenPerL"];
+    function priorFuel(id,date){
+        if(!id || id==="+" || !engine.isDate(date))return;
+        let last,ambiguous=false;
+        for(const day of saved.record?.entries||[]){
+            if(day.id===edit?.id || day.clientId!==id || day.workDate>=date || day.planned || day.omit ||
+               day.status!=="confirmed" || day.travel?.fuel!=="yes" || !day.travel.verified)continue;
+            if(!last || day.workDate>last.workDate){
+                last=day;
+                ambiguous=false;
+            }else if(day.workDate===last.workDate && fuelKeys.some(k=>day.travel[k]!==last.travel[k])){
+                ambiguous=true;
+            }
+        }
+        return ambiguous?undefined:last;
+    }
+    function fuelHint(){
+        const box=find("#wl-fuel-hint"),id=value("client"),date=value("workDate");
+        // The saved snapshot stays fixed for the lifetime of this form.
+        if(box.dataset.client!==id || box.dataset.date!==date){
+            box.dataset.client=id;
+            box.dataset.date=date;
+            const last=priorFuel(id,date);
+            box.replaceChildren();
+            if(last){
+                const t=last.travel;
+                box.innerHTML=`<small>${h(last.workDate)} の記録　${h(t.origin)}<br>${h(t.kmPerL)} km/L　${h(t.yenPerL)} 円/L</small>`+
+                    button("fuel-hint","出発地・燃費・単価の空欄に反映",`data-id="${h(last.id)}"`);
+            }
+        }
+        box.hidden=!box.childElementCount;
+        if(!box.hidden)box.querySelector("button").disabled=fuelKeys.every(k=>value(k));
     }
     function amounts(kind,e){
         if(kind==="contractWork")return "<p>施工日だけを記録します。人工や売上は計上しません。</p>";
@@ -6115,7 +6168,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         return (kind==="additionalLabor"?"<p>追加工事の人工を請求します。元の見積との重複にご注意ください。</p>":"")+
             pair(input("qty","人工",e?.quantity??"1",decimal),input("rate","単価（円・税別）",e?.unitRateYen??rate,yen));
     }
-    function form(e){
+    function form(e,openTravel=false){
         back=screen;
         edit=e;
         screen="form";
@@ -6131,8 +6184,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         const opts=available.map(c=>[c.id,label(c)]);
         if(opts.length)opts.unshift(["","選択してください"]);
         opts.push(["+","＋ 新しい取引先"]);
-        layout(e?"日報を編集":"日報を記入",`<form id="wl-form" novalidate>
-            <section>${choice("kind","日報の種類",kinds,e?.kind)}
+        layout(e?"日報を編集":"日報を記入",`<section>${choice("kind","日報の種類",kinds,e?.kind)}
             <small id="wl-compat" hidden>この種類の初回保存後、日報の利用と一括復元には APP 0.9.26 以降が必要です。</small>
             ${dates.length===1?dateField("workDate","作業日",dates[0],'type="date" min="1900-01-01" max="9999-12-31"'):
             `<h3>${dates.length}日分</h3><p>${dates.join("、")}</p>`}
@@ -6150,8 +6202,8 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             <details ${info.slice(1).some(k=>e?.[k])?"open":""}><summary>住所・作業内容・メモ</summary>
               ${info.slice(1).map((k,i)=>input(k,labels[i+1],e?.[k],i?"maxlength=500":"maxlength=200")).join("")}</details>
             <div id="wl-travel"></div>
-            ${e?check("omit","この日報を締めの対象から外す",e.omit):""}</section>
-            <button class="primary" type="submit">${dates.length>1?dates.length+"日分を保存":"日報を保存"}</button></form>`);
+            ${e?check("omit","この日報を締めの対象から外す",e.omit):""}</section>`,
+            "",dates.length>1?dates.length+"日分を保存":"日報を保存");
         // Keep temporary inputs separated even when switching back and forth.
         // Only the active kind has fields in the form or in the save command.
         const drafts=new Map(),amount=find("#wl-amounts"),trips=find("#wl-travel");
@@ -6181,6 +6233,12 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         field("kind").addEventListener("change",switchKind);
         field("client").addEventListener("change",()=>drafts.clear());
         refresh();
+        if(openTravel){
+            const section=find("#wl-travel details");
+            section.open=true;
+            section.querySelector("summary").focus({preventScroll:true});
+            section.scrollIntoView({block:"start"});
+        }
     }
     function travel(){
         if(!field("fuel"))return;
@@ -6240,7 +6298,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         const alert=find("#wl-error");
         alert.hidden=true;
         alert.textContent="";
-        find("#wl-form").before(alert);
+        find("#wl-form [role=status]").after(alert);
     }
     function focusProblem(issue){
         clearFieldError();
@@ -6264,6 +6322,7 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         if(field("fuel")){
             const fuel=value("fuel")==="yes", toll=value("toll");
             find("#wl-fuel").hidden=!fuel;
+            if(fuel)fuelHint();
             find("#wl-toll").hidden=toll==="none";
             field("returnYen").parentElement.hidden=toll!=="both";
             field("tollYen").parentElement.firstChild.textContent=toll==="both"?"往路（円・必須）":"ETC（円・必須）";
@@ -6379,13 +6438,20 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             <p>集計 ${draft.count-pending.length-excluded.size}件 ／ 要確認 ${pending.length}件 ／ 除外 ${excluded.size}件</p>
             ${draft.issues.map(i=>`<p class="wl-warn">${h(i.message)}</p>`).join("")}`;
         if(missing.length)el.insertAdjacentHTML("beforeend",
-            `<p class="wl-warn">交通費が未確認です（${missing.length}件）。交通費がある日は下の明細から入力してください。</p>
-            <small>${missing.map(e=>e.workDate+" "+h(e.siteLabel)).join(" ／ ")}</small>`+
-            button("none","上記すべてを「交通費なし」と確認"));
+            `<p class="wl-warn">交通費が未確認です（${missing.length}件）。交通費がある日は下の日報から入力してください。</p>`+
+            button("none",`未確認の${missing.length}件を「交通費なし」と確認`)+
+            missing.map(e=>button("travel",
+                `<span>${e.workDate}　${h(e.siteLabel)}<small>${types.labels[e.kind]}　${h(e.quantity)}人工 × ${money(e.unitRateYen)}</small></span><b>交通費を入力 ›</b>`,
+                `class="wl-row" data-id="${h(e.id)}"`)).join(""));
         if(client(clientId).archived)el.insertAdjacentHTML("beforeend",
             '<p class="wl-warn">請求明細を確認するには設定から取引先を再表示してください。</p>');
-        else if(draft.status==="ready_for_review")el.insertAdjacentHTML("beforeend",
-            button("invoice","請求明細を確認する",'class="primary"'));
+        else if(draft.status==="ready_for_review"){
+            if(!trial && !missing.length)el.insertAdjacentHTML("beforeend",
+                button("create-invoice","請求書を作成",'class="primary"')+
+                "<small>税別・標準10%で編集画面を開きます。消費税の端数は切り捨てで、変更できます。</small>");
+            el.insertAdjacentHTML("beforeend",
+                button("invoice",!trial && missing.length?"明細を見る（交通費確認後に作成）":"明細・税額を確認する"));
+        }
         else if(pending.length)el.insertAdjacentHTML("beforeend",
             '<p class="wl-warn">要確認の日報を直すと請求明細に進めます。</p>');
         const seen=new Set();
@@ -6483,6 +6549,15 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
         finally{find(".wl-body").inert=false;busy=false;}
     }
     function navigate(act,b){
+        if(act==="fuel-hint" && screen==="form" && value("fuel")==="yes"){
+            const last=priorFuel(value("client"),value("workDate"));
+            if(!last || last.id!==b.dataset.id)return;
+            for(const key of fuelKeys)if(!value(key))field(key).value=last.travel[key];
+            dirty=true;
+            refreshVerification("origin");
+            refresh();
+            return;
+        }
         if(act==="fix"){
             const issue=problem(entry(field("workDate")?value("workDate"):[...selected][0],"preview","client"));
             if(issue)focusProblem(issue);
@@ -6499,8 +6574,17 @@ function worklog({store,trial,makeId,escape:h,showInvoice}){
             updateMonth();
             return;
         }
-        if(act==="invoice" && screen==="review"){
-            showInvoice(saved,{clientId,month:closingMonth,cutoff},loadReview);
+        if((act==="invoice" || act==="create-invoice") && screen==="review"){
+            const filter={clientId,month:closingMonth,cutoff};
+            if(act==="invoice")showInvoice(saved,filter,loadReview);
+            // The editor reloads the snapshot and checks it against the same
+            // reviewed days, recipient and period as the detail route.
+            else if(!trial)startInvoice({prior:saved,filter,onClose:loadReview});
+            return;
+        }
+        if(act==="travel" && screen==="review"){
+            const target=missingTravel().find(e=>e.id===b.dataset.id);
+            if(target)form(target,true);
             return;
         }
         if(act==="add"){form(null);return;}
@@ -7150,7 +7234,7 @@ const billing=require("./invoice-check.js");
 const invoiceDesk=require("./invoices.js").invoices({store:documents.billing,makeId,escape,download:outDownload,notify:billing.notify});
 const billReview=billing.invoiceCheck({store:documents.worklog,trial,escape,start:invoiceDesk.open});
 const worklog=require("./worklog-ui.js").worklog({store:documents.worklog,trial,makeId,escape,
-    showInvoice:billReview.open});
+    showInvoice:billReview.open,startInvoice:invoiceDesk.open});
 const estimates=require("./estimates.js").estimates({
  trial,store:documents,makeId,escape,startInvoice:invoiceDesk.open,select:outSelect,rounding:outRound,download:outDownload,preview:outViewHTML
 });
