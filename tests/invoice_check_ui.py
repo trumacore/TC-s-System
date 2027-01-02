@@ -123,6 +123,23 @@ class CheckInvoice(BrowserCase):
         expect(p.locator("#bill-total")).to_contain_text("¥22,880")
         expect(p.locator("#bill-review [name=category]")).to_have_value("normal")
 
+    def test_trial_has_no_direct_issuance(self):
+        p = self.page
+        p.route(URL+"?demo", lambda r: r.fulfill(body=self.initial_html, content_type="text/html; charset=utf-8"))
+        p.goto(URL+"?demo")
+        p.wait_for_selector("#status[data-state=demo]")
+        p.tap('[data-action="worklog"]')
+        self.form()
+        self.save()
+        self.do("review")
+        self.do("none")
+        expect(p.locator("[data-wl=invoice]")).to_be_visible()
+        expect(p.locator("[data-wl=none]")).to_have_count(0)
+        expect(p.locator("[data-wl=create-invoice]")).to_have_count(0)
+        self.do("invoice")
+        expect(p.locator("#bill-total")).to_contain_text("19,800")
+        expect(p.locator("[data-bill=create]")).to_have_count(0)
+
     def test_changed_directory_between_review_and_transfer_blocks_old_recipient(self):
         self.seed()
         self.do("review")
