@@ -152,8 +152,14 @@ class FieldE2E(BrowserCase):
     def sales(self, site, incomplete=False):
         self.click("[data-ca=sales-edit]")
         self.field("ca-sales-basis").select_option("exclusive")
-        self.field("ca-sales-batch").fill("650")
-        self.click("[data-ca=sales-batch]")
+        meters = sum(line[2] == "m" for line in site["lines"])
+        self.assertEqual(self.page.locator("[data-sales-meter]").count(), meters)
+        if meters > 1:
+            self.field("ca-sales-batch").fill("650")
+            self.click("[data-ca=sales-batch]")
+        else:
+            self.assertEqual(self.field("ca-sales-batch").count(), 0)
+            self.page.locator("[data-sales-meter]").fill("650")
         if site["pieces"]:
             self.page.locator(".ca-sales-line input").last.fill("" if incomplete else "200")
         self.click("#ca-sales-form button[type=submit]")
